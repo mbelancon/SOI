@@ -16,6 +16,8 @@
 // Comandos do PC (texto terminado em \n): "F<Hz>" frequência da modulação (0 = contínuo, 0,1 a 5000 Hz),
 // "P<%>" potência do laser (PWM de 5 kHz em PA8, 0 a 100 %, passo de 0,1 %).
 // PB0 repete o estado do laser (referência e sincronismo para osciloscópio).
+// Watchdog do laser (2.6.0): se nenhum comando válido chegar em 5 s, a potência vai a 0 (a modulação e o PB0 seguem).
+// A interface reenvia "P<%>" a cada 1 s; o próximo P com a interface viva religa na potência pedida.
 // Ventoinha de 4 fios (chopper mecânico, 2.6.0): PWM de 25 kHz em PA2 (TIM9_CH1), tacômetro em PA1 (TIM5_CH2).
 // "V<%>" duty da ventoinha em malha aberta (0 a 100 %, passo de 0,1 %); "R<rpm>" velocidade alvo em malha
 // fechada (PI pelo tacômetro; 0 = parada). O primeiro V ou R liga o pacote de estado da ventoinha (4 vezes por
@@ -43,6 +45,7 @@
 #define FAN_LOOP_MS 250UL                 // período da medida de rpm, do PI e do pacote de estado
 #define FAN_MIN_DUTY 5.0f                 // piso do duty em malha fechada (%)
 #define FAN_STATUS_SIZE 13UL
+#define WATCHDOG_MS 5000UL                // sem comando do PC por este tempo: laser desligado (interface travada, USB caído)
 _Static_assert(TIMER_CLK_HZ % FAN_PWM_HZ == 0, "FAN_PWM_HZ deve dividir 84 MHz para frequência exata");
 _Static_assert(TIMER_CLK_HZ % ADC_RATE_HZ == 0, "ADC_RATE_HZ deve dividir 84 MHz para taxa exata");
 
@@ -96,6 +99,7 @@ static inline void put32(uint8_t *p, uint32_t v) { put16(p, v); put16(p + 2, v >
 static double modulationHz = 5.0;            // 0 = contínuo
 static uint16_t powerTenthsPercent = 4;
 static volatile uint8_t laserOutputState = 0;
+static uint32_t lastCommandMs = 0;        // instante do último comando válido (watchdog do laser)
 
 // Início da modulação alinhado ao I2S: startModulation() deixa o TIM4 parado e a próxima interrupção
 // do DMA do I2S liga o contador; o número da amostra I2S desse instante vai ao PC (marcador).
@@ -366,6 +370,7 @@ static void applyCommand(const char *command) {
   double value = strtod(command + 1, &end);
   while (*end == ' ' || *end == '\t') ++end;
   if (end == command + 1 || *end != '\0' || !isfinite(value)) return;
+  lastCommandMs = HAL_GetTick();
 
   if (command[0] == 'F' && (value == 0.0 || (value >= 0.1 && value <= MAX_MOD_HZ))) {
     modulationHz = value;
@@ -384,6 +389,14 @@ static void applyCommand(const char *command) {
     if (!fanClosedLoop) fanIntegral = fanDuty;   // assume do duty atual: sem salto ao fechar a malha
     fanClosedLoop = 1;
     if (fanTargetRpm == 0) { fanIntegral = 0.0f; fanApplyDuty(0.0f); }
+  }
+}
+
+// Watchdog: sem comandos há WATCHDOG_MS, desliga o laser (potência 0). A ventoinha não é afetada.
+static void laserWatchdog(void) {
+  if (powerTenthsPercent > 0 && HAL_GetTick() - lastCommandMs > WATCHDOG_MS) {
+    powerTenthsPercent = 0;
+    applyLaserOutput();
   }
 }
 
@@ -752,6 +765,7 @@ int main(void) {
   uint32_t len = 0;           // bytes já no buffer 'fill'
   while (1) {
     receiveCommands();
+    laserWatchdog();
     fanService();
     if (!cdcHostOpen) {
       flushPending();

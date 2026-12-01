@@ -157,6 +157,7 @@ class SerialLink(threading.Thread):
         self.port = None                      # porta em uso (exibida na barra de status)
         self.last_error = None
         self._parse_buf = bytearray()
+        self.last_power_cmd = None
         self.fan_status = None                # (rpm, duty %, alvo rpm, modo, instante) do último pacote da ventoinha
         self._opt_buf = bytearray()
         self._audio_chunks = deque()
@@ -197,6 +198,11 @@ class SerialLink(threading.Thread):
             self._opt_buf_first += len(optical) // 2
             self._opt_buf.clear()
         return optical, first
+
+    def heartbeat(self):
+        '''Reenvia o último "P<%>": o firmware 2.6.0 desliga o laser se ficar 5 s sem comandos (firmware antigo ignora).'''
+        if self.connected and self.last_power_cmd:
+            self.write(self.last_power_cmd)
 
     def fan_state(self, max_age=2.0):
         '''Último estado da ventoinha (rpm, duty %, alvo rpm, modo) ou None se não chegou há max_age s.'''
@@ -372,6 +378,8 @@ class SerialLink(threading.Thread):
                         self._audio_queue_drops += len(discarded)
 
     def write(self, text):
+        if text.startswith('P'):
+            self.last_power_cmd = text         # reenviado a cada 1 s (heartbeat do watchdog do firmware 2.6.0)
         if self._proc is not None:
             self._cmd_q.put(('write', text))
             return

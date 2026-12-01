@@ -33,6 +33,13 @@ update both use the same number; the USB protocol only gains a command and a pac
   5 V tolerant but **never 12 V**); common GND with the fan supply; power the STM32 before the fan 12 V.
 - Not compiled in the cloud session (no ARM toolchain/network): build with `pio run` and test on the bench before the release.
 
+### Added: laser watchdog (firmware 2.6.0)
+- If the STM32 receives no valid command for **5 s** (interface frozen, PC suspended, USB cable pulled, program closed) it
+  sets the laser power to 0. Modulation and PB0 keep running. The interface re-sends the current `P<%>` every 1 s
+  (heartbeat); the next `P` from a live interface restores the requested power. The heartbeat is just a repeated `P`, so it also
+  works (as a no-op) with older firmware. The default P0.4 % at power-up also switches off after 5 s without a PC.
+- The fan is not affected by the watchdog.
+
 ### Removed: cell resonance check (interface)
 - The red "Resonance shifted: check the cell assembly" warning (and its banner/flash) is gone from the Dual Mode sweep
   (Marcos, 2026-12-01): the cell is now non-resonant and the warning appeared for no reason in some sweeps.

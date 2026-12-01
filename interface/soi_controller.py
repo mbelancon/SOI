@@ -197,6 +197,10 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
         self.timer.timeout.connect(self.tick)
         # Medida em curso (varreduras, Modo Duplo, Medidas em Série): o Windows não suspende por inatividade
         self.keep_awake = False
+        # Watchdog do laser (firmware 2.6.0): o STM32 desliga o laser após 5 s sem comandos; reenvia o P a cada 1 s
+        self.heartbeat_timer = QtCore.QTimer(self)
+        self.heartbeat_timer.timeout.connect(self.link.heartbeat)
+        self.heartbeat_timer.start(1000)
         self.awake_timer = QtCore.QTimer(self)
         self.awake_timer.timeout.connect(self._update_keep_awake)
         self.awake_timer.start(2000)
