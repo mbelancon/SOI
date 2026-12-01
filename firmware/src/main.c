@@ -1,4 +1,4 @@
-// Firmware SOI 2.0.0: lock-in OPT101 / INMP441 / laser no STM32F401 Black Pill (STM32Cube, sem STM32duino).
+// Firmware SOI (versão em FIRMWARE_VERSION): lock-in OPT101 / INMP441 / laser no STM32F401 Black Pill (STM32Cube, sem STM32duino).
 //
 // OPT101: ADC1 (PA0) disparado pelo TIM3 a 200 kS/s, transferido por DMA circular. Cada amostra vai
 // crua ao PC, sem sobreamostragem (a interface soma o número de amostras que o usuário escolher).
