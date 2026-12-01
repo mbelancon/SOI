@@ -19,9 +19,19 @@ class DualSweepMixin:
                 self._end_dual_sweep()
                 self.flash('Varredura do Modo Duplo cancelada pelo usuário.')
             return
-        if self.ext_mode:
-            self.flash('Modulação óptica: use a varredura manual (o STM32 não muda a frequência do chopper).')
+        if self.ext_mode and not self.chopper_mode:
+            self.flash('Modulação externa: use a varredura manual (o STM32 não muda a frequência do chopper).')
             return
+        if self.chopper_mode:
+            if kind != 'F':
+                self.flash('No modo Chopper o laser fica a 100 %: só a varredura em frequência está disponível.')
+                return
+            if self.fan_cal is not None:
+                self.flash('Termine a calibração da ventoinha antes de varrer.')
+                return
+            if self.chopper_rpm_range is None:
+                self.flash('Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.', 6.0)
+                return
         if self.average_mode:
             self.flash('As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.')
             return
@@ -39,6 +49,10 @@ class DualSweepMixin:
             self.dual_noise_lock = True
         values = list(refine[0]) if refine else self._dual_planned(kind)
         if not values:
+            if self.chopper_mode:
+                r = self.chopper_range_hz()
+                self.flash('Nenhuma frequência da varredura cai na faixa da ventoinha'
+                           + (f' ({r[0]:.1f} a {r[1]:.1f} Hz): ajuste Início e Fim.' if r else '.'), 6.0)
             return
         prechecked = getattr(self, 'dual_prechecked', None) == kind      # já confirmado antes do warm-up
         self.dual_prechecked = None
@@ -138,6 +152,7 @@ class DualSweepMixin:
         elif not refine:
             self.dual_params.pop('adapt', None)
         self.dual_active = True
+        self._chop_timeout_warned = False
         btn = self.dual_btns[kind]
         btn.setText('⏹ Cancelar')
         btn.setStyleSheet('background:#f8d7da;')
@@ -239,6 +254,15 @@ class DualSweepMixin:
             tau_txt = (f' | τ = {self._fmt_tau(self._adapt_tau_at(self.dual_src, v))}'
                        if self._dual_adaptive(self.dual_src) and self.adapt_tau_cur else '')
             self._dual_bar(f'{head}{tau_txt} | estabilizando os lock-ins ({elapsed:.1f}/{self.dual_settle:.1f} s)')
+            if elapsed >= self.dual_settle and self.chopper_mode and not self._chopper_ready():
+                waited = now - getattr(self, 'point_t0', now)
+                if waited < self.CHOPPER_READY_TIMEOUT:
+                    self._dual_bar(f'{head} | esperando a ventoinha e o OPT101 chegarem a {v:g} Hz ({waited:.0f} s)')
+                    return
+                if not getattr(self, '_chop_timeout_warned', False):
+                    self._chop_timeout_warned = True
+                    self.flash(f'⚠ OPT101 não confirmou {v:g} Hz em {self.CHOPPER_READY_TIMEOUT:.0f} s: o ponto é medido '
+                               f'assim mesmo (confira a ventoinha).', 8.0)
             if elapsed >= self.dual_settle:
                 self.dual_state = 'MEASURING'
                 self.dual_timer = now

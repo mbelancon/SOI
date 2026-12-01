@@ -2281,3 +2281,76 @@ EN.update({
     'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.':
         'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in Dual Mode the frequency sweep becomes manual in Chopper and External modes.',
 })
+
+EN.update({
+    'Calibrar ventoinha':
+        'Calibrate fan',
+    '⏹ Cancelar calibração':
+        '⏹ Cancel calibration',
+    'Faixa da ventoinha: <b>%.1f a %.1f Hz</b> (%.0f a %.0f rpm)':
+        'Fan range: <b>%.1f to %.1f Hz</b> (%.0f to %.0f rpm)',
+    'Faixa da ventoinha: não calibrada':
+        'Fan range: not calibrated',
+    '<span style="color:#b05000;">Faixa da ventoinha: não calibrada</span>':
+        '<span style="color:#b05000;">Fan range: not calibrated</span>',
+    'Faixa da ventoinha: não definida':
+        'Fan range: not set',
+    'Faixa: %.1f a %.1f Hz com %d pás':
+        'Range: %.1f to %.1f Hz with %d blades',
+    'Faixa manual:':
+        'Manual range:',
+    'livre':
+        'free',
+    'Calibrando: ventoinha a 100 % (máximo)…':
+        'Calibrating: fan at 100 % (maximum)…',
+    'Calibrando: procurando a rotação mínima estável (%.0f %%)…':
+        'Calibrating: looking for the minimum stable speed (%.0f %%)…',
+    'Calibrando: mínimo +5 %% (%.0f %%)…':
+        'Calibrating: minimum +5 %% (%.0f %%)…',
+    'Calibrando: máximo −5 %% (%.0f %%)…':
+        'Calibrating: maximum −5 %% (%.0f %%)…',
+    'Calibrando: rotação alta instável, tentando %.0f %%…':
+        'Calibrating: unstable high speed, trying %.0f %%…',
+    'Calibrando a ventoinha: máximo, mínimo estável e as duas pontas da faixa (~1 a 2 min).':
+        'Calibrating the fan: maximum, minimum stable speed and the two ends of the range (~1 to 2 min).',
+    'Calibração da ventoinha cancelada.':
+        'Fan calibration cancelled.',
+    'Calibração da ventoinha: o STM32 não informa a rotação (firmware 2.7.0 ou mais novo, tacômetro ligado em PA1?).':
+        'Fan calibration: the STM32 does not report the speed (firmware 2.7.0 or newer, tachometer connected to PA1?).',
+    'Calibração da ventoinha: sem rotação a 100 % (ventoinha desligada ou tacômetro desconectado).':
+        'Fan calibration: no rotation at 100 % (fan off or tachometer disconnected).',
+    'Calibração da ventoinha: rotação instável já com %.0f %% (desvio %.0f %%). Defina a faixa manualmente.':
+        'Fan calibration: unstable speed already at %.0f %% (deviation %.0f %%). Set the range manually.',
+    'Calibração da ventoinha: faixa estreita demais (%.0f a %.0f rpm). Defina a faixa manualmente.':
+        'Fan calibration: range too narrow (%.0f to %.0f rpm). Set the range manually.',
+    'Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%).':
+        'Fan calibrated: %.1f to %.1f Hz (%.0f to %.0f rpm; duty %.0f to %.0f %%).',
+    'Escolha o modo Chopper em Configurações para calibrar a ventoinha.':
+        'Choose Chopper mode in Settings to calibrate the fan.',
+    'Termine ou cancele a varredura antes de calibrar a ventoinha.':
+        'Finish or cancel the sweep before calibrating the fan.',
+    'Sem STM32 conectado.':
+        'No STM32 connected.',
+    'Termine a calibração da ventoinha antes de varrer.':
+        'Finish the fan calibration before sweeping.',
+    'Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.':
+        'Calibrate the fan (button in Excitation or in Settings) before the sweep.',
+    'No modo Chopper o laser fica a 100 %: só a varredura em frequência está disponível.':
+        'In Chopper mode the laser stays at 100 %: only the frequency sweep is available.',
+    'Nenhuma frequência da varredura cai na faixa da ventoinha':
+        'No sweep frequency falls inside the fan range',
+    ' | esperando a ventoinha e o OPT101 chegarem a ':
+        ' | waiting for the fan and the OPT101 to reach ',
+    ' s: o ponto é medido assim mesmo (confira a ventoinha).':
+        ' s: the point is measured anyway (check the fan).',
+    ' Hz fora da faixa da ventoinha (':
+        ' Hz outside the fan range (',
+    'Use o Modo Duplo (varredura automática no Chopper, manual no Externo).':
+        'Use Dual Mode (automatic sweep in Chopper, manual in External).',
+    'Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; mede a\nfaixa com o duty mínimo estável + 5 % e o máximo − 5 % (tacômetro) e limita a frequência e as\nvarreduras a essa faixa. A faixa também pode ser digitada em Configurações.':
+        'Holds the fan at maximum and then lowers the duty to find the minimum stable speed; measures the\nrange with the minimum stable duty + 5 % and the maximum − 5 % (tachometer) and limits the frequency and\nthe sweeps to that range. The range can also be typed in Settings.',
+    'Faixa de rotação "boa" da ventoinha no modo Chopper (a calibração preenche; também pode ser digitada).\nFora dela a frequência é limitada e as varreduras ficam dentro. "livre" nos dois = sem limite.':
+        '"Good" fan speed range in Chopper mode (the calibration fills it; it can also be typed).\nOutside it the frequency is limited and the sweeps stay inside. "free" in both = no limit.',
+})
+
+EN.update({'%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f Hz.': '%g Hz outside the fan range (%.1f to %.1f Hz): limited to %.1f Hz.'})

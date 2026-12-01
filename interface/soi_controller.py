@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.7.0'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.8.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -52,10 +52,11 @@ from soi_win_dual_fit import DualPanelsMixin
 from soi_win_opt import OptMixin
 from soi_win_opt_sweep import OptSweepMixin
 from soi_win_series import SeriesMixin
+from soi_win_chopper import ChopperMixin
 from soi_win_audio import AudioMixin
 
 
-class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, CommonMixin, DualPanelsMixin, OptMixin, OptSweepMixin, SeriesMixin, AudioMixin,
+class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, CommonMixin, DualPanelsMixin, OptMixin, OptSweepMixin, SeriesMixin, AudioMixin,
                    QtWidgets.QMainWindow):
     version = __version__
     def __init__(self):
@@ -86,6 +87,7 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
             self.chopper_blades = max(1, min(32, int(v)))
         except (TypeError, ValueError):
             self.chopper_blades = 7           # ventoinha atual: 7 pás
+        self.load_chopper_range()
         self.ext_ref = ExternalReference()
         self.ext_sync = ExtTimeSync()
         self.audio_ext_pending = deque()      # áudio esperando a fase do OPT101 (thread do INMP441)

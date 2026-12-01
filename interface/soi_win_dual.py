@@ -289,6 +289,9 @@ class DualMixin:
     def _dual_planned(self, kind, raw=False):
         if kind == 'P':
             return self._planned_range(self.sp_dual_p0.value(), self.sp_dual_p1.value(), self.sp_dual_dp.value())
+        return self._chopper_filter(self._dual_planned_f(kind, raw))
+
+    def _dual_planned_f(self, kind, raw=False):
         sp0, sp1, space, spn, _ = self.dual_fw[kind]
         f0, f1 = sorted((sp0.value(), sp1.value()))
         if space.currentIndex() == 0:

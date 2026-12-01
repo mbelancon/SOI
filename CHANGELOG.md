@@ -10,6 +10,24 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-01
+
+Interface only (firmware stays 2.7.0, same USB protocol). Requested by Marcos on 2026-12-01 for Chopper mode.
+
+### Added: fan calibration and automatic frequency sweep in Chopper mode
+- **Calibrate fan** button in the Excitation section (visible in Chopper mode) and in Settings → Light modulation. It runs
+  open-loop on the tachometer: 100 % for 10 s (maximum), then steps the duty down from 40 % in 5 % steps (7 s each) until the
+  speed becomes unstable (relative SD > 5 %) or stops; the last stable duty is the minimum. The usable range is measured at
+  **minimum stable duty + 5 %** and **maximum − 5 %** (95 %; lowered in 5 % steps if the high speed is unstable) and stored as an
+  rpm range (blade independent; shown in Hz for the current number of blades, saved between sessions). Cancel at any time.
+- The range can also be typed in Settings (**Manual range**, rpm; both "free" = no limit).
+- Outside the range the Freq field is limited (with a message) and the sweep points are restricted to it.
+- **Dual Mode frequency sweep now works in Chopper mode** (the PWM sweep is not available: the laser stays at 100 %). Each point
+  sets the fan speed and waits for the fan and the OPT101 to reach the requested frequency (locked, within 2 %; up to 40 s,
+  then the point is measured anyway with a warning) before the usual settling and measurement. A sweep needs a calibrated
+  range. The manual sweep box is only used in External mode.
+- Simulated mode: the simulated fan stops below ~15 % duty and fluctuates more at low speed, so the calibration works offline.
+
 ## [2.7.0] - 2026-12-01
 
 Minor on top of 2.6.0 (firmware and interface both change, so both move to 2.7.0; a board already flashed with 2.6.0 needs

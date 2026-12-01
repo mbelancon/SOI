@@ -1,0 +1,216 @@
+'''Modo Chopper (2.8.0): calibração da ventoinha (faixa "boa" de rotação), faixa de frequência e espera pela
+estabilização da ventoinha nas varreduras. As rotinas básicas (R<rpm>, pás, set_fan) ficam em soi_win_comum.'''
+from soi_comum import *  # noqa: F401,F403
+from soi_i18n import tr
+
+
+def _t(template, *args):
+    '''Texto traduzido (a chave é o modelo em português) já formatado.'''
+    return tr(template) % args
+
+
+class ChopperMixin:
+    # Tempos da calibração (s); instância pode trocar (testes)
+    FAN_CAL_MAX_HOLD = 10.0       # ventoinha a 100 % antes de medir o máximo
+    FAN_CAL_STEP_HOLD = 7.0       # cada degrau de duty na busca do mínimo
+    FAN_CAL_RANGE_HOLD = 8.0      # medida nos duties finais (mín + 5 %, máx − 5 %)
+    FAN_CAL_STABLE_REL = 0.05     # desvio padrão relativo máximo para considerar a rotação estável
+    FAN_CAL_START_DUTY = 40.0
+    FAN_CAL_STEP = 5.0
+    FAN_CAL_MARGIN = 5.0          # duty mínimo estável + 5 %, máximo − 5 % (Marcos, 01/12)
+    CHOPPER_READY_TIMEOUT = 40.0  # espera máxima (s) pela ventoinha e pelo OPT101 em cada ponto da varredura
+
+    chopper_rpm_range = None      # (rpm mín, rpm máx) da faixa "boa"; None = não calibrada
+    fan_cal = None                # estado da calibração em curso
+
+    # ------------------------------------------------------------ Faixa
+    def load_chopper_range(self):
+        s = QtCore.QSettings('LCTM', 'SOI Controller')
+        try:
+            lo, hi = float(s.value('chopper_rpm_lo')), float(s.value('chopper_rpm_hi'))
+            if 0 < lo < hi:
+                self.chopper_rpm_range = (lo, hi)
+        except (TypeError, ValueError):
+            pass
+
+    def set_chopper_range(self, lo, hi, save=True):
+        '''Faixa de rotação (rpm) da ventoinha usada pelo modo Chopper; (0, 0) ou lo ≥ hi apaga.'''
+        if lo and hi and 0 < lo < hi:
+            self.chopper_rpm_range = (float(lo), float(hi))
+        else:
+            self.chopper_rpm_range = None
+        if save:
+            s = QtCore.QSettings('LCTM', 'SOI Controller')
+            r = self.chopper_rpm_range
+            s.setValue('chopper_rpm_lo', r[0] if r else '')
+            s.setValue('chopper_rpm_hi', r[1] if r else '')
+        self._update_chopper_range_label()
+
+    def chopper_range_hz(self):
+        r = self.chopper_rpm_range
+        if r is None:
+            return None
+        k = max(1, self.chopper_blades) / 60.0
+        return r[0] * k, r[1] * k
+
+    def _chopper_filter(self, vals):
+        '''Frequências planejadas da varredura limitadas à faixa da ventoinha (só no modo Chopper).'''
+        if not self.chopper_mode:
+            return vals
+        r = self.chopper_range_hz()
+        if r is None:
+            return vals
+        return [v for v in vals if r[0] * 0.999 <= v <= r[1] * 1.001]
+
+    def _update_chopper_range_label(self):
+        lbl = getattr(self, 'lbl_chop_range', None)
+        if lbl is None:
+            return
+        r = self.chopper_range_hz()
+        if self.fan_cal is not None:
+            lbl.setText(f'<span style="color:#b05000;">{self.fan_cal["msg"]}</span>')
+        elif r is None:
+            lbl.setText('<span style="color:#b05000;">Faixa da ventoinha: não calibrada</span>')
+        else:
+            lbl.setText(_t('Faixa da ventoinha: <b>%.1f a %.1f Hz</b> (%.0f a %.0f rpm)', *(r[0], r[1], self.chopper_rpm_range[0], self.chopper_rpm_range[1])))
+
+    # ------------------------------------------------------------ Calibração
+    def toggle_fan_calibration(self):
+        if self.fan_cal is not None:
+            self._fan_cal_end(False, 'Calibração da ventoinha cancelada.')
+            return
+        if not self.chopper_mode:
+            self.flash('Escolha o modo Chopper em Configurações para calibrar a ventoinha.')
+            return
+        if self.sweep_active or self.dual_active:
+            self.flash('Termine ou cancele a varredura antes de calibrar a ventoinha.')
+            return
+        if not self.link.connected and not self.simulating:
+            self.flash('Sem STM32 conectado.')
+            return
+        self.fan_cal = {'phase': 'max', 't0': time.perf_counter(), 'samples': [], 'duty': 100.0, 'msg': '',
+                        'min_duty': None, 'rpm_lo': None, 'rpm_hi': None, 'hi_duty': 100.0 - self.FAN_CAL_MARGIN,
+                        'hi_tries': 0, 'prev': (self.fan_mode, self.fan_value)}
+        self.set_fan(1, 100.0)
+        self.fan_cal['msg'] = 'Calibrando: ventoinha a 100 % (máximo)…'
+        self.fan_cal_timer = QtCore.QTimer(self)
+        self.fan_cal_timer.timeout.connect(self._fan_cal_step)
+        self.fan_cal_timer.start(250)
+        self._fan_cal_ui(True)
+        self.flash('Calibrando a ventoinha: máximo, mínimo estável e as duas pontas da faixa (~1 a 2 min).', 6.0)
+
+    def _fan_cal_ui(self, running):
+        for b in (getattr(self, 'btn_chop_cal', None), getattr(self, 'btn_chop_cal_cfg', None)):
+            try:
+                if b is not None:
+                    b.setText('⏹ Cancelar calibração' if running else 'Calibrar ventoinha')
+            except RuntimeError:
+                pass                  # botão das Configurações com a janela já fechada
+        self._update_chopper_range_label()
+
+    @staticmethod
+    def _rpm_stats(samples, window_s):
+        '''(média, desvio relativo) dos rpm medidos nos últimos window_s segundos.'''
+        if not samples:
+            return 0.0, 1.0
+        t_last = samples[-1][0]
+        v = np.array([r for t, r in samples if t >= t_last - window_s], dtype=float)
+        if v.size == 0 or v.mean() <= 0:
+            return 0.0, 1.0
+        return float(v.mean()), float(v.std() / v.mean())
+
+    def _fan_cal_hold(self, phase):
+        return {'max': self.FAN_CAL_MAX_HOLD, 'down': self.FAN_CAL_STEP_HOLD}.get(phase, self.FAN_CAL_RANGE_HOLD)
+
+    def _fan_cal_next(self, phase, duty, msg):
+        c = self.fan_cal
+        c.update(phase=phase, duty=duty, t0=time.perf_counter(), samples=[], msg=msg)
+        self.set_fan(1, duty)
+        self._update_chopper_range_label()
+
+    def _fan_cal_step(self):
+        c = self.fan_cal
+        if c is None:
+            return
+        now = time.perf_counter()
+        st = self.fan_state()
+        if st is not None:
+            c['samples'].append((now, float(st[0])))
+        elif now - c['t0'] > 5.0 and not c['samples']:
+            self._fan_cal_end(False, 'Calibração da ventoinha: o STM32 não informa a rotação (firmware 2.7.0 ou mais novo, '
+                                     'tacômetro ligado em PA1?).')
+            return
+        if now - c['t0'] < self._fan_cal_hold(c['phase']):
+            return
+        win = 0.5 * self._fan_cal_hold(c["phase"])
+        mean, rel = self._rpm_stats(c['samples'], win)
+        ph = c['phase']
+        if ph == 'max':
+            c['rpm_max'] = mean
+            if mean <= 0:
+                self._fan_cal_end(False, 'Calibração da ventoinha: sem rotação a 100 % (ventoinha desligada ou tacômetro '
+                                         'desconectado).')
+                return
+            self._fan_cal_next('down', self.FAN_CAL_START_DUTY,
+                               _t('Calibrando: procurando a rotação mínima estável (%.0f %%)…', *(self.FAN_CAL_START_DUTY,)))
+        elif ph == 'down':
+            stable = mean > 0 and rel <= self.FAN_CAL_STABLE_REL
+            duty = c['duty']
+            if stable:
+                c['min_duty'], c['min_rpm'] = duty, mean
+                if duty - self.FAN_CAL_STEP < self.FAN_CAL_STEP - 1e-9:
+                    self._fan_cal_after_min()
+                else:
+                    self._fan_cal_next('down', duty - self.FAN_CAL_STEP,
+                                       _t('Calibrando: procurando a rotação mínima estável (%.0f %%)…', *(duty - self.FAN_CAL_STEP,)))
+            elif c['min_duty'] is None:
+                self._fan_cal_end(False, _t('Calibração da ventoinha: rotação instável já com %.0f %% (desvio %.0f %%). '
+                                         'Defina a faixa manualmente.', *(duty, rel * 100)))
+            else:
+                self._fan_cal_after_min()
+        elif ph == 'lo':
+            c['rpm_lo'] = mean
+            self._fan_cal_next('hi', c['hi_duty'], _t('Calibrando: máximo −5 %% (%.0f %%)…', *(c['hi_duty'],)))
+        elif ph == 'hi':
+            if rel > self.FAN_CAL_STABLE_REL and c['hi_tries'] < 3:
+                c['hi_tries'] += 1
+                c['hi_duty'] -= self.FAN_CAL_STEP
+                self._fan_cal_next('hi', c['hi_duty'], _t('Calibrando: rotação alta instável, tentando %.0f %%…', *(c['hi_duty'],)))
+                return
+            c['rpm_hi'] = mean
+            lo, hi = c['rpm_lo'], c['rpm_hi']
+            if not lo or not hi or hi <= lo * 1.2:
+                self._fan_cal_end(False, _t('Calibração da ventoinha: faixa estreita demais (%.0f a %.0f rpm). '
+                                         'Defina a faixa manualmente.', *(lo, hi)))
+                return
+            self.set_chopper_range(lo, hi)
+            r = self.chopper_range_hz()
+            self._fan_cal_end(True, _t('Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%).', *(r[0], r[1], lo, hi, c['min_duty'] + self.FAN_CAL_MARGIN, c['hi_duty'])))
+
+    def _fan_cal_after_min(self):
+        c = self.fan_cal
+        lo_duty = min(c['min_duty'] + self.FAN_CAL_MARGIN, 100.0 - 2 * self.FAN_CAL_MARGIN)
+        self._fan_cal_next('lo', lo_duty, _t('Calibrando: mínimo +5 %% (%.0f %%)…', *(lo_duty,)))
+
+    def _fan_cal_end(self, ok, msg):
+        t = getattr(self, 'fan_cal_timer', None)
+        if t is not None:
+            t.stop()
+        c, self.fan_cal = self.fan_cal, None
+        self.set_fan(0, 0.0)
+        self._fan_cal_ui(False)
+        self.flash(msg, 10.0)
+        print(msg, flush=True)
+        self.fan_cal_msg = msg
+        if self.chopper_mode:
+            # volta à frequência de antes, dentro da faixa nova
+            self._chopper_apply(self.sp_freq.value())
+
+    # ------------------------------------------------------------ Varredura
+    def _chopper_ready(self):
+        '''Modo Chopper na varredura: OPT101 travado na frequência pedida (dentro de CHOPPER_FREQ_TOL).'''
+        r = self.ext_ref
+        if r.state != 'TRACK' or r.f_mean is None or not r.locked:
+            return False
+        target = self.sp_freq.value()
+        return target > 0 and abs(r.f_mean / target - 1.0) <= CHOPPER_FREQ_TOL

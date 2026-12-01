@@ -3,6 +3,7 @@
 
 Métodos da janela principal (LockInWindow em soi_controller.py), separados por assunto.'''
 from soi_comum import *  # noqa: F401,F403
+from soi_i18n import tr
 
 
 class CommonMixin:
@@ -354,6 +355,10 @@ class CommonMixin:
         # Frequência nova (enviada ao STM32): zera os filtros dos dois lock-ins. Mantidos, o ponto anterior deixava um
         # resto que, depois de um ponto forte, pesava num ponto fraco (bateria de 26/11: 2-3 % acima de 700 Hz na
         # ordem embaralhada, 0,08 % na crescente). Do zero, o resto é uma fração fixa do próprio ponto (0,3 % em 7τ).
+        if self.ext_mode and command:
+            command = False                  # Chopper/Externo: o STM32 só dá o farol de 1 Hz; nada de F
+            if self.chopper_mode:
+                self._chopper_apply(val)     # a frequência pedida vira rpm da ventoinha
         new_f = command and abs(val - getattr(self, 'ref_freq', val)) > 1e-6 * max(abs(val), 1e-9)
         self.ref_freq = val
         tau = auto_tau(val)
@@ -471,9 +476,14 @@ class CommonMixin:
         dt, sim['t'] = now - sim['t'], now
         mode, val = sim['mode'], sim['value']
         target = 0.0 if mode == 0 else (val * 30.0 if mode == 1 else val)       # simulada: 30 rpm por % de duty
+        if target < 450.0:
+            target = 0.0                                # abaixo de ~15 % de duty a ventoinha simulada para
         sim['rpm'] += (target - sim['rpm']) * min(1.0, dt / 1.0)
         duty = 0.0 if mode == 0 else (val if mode == 1 else min(100.0, target / 30.0))
-        return (int(round(sim['rpm'])), duty, int(val) if mode == 2 else 0, int(mode == 2))
+        noise = 0.01 if duty >= 25.0 else 0.08         # a rotação baixa oscila mais
+        rpm = sim['rpm'] * (1.0 + noise * np.random.randn()) if sim['rpm'] > 1.0 else 0.0
+        sim['rpm_out'] = rpm
+        return (int(round(rpm)), duty, int(val) if mode == 2 else 0, int(mode == 2))
 
     def open_settings(self):
         '''Janela Configurações: trigger dos lock-ins, alimentação do OPT101, varreduras e desempenho. Compacta (2.5.1):
@@ -517,6 +527,43 @@ class CommonMixin:
         row.addWidget(sp_bl)
         row.addStretch(1)
         bl.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        self.btn_chop_cal_cfg = QtWidgets.QPushButton('Calibrar ventoinha')
+        self.btn_chop_cal_cfg.setToolTip(self.btn_chop_cal.toolTip())
+        self.btn_chop_cal_cfg.clicked.connect(self.toggle_fan_calibration)
+        self.btn_chop_cal_cfg.setEnabled(self.chopper_mode)
+        row.addWidget(self.btn_chop_cal_cfg)
+        row.addStretch(1)
+        bl.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        sp_lo = QtWidgets.QDoubleSpinBox()
+        sp_hi = QtWidgets.QDoubleSpinBox()
+        for sp, v in ((sp_lo, 0.0), (sp_hi, 0.0)):
+            sp.setRange(0.0, float(FAN_MAX_RPM))
+            sp.setDecimals(0)
+            sp.setSuffix(' rpm')
+            sp.setSpecialValueText('livre')
+            sp.setToolTip('Faixa de rotação "boa" da ventoinha no modo Chopper (a calibração preenche; também pode ser digitada).\n'
+                          'Fora dela a frequência é limitada e as varreduras ficam dentro. "livre" nos dois = sem limite.')
+        rr = self.chopper_rpm_range
+        sp_lo.setValue(rr[0] if rr else 0.0)
+        sp_hi.setValue(rr[1] if rr else 0.0)
+
+        def range_edited(*_):
+            self.set_chopper_range(sp_lo.value(), sp_hi.value())
+
+        sp_lo.editingFinished.connect(range_edited)
+        sp_hi.editingFinished.connect(range_edited)
+        row.addWidget(QtWidgets.QLabel('Faixa manual:'))
+        row.addWidget(sp_lo)
+        row.addWidget(QtWidgets.QLabel('a'))
+        row.addWidget(sp_hi)
+        row.addStretch(1)
+        bl.addLayout(row)
+        lbl_range = QtWidgets.QLabel('')
+        lbl_range.setTextFormat(QtCore.Qt.TextFormat.RichText)
+        lbl_range.setWordWrap(True)
+        bl.addWidget(lbl_range)
         if busy:
             for r in (r_el, r_ch, r_op):
                 r.setEnabled(False)
@@ -595,6 +642,15 @@ class CommonMixin:
                 sp_fan.setSuffix('')
 
         def fan_label():
+            rr2 = self.chopper_rpm_range
+            if not sp_lo.hasFocus() and not sp_hi.hasFocus():
+                sp_lo.setValue(rr2[0] if rr2 else 0.0)
+                sp_hi.setValue(rr2[1] if rr2 else 0.0)
+            hz = self.chopper_range_hz()
+            lbl_range.setText(self.fan_cal['msg'] if self.fan_cal is not None else
+                              (tr('Faixa: %.1f a %.1f Hz com %d pás') % (hz[0], hz[1], self.chopper_blades) if hz else
+                               'Faixa da ventoinha: não definida'))
+            self.btn_chop_cal_cfg.setEnabled(self.chopper_mode)
             st = self.fan_state()
             lbl_fan.setText('Medido: -- rpm' if st is None else
                             'Medido: ' + str(st[0]) + ' rpm · duty ' + f'{st[1]:.1f} %' + (' · alvo ' + str(st[2]) + ' rpm' if st[3] else ''))
@@ -646,6 +702,7 @@ class CommonMixin:
             if not checked:
                 return
             self.cmb_mod.setCurrentIndex(2 if r_op.isChecked() else (1 if r_ch.isChecked() else 0))
+            self.btn_chop_cal_cfg.setEnabled(self.chopper_mode)
             {0: r_el, 1: r_ch, 2: r_op}[self._mod_kind()].setChecked(True)   # pode ter sido recusado (varredura)
             fan_lock()
 
@@ -784,7 +841,16 @@ class CommonMixin:
         return max(0.0, min(float(FAN_MAX_RPM), f * 60.0 / max(1, self.chopper_blades)))
 
     def _chopper_apply(self, f):
-        '''Modo Chopper: frequência de excitação f → R<rpm> da ventoinha e faixa de busca do OPT101 em volta de f.'''
+        '''Modo Chopper: frequência de excitação f → R<rpm> da ventoinha e faixa de busca do OPT101 em volta de f.
+        Com a faixa da ventoinha definida (calibração ou manual), f fora dela é limitada.'''
+        if self.fan_cal is not None:
+            return
+        r = self.chopper_range_hz()
+        if r is not None and f > 0 and not (r[0] * 0.999 <= f <= r[1] * 1.001):
+            f_new = min(max(f, r[0]), r[1])
+            self.flash(tr('%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f Hz.') % (f, r[0], r[1], f_new), 5.0)
+            f = f_new
+            self._set_spin(self.sp_freq, f)
         rpm = self._chopper_rpm(f)
         self.set_fan(2, round(rpm))
         with self.dsp_lock:
@@ -796,6 +862,7 @@ class CommonMixin:
     def set_chopper_blades(self, n):
         self.chopper_blades = max(1, min(32, int(n)))
         QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades', self.chopper_blades)
+        self._update_chopper_range_label()
         if self.chopper_mode:
             self._chopper_apply(self.sp_freq.value())
 
@@ -868,6 +935,9 @@ class CommonMixin:
                                 'Modo óptico: frequência detectada no OPT101.' if ext else
                                 'Frequência da modulação do laser (STM32).')
         self.lbl_ext.setVisible(ext)
+        if hasattr(self, 'chopper_w'):
+            self.chopper_w.setVisible(chop)
+            self._update_chopper_range_label()
         self.lbl_power.setVisible(not ext or chop)
         self.sp_power.setVisible(not ext or chop)
         self.ext_range_w.setVisible(ext and not chop)
@@ -878,10 +948,10 @@ class CommonMixin:
             '(<span style="color:#009600;">verde tracejado</span>, 0/1)')
         for b in list(self.btn_sweeps.values()) + list(getattr(self, 'btn_sweeps_aud', {}).values()):
             b.setEnabled(not ext and not busy)
-            b.setToolTip('Use o Modo Duplo (varredura manual) nos modos Chopper e Externo.' if ext else '')
+            b.setToolTip('Use o Modo Duplo (varredura automática no Chopper, manual no Externo).' if ext else '')
         if hasattr(self, 'dual_manual_box'):
-            self.dual_manual_box.setVisible(ext)
-            self.dual_box_f.setVisible(not ext)
+            self.dual_manual_box.setVisible(ext and not chop)     # Chopper tem varredura automática
+            self.dual_box_f.setVisible(not ext or chop)
             for b, key in ((self.btn_dual_p_panel, 'dual_p'), (self.btn_dual_t_panel, 'dual_t')):   # só modulação eletrônica
                 self.side_sections[key].setVisible(not ext)
                 if ext:
