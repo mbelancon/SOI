@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.6.0'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.7.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -79,7 +79,13 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
         self.rx_pos = 0                       # índice no fluxo óptico da primeira palavra de rx_bytes
         self.dsp_lock = threading.Lock()      # protege dsp e rx_bytes (thread do OPT101)
         # Modulação óptica (chopper): PLL no próprio OPT101 e alinhamento ADC↔I2S pelo farol do bit 15
-        self.ext_mode = False
+        self.ext_mode = False                 # True nos modos Chopper e Externo (referência = PLL no OPT101)
+        self.chopper_mode = False             # True só no modo Chopper (STM32 gira a ventoinha)
+        v = QtCore.QSettings('LCTM', 'SOI Controller').value('chopper_blades')
+        try:
+            self.chopper_blades = max(1, min(32, int(v)))
+        except (TypeError, ValueError):
+            self.chopper_blades = 7           # ventoinha atual: 7 pás
         self.ext_ref = ExternalReference()
         self.ext_sync = ExtTimeSync()
         self.audio_ext_pending = deque()      # áudio esperando a fase do OPT101 (thread do INMP441)
@@ -264,6 +270,8 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
             self.audio_link_connected = connected
             if self.ext_mode:
                 self._ext_restart()
+            elif connected:
+                self.link.write("B1\n")             # laser com PWM recortado pela modulação (padrão do STM32)
             with self.audio_lock:
                 self.audio_wait_started = now
                 self.audio_last_sequence = None

@@ -44,14 +44,14 @@ class UiMixin:
         exc_row = sec_exc.row()
         excitation = exc_row.group()
         self.cmb_mod = QtWidgets.QComboBox()
-        self.cmb_mod.addItems(['Eletrônica', 'Óptica'])
+        self.cmb_mod.addItems(['Laser (PWM direta)', 'Chopper (PWM mecânico)', 'Externo (aferido pelo OPT101)'])
         self.cmb_mod.setToolTip(
-            'Eletrônica: o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\n'
-            'Óptica: a luz é modulada por fora (chopper, ventilador) e a fonte é alimentada por fora; o SOI acha a\n'
-            'frequência no sinal do OPT101 e usa a fase dele como referência dos dois lock-ins (OPT101 e INMP441).\n'
-            'O OPT101 precisa ver a luz já modulada. No modo óptico o STM32 fica com PWM 0 e modula só um "farol"\n'
-            'de 1 Hz no bit de referência, que alinha o OPT101 ao microfone (não ligue nada em PA8).\n'
-            'Vale para as três abas; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).')
+            'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\n'
+            'Chopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\n'
+            'modulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\n'
+            'Externo (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\n'
+            'e usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\n'
+            'Vale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.')
         self.cmb_mod.currentIndexChanged.connect(self.on_mod_mode)
         # O seletor fica na janela Configurações (trigger eletrônico ou óptico); este combo guarda o estado
         for label, w in (('Freq (Hz):', self.sp_freq), ('PWM (%):', self.sp_power)):

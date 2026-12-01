@@ -389,8 +389,11 @@ class CommonMixin:
 
     def on_freq(self, val):
         if self.ext_mode:
-            # Modulação óptica: na simulação o campo é o botão do chopper simulado; com o STM32 fica travado
-            if self.chopper_sim is not None:
+            # Chopper: a frequência pedida vira rpm da ventoinha (f = pás × rpm / 60). Externo: na simulação o campo é o
+            # botão do chopper simulado; com o STM32 fica travado.
+            if self.chopper_mode:
+                self._chopper_apply(val)
+            elif self.chopper_sim is not None:
                 self.chopper_sim.set_freq(val, time.perf_counter() - self.sim_epoch)
             return
         if not self.sweep_active:
@@ -427,6 +430,8 @@ class CommonMixin:
 
     def _link_params(self):
         '''(F, P) enviados ao STM32 na conexão: no modo óptico, o farol (1 Hz, PWM 0).'''
+        if self.chopper_mode:
+            return EXT_BEACON_HZ, 100.0
         return (EXT_BEACON_HZ, 0.0) if self.ext_mode else (self.ref_freq, self.laser_power)
 
     # ------------------------------------------------------------ Configurações
@@ -480,27 +485,42 @@ class CommonMixin:
         lay.setSpacing(6)
 
         busy = self.sweep_active or self.dual_active
-        box = self._group('Trigger (referência dos lock-ins)')
+        box = self._group('Modulação da luz')
         bl = QtWidgets.QVBoxLayout(box)
-        r_el = QtWidgets.QRadioButton('Eletrônico (STM32)')
-        r_op = QtWidgets.QRadioButton('Óptico (OPT101, chopper)')
-        (r_op if self.ext_mode else r_el).setChecked(True)
+        r_el = QtWidgets.QRadioButton('Laser (PWM direta)')
+        r_ch = QtWidgets.QRadioButton('Chopper (PWM mecânico)')
+        r_op = QtWidgets.QRadioButton('Externo (aferido pelo OPT101)')
+        {0: r_el, 1: r_ch, 2: r_op}[self._mod_kind()].setChecked(True)
         r_el.setToolTip('O STM32 modula o laser pelo PWM em PA8 na frequência do campo Freq, e o instante de cada borda\n'
-                        'vai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI.')
+                        'vai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI. A ventoinha\n'
+                        '(abaixo) fica por sua conta: desligue-a se não for usar.')
+        r_ch.setToolTip('O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\n'
+                        'o campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\n'
+                        'bit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\n'
+                        'no sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\n'
+                        'frequência é manual (Modo Duplo): você muda o campo Freq.')
         r_op.setToolTip('A luz é modulada fora do SOI (chopper, ventilador) e a fonte tem alimentação própria. O SOI acha a\n'
                         'frequência no sinal do OPT101, que precisa ver a luz já modulada, e usa a fase dele como referência\n'
                         'do OPT101 e do microfone. O STM32 fica com PWM 0 e só gera um "farol" de 1 Hz no bit de referência,\n'
                         'que alinha o microfone ao OPT101: não ligue nada em PA8. A faixa de busca da frequência fica na aba\n'
                         'OPT101; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).')
+        for r in (r_el, r_ch, r_op):
+            bl.addWidget(r)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(r_el)
-        row.addWidget(r_op)
+        lbl_bl = QtWidgets.QLabel('Pás do chopper:')
+        sp_bl = QtWidgets.QSpinBox()
+        sp_bl.setRange(1, 32)
+        sp_bl.setValue(self.chopper_blades)
+        sp_bl.setToolTip('Número de pás da ventoinha usada como chopper (a atual tem 7): f = pás × rpm / 60.')
+        sp_bl.valueChanged.connect(self.set_chopper_blades)
+        row.addWidget(lbl_bl)
+        row.addWidget(sp_bl)
         row.addStretch(1)
         bl.addLayout(row)
         if busy:
-            for r in (r_el, r_op):
+            for r in (r_el, r_ch, r_op):
                 r.setEnabled(False)
-            note = QtWidgets.QLabel('<i>Termine ou cancele a varredura para trocar o trigger.</i>')
+            note = QtWidgets.QLabel('<i>Termine ou cancele a varredura para trocar a modulação.</i>')
             note.setTextFormat(QtCore.Qt.TextFormat.RichText)
             bl.addWidget(note)
         lay.addWidget(box)
@@ -530,7 +550,7 @@ class CommonMixin:
         warn.setVisible(self.opt_supply > 4)
         lay.addWidget(box)                          # 2.5.0: a escala fixa do osciloscópio foi para a seção da aba OPT101
 
-        box = self._group('Ventoinha do chopper (PWM 25 kHz em PA2, tacômetro em PA1)')
+        box = self._group('Ventoinha (PWM em PA2, tacômetro em PA1)')
         bl = QtWidgets.QVBoxLayout(box)
         row = QtWidgets.QHBoxLayout()
         cmb_fan = QtWidgets.QComboBox()
@@ -579,9 +599,18 @@ class CommonMixin:
             lbl_fan.setText('Medido: -- rpm' if st is None else
                             'Medido: ' + str(st[0]) + ' rpm · duty ' + f'{st[1]:.1f} %' + (' · alvo ' + str(st[2]) + ' rpm' if st[3] else ''))
 
+        def fan_lock():
+            ch = self.chopper_mode
+            cmb_fan.setEnabled(not ch)
+            sp_fan.setEnabled(not ch and cmb_fan.currentIndex() > 0)
+            btn_fan.setEnabled(not ch)
+            lbl_fan.setToolTip('No modo Chopper a ventoinha é controlada pelo campo Freq (rpm = f × 60 / pás).' if ch else
+                               'Velocidade medida pelo tacômetro e duty atual. "--" = sem informação do STM32 ainda.')
+
         cmb_fan.currentIndexChanged.connect(lambda _i: fan_fields())
         btn_fan.clicked.connect(lambda: (self.set_fan(cmb_fan.currentIndex(), sp_fan.value()), fan_label()))
         fan_fields()
+        fan_lock()
         fan_label()
         fan_timer = QtCore.QTimer(dlg)
         fan_timer.timeout.connect(fan_label)
@@ -616,8 +645,9 @@ class CommonMixin:
         def on_trigger(checked):
             if not checked:
                 return
-            self.cmb_mod.setCurrentIndex(1 if r_op.isChecked() else 0)
-            (r_op if self.ext_mode else r_el).setChecked(True)       # pode ter sido recusado (varredura)
+            self.cmb_mod.setCurrentIndex(2 if r_op.isChecked() else (1 if r_ch.isChecked() else 0))
+            {0: r_el, 1: r_ch, 2: r_op}[self._mod_kind()].setChecked(True)   # pode ter sido recusado (varredura)
+            fan_lock()
 
         def on_supply(checked):
             if not checked:
@@ -636,7 +666,7 @@ class CommonMixin:
             self.set_opt_supply(v)
             warn.setVisible(v > 4)
 
-        for r in (r_el, r_op):
+        for r in (r_el, r_ch, r_op):
             r.toggled.connect(on_trigger)
         for r in (r33, r50):
             r.toggled.connect(on_supply)
@@ -695,37 +725,93 @@ class CommonMixin:
 
     # ------------------------------------------------------------ Modulação óptica
     def on_mod_mode(self, idx):
-        ext = idx == 1
-        if ext == self.ext_mode:
+        kind = max(0, min(2, int(idx)))                 # 0 Laser (PWM direta), 1 Chopper (PWM mecânico), 2 Externo
+        ext, chop = kind >= 1, kind == 1
+        if ext == self.ext_mode and chop == self.chopper_mode:
             return
         if self.sweep_active or self.dual_active:
             self.cmb_mod.blockSignals(True)
-            self.cmb_mod.setCurrentIndex(1 if self.ext_mode else 0)
+            self.cmb_mod.setCurrentIndex(self._mod_kind())
             self.cmb_mod.blockSignals(False)
             self.flash('Termine ou cancele a varredura antes de trocar a modulação.')
             return
-        if ext:
+        was_chop = self.chopper_mode
+        if ext and not self.ext_mode:
             self._int_freq = self.sp_freq.value()
-        self.ext_mode = ext
+        if chop and not was_chop:
+            self._pwr_before_chopper = self.laser_power
+        self.ext_mode, self.chopper_mode = ext, chop
         with self.dsp_lock:
             self.dsp.ext = self.ext_ref if ext else None
             self.dsp.ext_sync = self.ext_sync if ext else None
             self.dsp._unlock()
-        if ext:
+        if was_chop and not chop:
+            self.set_fan(0, 0.0)                         # saindo do chopper: ventoinha parada
+        if chop:
+            self._set_spin(self.sp_power, 100.0)
+            self.laser_power = 100.0
             self._ext_restart()
-            self.flash('Modulação óptica: procurando a frequência no sinal do OPT101. O STM32 fica com PWM 0 '
+            self._chopper_apply(self.sp_freq.value())
+            self.flash('Modo Chopper: laser a 100 %; a frequência de excitação controla a ventoinha (f = pás × rpm / 60) '
+                       'e o OPT101 confere a frequência real.', 7.0)
+        elif ext:
+            if was_chop:
+                self._set_spin(self.sp_power, getattr(self, '_pwr_before_chopper', self.laser_power))
+                self.laser_power = self.sp_power.value()
+            self._ext_restart()
+            self.flash('Modulação externa: procurando a frequência no sinal do OPT101. O STM32 fica com PWM 0 '
                        '(farol de 1 Hz só no bit de referência).', 6.0)
         else:
             self.chopper_sim = None
             with self.audio_lock:
                 self.audio_ext_pending.clear()
+            if was_chop:
+                self._set_spin(self.sp_power, getattr(self, '_pwr_before_chopper', self.laser_power))
+                self.laser_power = self.sp_power.value()
             if self.simulating and not self.link.connected:
                 self.on_simulate(True)
             f = getattr(self, '_int_freq', self.sp_freq.value())
             self._set_spin(self.sp_freq, f)
+            self.link.write("B1\n")
             self.apply_frequency(f)
             self.link.write(f"P{self.laser_power}\n")
         self._apply_mod_ui()
+
+    def _mod_kind(self):
+        return 1 if self.chopper_mode else (2 if self.ext_mode else 0)
+
+    def _chopper_rpm(self, f):
+        return max(0.0, min(float(FAN_MAX_RPM), f * 60.0 / max(1, self.chopper_blades)))
+
+    def _chopper_apply(self, f):
+        '''Modo Chopper: frequência de excitação f → R<rpm> da ventoinha e faixa de busca do OPT101 em volta de f.'''
+        rpm = self._chopper_rpm(f)
+        self.set_fan(2, round(rpm))
+        with self.dsp_lock:
+            if f > 0:
+                self.ext_ref.set_range(max(1.0, 0.7 * f), min(5000.0, 1.3 * f))
+        if self.chopper_sim is not None:
+            self.chopper_sim.set_freq(f, time.perf_counter() - self.sim_epoch)
+
+    def set_chopper_blades(self, n):
+        self.chopper_blades = max(1, min(32, int(n)))
+        QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades', self.chopper_blades)
+        if self.chopper_mode:
+            self._chopper_apply(self.sp_freq.value())
+
+    def _mod_send(self):
+        '''Comandos do modo de modulação atual ao STM32 (conexão, reinício da referência, farol perdido).'''
+        if not self.link.connected:
+            return
+        if self.chopper_mode:
+            self.link.write("B0\n")                       # PA8 fica em 100 %; só PB0/bit 15 recebem o farol
+            self.link.write(f"P{self.laser_power:g}\n")
+            self.link.write(f"F{EXT_BEACON_HZ:g}\n")
+            self.link.write(f"R{round(self._chopper_rpm(self.sp_freq.value()))}\n")
+        elif self.ext_mode:
+            self.link.write("B1\n")
+            self.link.write("P0\n")
+            self.link.write(f"F{EXT_BEACON_HZ:g}\n")
 
     def _ext_restart(self):
         '''Recomeça a referência óptica (entrada no modo, reconexão, simulação ligada ou desligada).'''
@@ -758,8 +844,7 @@ class CommonMixin:
             self._audio_reset_lockin()
         if not sim and self.link.connected:
             self._ext_resync_t = now
-            self.link.write("P0\n")
-            self.link.write(f"F{EXT_BEACON_HZ:g}\n")
+            self._mod_send()
         self._apply_mod_ui()
 
     def on_ext_range(self, *_, force=False):
@@ -773,16 +858,19 @@ class CommonMixin:
         ext = self.ext_mode
         sim = self.simulating and not self.link.connected
         busy = self.sweep_active or self.dual_active
+        chop = self.chopper_mode
         self.sp_power.setEnabled(not ext and not busy)
-        self.sp_freq.setEnabled((ext and sim) or (not ext and not busy))
-        self.sp_freq.setToolTip('Simulação do modo óptico: frequência nominal do chopper simulado (o "botão" do '
+        self.sp_freq.setEnabled(chop or (ext and sim) or (not ext and not busy))
+        self.sp_freq.setToolTip('Modo Chopper: frequência da modulação da luz. O STM32 ajusta a ventoinha para ela '
+                                '(rpm = f × 60 / pás); o OPT101 mostra a frequência real.' if chop else
+                                'Simulação do modo óptico: frequência nominal do chopper simulado (o "botão" do '
                                 'ventilador).' if ext and sim else
                                 'Modo óptico: frequência detectada no OPT101.' if ext else
                                 'Frequência da modulação do laser (STM32).')
         self.lbl_ext.setVisible(ext)
-        self.lbl_power.setVisible(not ext)
-        self.sp_power.setVisible(not ext)
-        self.ext_range_w.setVisible(ext)
+        self.lbl_power.setVisible(not ext or chop)
+        self.sp_power.setVisible(not ext or chop)
+        self.ext_range_w.setVisible(ext and not chop)
         self.plot_raw.getPlotItem().setTitle(
             'Sinal bruto do ADC (PA0, <span style="color:#000;">preto</span>) e referência do PLL óptico '
             '(<span style="color:#009600;">verde tracejado</span>, cos θ ≥ 0)' if ext else
@@ -790,7 +878,7 @@ class CommonMixin:
             '(<span style="color:#009600;">verde tracejado</span>, 0/1)')
         for b in list(self.btn_sweeps.values()) + list(getattr(self, 'btn_sweeps_aud', {}).values()):
             b.setEnabled(not ext and not busy)
-            b.setToolTip('Use o Modo Duplo (varredura manual) na modulação óptica.' if ext else '')
+            b.setToolTip('Use o Modo Duplo (varredura manual) nos modos Chopper e Externo.' if ext else '')
         if hasattr(self, 'dual_manual_box'):
             self.dual_manual_box.setVisible(ext)
             self.dual_box_f.setVisible(not ext)
@@ -811,11 +899,24 @@ class CommonMixin:
         if r.state == 'TRACK' and r.f_mean is not None:
             col = '#006400' if r.locked else '#b05000'
             txt = f'<span style="color:{col};"><b>{r.f_mean:.2f} Hz</b> {"●" if r.locked else "○"}</span>'
+            if self.chopper_mode:
+                target = self.sp_freq.value()
+                dev = abs(r.f_mean / target - 1.0) if target > 0 else 1.0
+                ok = dev <= CHOPPER_FREQ_TOL
+                txt += (f' <span style="color:{"#006400" if ok else "#c00000"};">'
+                        + (f'✓ alvo {target:g} Hz' if ok else f'⚠ alvo {target:g} Hz ({dev * 100:.0f} %)') + '</span>')
             info = (f'{r.f_mean:.3f} Hz, σ {r.f_std:.3f} Hz, fase ±{r.jitter_deg:.1f}° rms: '
                     + ('travado' if r.locked else r.msg))
         else:
             txt = '<span style="color:#b05000;">○ procurando</span>'
+            if self.chopper_mode:
+                txt += f' <span style="color:#707070;">(alvo {self.sp_freq.value():g} Hz)</span>'
             info = r.msg
+        if self.chopper_mode:
+            st = self.fan_state()
+            if st is not None:
+                info += (f'\nVentoinha: {st[0]} rpm medidos pelo tacômetro = {st[0] * self.chopper_blades / 60.0:.2f} Hz '
+                         f'com {self.chopper_blades} pás (duty {st[1]:.1f} %).')
         if not self.ext_sync.ready():
             txt += ' <span style="color:#b05000;">⚠ mic</span>'
             info += '\nMicrofone: aguardando o farol do STM32 (alinhamento com o OPT101).'
@@ -839,7 +940,7 @@ class CommonMixin:
             with self.audio_lock:
                 self.audio_freq = f
                 self.audio_li.ref_freq = f
-            if self.chopper_sim is None:
+            if self.chopper_sim is None and not self.chopper_mode:
                 self._set_spin(self.sp_freq, f)
         # cortes automáticos (τ, passa-altas) só quando a frequência muda bastante e fora de varreduras
         if (r.locked and not self.dual_active and not self.sweep_active

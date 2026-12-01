@@ -10,6 +10,25 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-01
+
+Minor on top of 2.6.0 (firmware and interface both change, so both move to 2.7.0; a board already flashed with 2.6.0 needs
+the new firmware for Chopper mode). The USB protocol only gains a command, MAJOR stays 2.
+
+### Changed: three modulation modes (Settings → Light modulation, replaces Trigger)
+- **Laser (direct PWM):** as before (PA8 PWM chopped by the modulation). The fan is independent: leave it stopped if unused.
+- **Chopper (mechanical PWM):** the laser stays at **100 %** and the **Freq field controls the fan** (rpm = f × 60 / blades,
+  `R<rpm>`). **Blades** is configurable (default 7, the current fan; saved between sessions). The frequency is
+  measured on the OPT101 (search band 0.7–1.3 × f) and compared with the requested one: `✓ target f Hz` within 2 %,
+  `⚠ target f Hz (x %)` otherwise; the tooltip also shows the tachometer rpm converted to Hz. The 1 Hz beacon that aligns the
+  microphone with the OPT101 still runs, but without cutting the laser (new firmware command `B0`). The frequency sweeps
+  are manual (Dual Mode manual box), as in External mode; an automatic chopper sweep is not included yet.
+- **External (measured by the OPT101):** the former "Optical" trigger: nothing controls the light, the OPT101 finds the
+  frequency; the STM32 stays at PWM 0 with the 1 Hz beacon.
+- Leaving Chopper mode stops the fan and restores the previous PWM. The simulated mode works in the three modes.
+- Firmware 2.7.0: new command `B<0|1>` (`B1` default = PA8 PWM gated by the modulation; `B0` = PA8 stays at P and only PB0, bit 15
+  and the marker follow the modulation). The interface sends `B1` on connection and in the other modes.
+
 ## [2.6.0] - 2026-12-01
 
 Minor: firmware **and** interface go to 2.6.0 together (Marcos, 2026-12-01: the two changes are coupled, so for this

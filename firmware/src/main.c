@@ -16,6 +16,8 @@
 // Comandos do PC (texto terminado em \n): "F<Hz>" frequência da modulação (0 = contínuo, 0,1 a 5000 Hz),
 // "P<%>" potência do laser (PWM de 5 kHz em PA8, 0 a 100 %, passo de 0,1 %).
 // PB0 repete o estado do laser (referência e sincronismo para osciloscópio).
+// "B0" desliga o recorte do PWM do laser pela modulação (PA8 fica na potência P; o F continua modulando só o PB0, o
+// bit 15 e o marcador: farol do modo chopper); "B1" (padrão) volta ao normal.
 // Watchdog do laser (2.6.0): se nenhum comando válido chegar em 5 s, a potência vai a 0 (a modulação e o PB0 seguem).
 // A interface reenvia "P<%>" a cada 1 s; o próximo P com a interface viva religa na potência pedida.
 // Ventoinha de 4 fios (chopper mecânico, 2.6.0): PWM de 25 kHz em PA2 (TIM9_CH1), tacômetro em PA1 (TIM5_CH2).
@@ -33,7 +35,7 @@
 #include "usbd_desc.h"
 #include "usbd_cdc_if.h"
 
-#define FIRMWARE_VERSION "2.6.0"          // versão do firmware (ver CHANGELOG.md)
+#define FIRMWARE_VERSION "2.7.0"          // versão do firmware (ver CHANGELOG.md)
 
 #define TIMER_CLK_HZ 84000000UL           // TIM1 (APB2) e TIM3/TIM4 (APB1 x2)
 #define LASER_PWM_HZ 5000UL               // portadora do PWM do laser
@@ -99,6 +101,7 @@ static inline void put32(uint8_t *p, uint32_t v) { put16(p, v); put16(p + 2, v >
 static double modulationHz = 5.0;            // 0 = contínuo
 static uint16_t powerTenthsPercent = 0;       // laser desligado ao ligar (Marcos, 01/12)
 static volatile uint8_t laserOutputState = 0;
+static volatile uint8_t laserGated = 1;     // 1: PWM do laser recortado pela modulação; 0: PA8 fica em P e só PB0/bit 15 modulam (chopper)
 static uint32_t lastCommandMs = 0;        // instante do último comando válido (watchdog do laser)
 
 // Início da modulação alinhado ao I2S: startModulation() deixa o TIM4 parado e a próxima interrupção
@@ -111,7 +114,7 @@ static volatile uint32_t modMarkerSequence = 0;
 // Escreve direto no comparador do TIM1 (sem preload) e no pino de referência PB0.
 static inline void applyLaserOutput(void) {
   GPIOB->BSRR = laserOutputState ? GPIO_PIN_0 : (GPIO_PIN_0 << 16);
-  TIM1->CCR1 = laserOutputState ? ((uint32_t)powerTenthsPercent * (TIM1->ARR + 1UL)) / 1000UL : 0;
+  TIM1->CCR1 = (laserOutputState || !laserGated) ? ((uint32_t)powerTenthsPercent * (TIM1->ARR + 1UL)) / 1000UL : 0;
 }
 
 // Estado do laser na mesma grade de amostras do DMA do ADC (o DMA não lê o pino de saída):
@@ -365,7 +368,7 @@ static uint32_t prepareFanStatus(uint8_t *out, uint32_t room) {
 }
 
 static void applyCommand(const char *command) {
-  if ((command[0] != 'F' && command[0] != 'P' && command[0] != 'V' && command[0] != 'R') || command[1] == '\0') return;
+  if ((command[0] != 'F' && command[0] != 'P' && command[0] != 'V' && command[0] != 'R' && command[0] != 'B') || command[1] == '\0') return;
   char *end = NULL;
   double value = strtod(command + 1, &end);
   while (*end == ' ' || *end == '\t') ++end;
@@ -377,6 +380,9 @@ static void applyCommand(const char *command) {
     startModulation();
   } else if (command[0] == 'P' && value >= 0.0 && value <= 100.0) {
     powerTenthsPercent = (uint16_t)(value * 10.0 + 0.5);
+    applyLaserOutput();
+  } else if (command[0] == 'B' && (value == 0.0 || value == 1.0)) {
+    laserGated = (uint8_t)value;
     applyLaserOutput();
   } else if (command[0] == 'V' && value >= 0.0 && value <= 100.0) {
     fanClosedLoop = 0;

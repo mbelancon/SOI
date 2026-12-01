@@ -2205,8 +2205,8 @@ EN.update({
 })
 
 EN.update({
-    'Ventoinha do chopper (PWM 25 kHz em PA2, tacômetro em PA1)':
-        'Chopper fan (25 kHz PWM on PA2, tachometer on PA1)',
+    'Ventoinha (PWM em PA2, tacômetro em PA1)':
+        'Fan (PWM on PA2, tachometer on PA1)',
     'Parada':
         'Stopped',
     'Duty (%)':
@@ -2233,4 +2233,51 @@ EN.update({
         ' · target ',
     ' rpm':
         ' rpm',
+})
+
+EN.update({
+    'Modulação da luz':
+        'Light modulation',
+    'Laser (PWM direta)':
+        'Laser (direct PWM)',
+    'Chopper (PWM mecânico)':
+        'Chopper (mechanical PWM)',
+    'Externo (aferido pelo OPT101)':
+        'External (measured by the OPT101)',
+    'Pás do chopper:':
+        'Chopper blades:',
+    'Número de pás da ventoinha usada como chopper (a atual tem 7): f = pás × rpm / 60.':
+        'Number of blades of the fan used as chopper (the current one has 7): f = blades × rpm / 60.',
+    '<i>Termine ou cancele a varredura para trocar a modulação.</i>':
+        '<i>Finish or cancel the sweep to change the modulation.</i>',
+    'Use o Modo Duplo (varredura manual) nos modos Chopper e Externo.':
+        'Use Dual Mode (manual sweep) in Chopper and External modes.',
+    'No modo Chopper a ventoinha é controlada pelo campo Freq (rpm = f × 60 / pás).':
+        'In Chopper mode the fan is controlled by the Freq field (rpm = f × 60 / blades).',
+    'Modo Chopper: frequência da modulação da luz. O STM32 ajusta a ventoinha para ela (rpm = f × 60 / pás); o OPT101 mostra a frequência real.':
+        'Chopper mode: light modulation frequency. The STM32 sets the fan for it (rpm = f × 60 / blades); the OPT101 shows the real frequency.',
+    'Modo Chopper: laser a 100 %; a frequência de excitação controla a ventoinha (f = pás × rpm / 60) e o OPT101 confere a frequência real.':
+        'Chopper mode: laser at 100 %; the excitation frequency controls the fan (f = blades × rpm / 60) and the OPT101 checks the real frequency.',
+    'Modulação externa: procurando a frequência no sinal do OPT101. O STM32 fica com PWM 0 (farol de 1 Hz só no bit de referência).':
+        'External modulation: looking for the frequency in the OPT101 signal. The STM32 stays at PWM 0 (1 Hz beacon only on the reference bit).',
+    '⚠ alvo ':
+        '⚠ target ',
+    '✓ alvo ':
+        '✓ target ',
+    '\nVentoinha: ':
+        '\nFan: ',
+    ' rpm medidos pelo tacômetro = ':
+        ' rpm measured by the tachometer = ',
+    ' pás (duty ':
+        ' blades (duty ',
+    ' Hz)</span>':
+        ' Hz)</span>',
+    ' <span style="color:#707070;">(alvo ':
+        ' <span style="color:#707070;">(target ',
+    'O STM32 modula o laser pelo PWM em PA8 na frequência do campo Freq, e o instante de cada borda\nvai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI. A ventoinha\n(abaixo) fica por sua conta: desligue-a se não for usar.':
+        'The STM32 modulates the laser through the PWM on PA8 at the Freq field frequency, and the instant of each edge\ntravels with the samples. This is the normal mode, with the laser connected to the SOI driver. The fan\n(below) is up to you: turn it off if you will not use it.',
+    'O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\no campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\nbit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\nno sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\nfrequência é manual (Modo Duplo): você muda o campo Freq.':
+        'The laser stays at 100 % (PA8) and the 4-wire fan (PA2, 25 kHz PWM; tachometer on PA1) modulates the light:\nthe Freq field now controls the fan (rpm = f × 60 / blades). The STM32 only generates a 1 Hz "beacon" on the\nreference bit to align the microphone with the OPT101, without gating the laser. The real frequency is measured\nin the OPT101 signal (which must see the modulated light) and compared with the requested one. The frequency\nsweep is manual (Dual Mode): you change the Freq field.',
+    'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.':
+        'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in Dual Mode the frequency sweep becomes manual in Chopper and External modes.',
 })

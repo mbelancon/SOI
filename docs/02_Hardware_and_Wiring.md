@@ -106,5 +106,8 @@ still switched on/off but no longer reduced power at low duty.
   it up to 12 V (some fans have the pull-up inside: check that the tachometer wire stays below 5 V; PA1 tolerates 5 V, not 12 V).
 - **Power (yellow/red):** 12 V from its own supply; **GND common** with the Black Pill (the PWM and tachometer references
   depend on it). Power the STM32 before the 12 V: while PA2 floats at reset the fan runs at full speed.
+- **Chopper mode** (Settings → Light modulation): the laser stays at 100 % on PA8 and the Freq field sets the fan
+  (rpm = f × 60 / blades; default 7 blades). The OPT101 must see the modulated light; the interface compares the measured
+  frequency with the requested one. Firmware command `B0` keeps PA8 constant while PB0/bit 15 carry the 1 Hz beacon.
 - Commands: `V<%>` duty (open loop), `R<rpm>` target speed (closed loop, PI); the interface controls both in
   Settings → Chopper fan. The chopper frequency is blades × rpm / 60: avoid multiples of 60 Hz and 170.2 Hz × k.
