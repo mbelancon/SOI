@@ -10,6 +10,34 @@ The interface and the firmware share the same version number. It appears in `__v
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-01
+
+Minor: firmware **and** interface go to 2.6.0 together (Marcos, 2026-12-01: the two changes are coupled, so for this
+update both use the same number; the USB protocol only gains a command and a packet, MAJOR stays 2).
+
+### Added: chopper fan control by the STM32 (firmware 2.6.0)
+- Why the old attempt failed: PB0 is a plain GPIO that repeats the laser state (the modulation square wave, or a constant
+  level with F = 0). A 4-wire fan expects a ~25 kHz PWM, so a fan wired to PB0 saw a slow on/off signal and its speed
+  oscillated. There was no fan code in 2.0.0.
+- **PA2 = fan PWM**, TIM9_CH1 at exactly 25 kHz (Intel 4-wire standard), 0.03 % resolution. TIM9 and TIM5 are used by nothing
+  else, so the laser PWM (PA8, TIM1, 5 kHz), the ADC (TIM3), the modulation (TIM4) and the I2S are unchanged.
+- **PA1 = tachometer**, TIM5_CH2 input capture (32 bit, 84 MHz, 8-sample filter), 2 pulses per revolution; rpm is computed
+  every 250 ms from the pulses between two readings (0 rpm when no pulse arrives in the window).
+- New commands: `V<%>` fan duty in open loop (0 to 100 %, 0.1 % step); `R<rpm>` target speed in closed loop (PI on the
+  tachometer, duty floor 5 %, anti-windup; `R0` stops). Both are ignored by older firmware.
+- New packet `A5 5A 46 4E | rpm | duty (tenths of %) | target rpm | mode | CRC16`, 4 times per second, sent only after the
+  first `V`/`R` command, so older interfaces never see it.
+- Interface: **Settings → Chopper fan** (Stopped / Duty % / Speed rpm, Apply, live measured rpm and duty). In simulated
+  mode the fan is simulated (30 rpm per % of duty, 1 s lag).
+- Hardware (docs/02): PA2 → fan PWM through ~330 Ω; tachometer is open collector, so a 10 kΩ pull-up to 3.3 V (PA1 is
+  5 V tolerant but **never 12 V**); common GND with the fan supply; power the STM32 before the fan 12 V.
+- Not compiled in the cloud session (no ARM toolchain/network): build with `pio run` and test on the bench before the release.
+
+### Removed: cell resonance check (interface)
+- The red "Resonance shifted: check the cell assembly" warning (and its banner/flash) is gone from the Dual Mode sweep
+  (Marcos, 2026-12-01): the cell is now non-resonant and the warning appeared for no reason in some sweeps.
+  `# Ressonancia_f0_Hz` is still written in calibration files so old files keep opening.
+
 ## [2.5.1] - 2026-11-27
 
 Patch/minor on top of 2.5.0: only the interface changes (firmware 2.0.0, same USB protocol). Requested by Marcos on

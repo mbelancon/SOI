@@ -16,6 +16,11 @@
 // Comandos do PC (texto terminado em \n): "F<Hz>" frequência da modulação (0 = contínuo, 0,1 a 5000 Hz),
 // "P<%>" potência do laser (PWM de 5 kHz em PA8, 0 a 100 %, passo de 0,1 %).
 // PB0 repete o estado do laser (referência e sincronismo para osciloscópio).
+// Ventoinha de 4 fios (chopper mecânico, 2.6.0): PWM de 25 kHz em PA2 (TIM9_CH1), tacômetro em PA1 (TIM5_CH2).
+// "V<%>" duty da ventoinha em malha aberta (0 a 100 %, passo de 0,1 %); "R<rpm>" velocidade alvo em malha
+// fechada (PI pelo tacômetro; 0 = parada). O primeiro V ou R liga o pacote de estado da ventoinha (4 vezes por
+// segundo): A5 5A 46 4E | rpm (uint16) | duty em décimos de % (uint16) | alvo rpm (uint16) | modo (uint8:
+// 0 aberta, 1 fechada) | CRC16. Sem V/R a ventoinha não aparece no fluxo (compatível com interfaces antigas).
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,12 +31,19 @@
 #include "usbd_desc.h"
 #include "usbd_cdc_if.h"
 
-#define FIRMWARE_VERSION "2.0.0"          // versão do firmware (ver CHANGELOG.md)
+#define FIRMWARE_VERSION "2.6.0"          // versão do firmware (ver CHANGELOG.md)
 
 #define TIMER_CLK_HZ 84000000UL           // TIM1 (APB2) e TIM3/TIM4 (APB1 x2)
 #define LASER_PWM_HZ 5000UL               // portadora do PWM do laser
 #define ADC_RATE_HZ 200000UL              // = RAW_FS da interface
 #define MAX_MOD_HZ 5000.0
+#define FAN_PWM_HZ 25000UL                // padrão Intel de 4 fios (21 a 28 kHz)
+#define FAN_PULSES_PER_REV 2UL            // tacômetro padrão: 2 pulsos por volta
+#define FAN_MAX_RPM 20000UL
+#define FAN_LOOP_MS 250UL                 // período da medida de rpm, do PI e do pacote de estado
+#define FAN_MIN_DUTY 5.0f                 // piso do duty em malha fechada (%)
+#define FAN_STATUS_SIZE 13UL
+_Static_assert(TIMER_CLK_HZ % FAN_PWM_HZ == 0, "FAN_PWM_HZ deve dividir 84 MHz para frequência exata");
 _Static_assert(TIMER_CLK_HZ % ADC_RATE_HZ == 0, "ADC_RATE_HZ deve dividir 84 MHz para taxa exata");
 
 // ADC: meia janela do DMA = um pacote óptico (2,56 ms a 200 kS/s, 390 interrupções/s).
@@ -226,8 +238,130 @@ static void laserInit(void) {
   HAL_NVIC_EnableIRQ(TIM4_IRQn);
 }
 
+// ---------------------------------------------------------------- Ventoinha (chopper)
+// PWM de 25 kHz: TIM9_CH1 em PA2 (APB2, 84 MHz). Tacômetro (coletor aberto, pull-up externo a 3,3 V): PA1 em
+// TIM5_CH2 (32 bits, 84 MHz), captura na borda de descida; a ISR só guarda o contador e o instante.
+static volatile uint32_t tachCount = 0;
+static volatile uint32_t tachLast = 0;
+static float fanDuty = 0.0f;              // % (0 a 100)
+static uint32_t fanTargetRpm = 0;
+static int fanClosedLoop = 0;
+static int fanReport = 0;                 // 1 depois do primeiro V/R: envia o pacote de estado
+static uint32_t fanRpm = 0;
+static float fanIntegral = 0.0f;
+static uint32_t fanPrevCount = 0, fanPrevCapture = 0, fanLastMs = 0;
+static int fanPrevValid = 0;
+static uint8_t fanStatusPending = 0;
+
+static void fanApplyDuty(float pct) {
+  if (pct < 0.0f) pct = 0.0f;
+  if (pct > 100.0f) pct = 100.0f;
+  fanDuty = pct;
+  TIM9->CCR1 = (uint32_t)(pct * 0.01f * (float)(TIM9->ARR + 1UL) + 0.5f);
+}
+
+void TIM5_IRQHandler(void) {
+  if (TIM5->SR & TIM_SR_CC2IF) {
+    tachLast = TIM5->CCR2;                // ler o CCR2 limpa o flag
+    ++tachCount;
+  }
+}
+
+static void fanInit(void) {
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_TIM9_CLK_ENABLE();
+  __HAL_RCC_TIM5_CLK_ENABLE();
+
+  TIM9->CR1 = 0;
+  TIM9->PSC = 0;
+  TIM9->ARR = TIMER_CLK_HZ / FAN_PWM_HZ - 1UL;
+  TIM9->CCR1 = 0;
+  TIM9->CCMR1 = (6UL << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;   // PWM modo 1
+  TIM9->CCER = TIM_CCER_CC1E;
+  TIM9->EGR = TIM_EGR_UG;
+  TIM9->CR1 = TIM_CR1_ARPE | TIM_CR1_CEN;
+
+  GPIO_InitTypeDef g = {0};
+  g.Pin = GPIO_PIN_2;                     // PA2: PWM da ventoinha (empurra-puxa; resistor de ~330 ohm em série)
+  g.Mode = GPIO_MODE_AF_PP;
+  g.Pull = GPIO_NOPULL;
+  g.Speed = GPIO_SPEED_FREQ_HIGH;
+  g.Alternate = GPIO_AF3_TIM9;
+  HAL_GPIO_Init(GPIOA, &g);
+
+  TIM5->CR1 = 0;
+  TIM5->PSC = 0;
+  TIM5->ARR = 0xFFFFFFFFUL;
+  TIM5->CCMR1 = (1UL << TIM_CCMR1_CC2S_Pos) | (3UL << TIM_CCMR1_IC2F_Pos);   // TI2, filtro de 8 amostras
+  TIM5->CCER = TIM_CCER_CC2E | TIM_CCER_CC2P;                                 // borda de descida
+  TIM5->DIER = TIM_DIER_CC2IE;
+  TIM5->EGR = TIM_EGR_UG;
+  TIM5->SR = 0;
+  TIM5->CR1 = TIM_CR1_CEN;
+
+  g.Pin = GPIO_PIN_1;                     // PA1: tacômetro (pull-up externo de 10 kohm a 3,3 V)
+  g.Mode = GPIO_MODE_AF_PP;
+  g.Pull = GPIO_PULLUP;
+  g.Alternate = GPIO_AF2_TIM5;
+  HAL_GPIO_Init(GPIOA, &g);
+
+  HAL_NVIC_SetPriority(TIM5_IRQn, 3, 0);
+  HAL_NVIC_EnableIRQ(TIM5_IRQn);
+}
+
+// A cada FAN_LOOP_MS: rpm pelos pulsos entre duas leituras, PI em malha fechada e pedido de pacote de estado.
+static void fanService(void) {
+  uint32_t now = HAL_GetTick();
+  if (now - fanLastMs < FAN_LOOP_MS) return;
+  fanLastMs = now;
+
+  uint32_t primask = __get_PRIMASK();
+  __disable_irq();
+  uint32_t count = tachCount, capture = tachLast;
+  __set_PRIMASK(primask);
+  uint32_t pulses = count - fanPrevCount, ticks = capture - fanPrevCapture;
+  if (fanPrevValid && pulses > 0 && ticks > 0) {
+    double rpm = (double)pulses * 60.0 * (double)TIMER_CLK_HZ / ((double)ticks * (double)FAN_PULSES_PER_REV);
+    fanRpm = rpm > (double)FAN_MAX_RPM ? FAN_MAX_RPM : (uint32_t)(rpm + 0.5);
+  } else {
+    fanRpm = 0;                           // sem pulsos na janela: parada (ou abaixo de ~8 rpm)
+  }
+  fanPrevCount = count;
+  fanPrevCapture = capture;
+  fanPrevValid = pulses > 0;
+
+  if (fanClosedLoop) {
+    if (fanTargetRpm == 0) {
+      fanIntegral = 0.0f;
+      fanApplyDuty(0.0f);
+    } else {
+      // PI: 0,01 %/rpm integral e 0,004 %/rpm proporcional por passo; anti-windup limitando o duty
+      float e = (float)fanTargetRpm - (float)fanRpm;
+      float next = fanIntegral + 0.01f * e;
+      float out = next + 0.004f * e;
+      if (out > 100.0f) { out = 100.0f; if (e < 0.0f) fanIntegral = next; }
+      else if (out < FAN_MIN_DUTY) { out = FAN_MIN_DUTY; if (e > 0.0f) fanIntegral = next; }
+      else fanIntegral = next;
+      fanApplyDuty(out);
+    }
+  }
+  if (fanReport) fanStatusPending = 1;
+}
+
+static uint32_t prepareFanStatus(uint8_t *out, uint32_t room) {
+  if (!fanStatusPending || room < FAN_STATUS_SIZE) return 0;
+  fanStatusPending = 0;
+  out[0] = 0xA5; out[1] = 0x5A; out[2] = 0x46; out[3] = 0x4E;
+  put16(&out[4], (uint16_t)fanRpm);
+  put16(&out[6], (uint16_t)(fanDuty * 10.0f + 0.5f));
+  put16(&out[8], (uint16_t)fanTargetRpm);
+  out[10] = (uint8_t)fanClosedLoop;
+  put16(&out[11], crc16(&out[4], 7));
+  return FAN_STATUS_SIZE;
+}
+
 static void applyCommand(const char *command) {
-  if ((command[0] != 'F' && command[0] != 'P') || command[1] == '\0') return;
+  if ((command[0] != 'F' && command[0] != 'P' && command[0] != 'V' && command[0] != 'R') || command[1] == '\0') return;
   char *end = NULL;
   double value = strtod(command + 1, &end);
   while (*end == ' ' || *end == '\t') ++end;
@@ -239,6 +373,17 @@ static void applyCommand(const char *command) {
   } else if (command[0] == 'P' && value >= 0.0 && value <= 100.0) {
     powerTenthsPercent = (uint16_t)(value * 10.0 + 0.5);
     applyLaserOutput();
+  } else if (command[0] == 'V' && value >= 0.0 && value <= 100.0) {
+    fanClosedLoop = 0;
+    fanTargetRpm = 0;
+    fanReport = 1;
+    fanApplyDuty((float)(uint32_t)(value * 10.0 + 0.5) / 10.0f);
+  } else if (command[0] == 'R' && value >= 0.0 && value <= (double)FAN_MAX_RPM) {
+    fanReport = 1;
+    fanTargetRpm = (uint32_t)(value + 0.5);
+    if (!fanClosedLoop) fanIntegral = fanDuty;   // assume do duty atual: sem salto ao fechar a malha
+    fanClosedLoop = 1;
+    if (fanTargetRpm == 0) { fanIntegral = 0.0f; fanApplyDuty(0.0f); }
   }
 }
 
@@ -596,6 +741,7 @@ int main(void) {
   clockInit();
   crcInit();
   laserInit();
+  fanInit();
   usbInit();
   startModulation();          // sem áudio ainda: liga a modulação na hora
   adcInit();
@@ -606,6 +752,7 @@ int main(void) {
   uint32_t len = 0;           // bytes já no buffer 'fill'
   while (1) {
     receiveCommands();
+    fanService();
     if (!cdcHostOpen) {
       flushPending();
       len = 0;
@@ -616,6 +763,7 @@ int main(void) {
     uint32_t k;
     while ((k = prepareOptical(&buf[len], TX_BUF_SIZE - len)) > 0) len += k;
     len += prepareMarker(&buf[len], TX_BUF_SIZE - len);
+    len += prepareFanStatus(&buf[len], TX_BUF_SIZE - len);
     while ((k = prepareAudio(&buf[len], TX_BUF_SIZE - len)) > 0) len += k;
     if (len > 0 && cdcTransmit(buf, len)) {
       fill ^= 1U;

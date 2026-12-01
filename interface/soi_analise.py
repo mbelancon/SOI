@@ -178,8 +178,6 @@ CAL_MATERIALS = {
 CAL_CELL_N = {'Camara': 1.0, 'OPC': 1.5}     # expoente esperado de cada célula
 CAL_PAIR_MIN_RATIO = 3.0                     # as duas amostras devem diferir pelo menos isso (α ou f_c)
 CAL_F0_TOL = 0.03                            # ressonâncias de A e B devem coincidir em ±3 %
-RES_SHIFT_TOL = 0.05     # f0 da medida x f0 da calibração: acima de 5 % (ou 1,5 passo da varredura), "ressonância deslocada"
-RES_SHIFT_MSG = 'Ressonância deslocada: cheque a montagem da célula'
 
 
 def cal_materials(cell):
@@ -837,38 +835,6 @@ def cell_resonance_f0(f, s, f_min=250.0):
     m = f >= f_min
     fr = find_resonance(f[m], s[m]) if m.sum() >= 6 else None
     return None if fr is None else fr[1]
-
-
-def resonance_shift(x, s_raw, cal):
-    """Compara a ressonância da célula na medida (x, S sem a correção) com a da calibração cal. A f0 da
-    calibração vem do arquivo ou, se faltar, do pico na própria curva de sensibilidade. Devolve None (ok ou
-    sem como comparar) ou (texto do motivo, f0 da medida ou None, f0 da calibração ou None)."""
-    x, s_raw = np.asarray(x, dtype=np.float64), np.asarray(s_raw, dtype=np.float64)
-    v = np.isfinite(s_raw) & (s_raw > 0) & (x >= 250.0)
-    if v.sum() < 6:
-        return None
-    cf = cal.get('f0')
-    cal_has = cal['f'][-1] > 250.0 and (cal['f'] >= 250.0).sum() >= 6
-    if cf is None and cal_has:
-        cf = cell_resonance_f0(cal['f'], cal['sens'])
-    xs = np.sort(x[v])
-    lo, hi = max(xs[0], cal['f'][0]), min(xs[-1], cal['f'][-1])
-    if hi <= lo * 1.2:
-        return None
-    fr = cell_resonance_f0(x[v], s_raw[v])
-    if fr is not None and cf is not None:
-        i = int(np.clip(np.searchsorted(xs, fr), 1, xs.size - 1))
-        step = xs[i] / xs[i - 1] - 1.0
-        tol = max(RES_SHIFT_TOL, 1.5 * step)
-        if abs(fr / cf - 1.0) > tol:
-            return (f'a ressonância desta medida ({fmt_freq(fr)}) difere {abs(fr / cf - 1.0) * 100:.0f} % da '
-                    f'calibração ({fmt_freq(cf)})', fr, cf)
-        return None
-    if fr is not None and cal_has and lo * 1.1 < fr < hi / 1.1:
-        return (f'há ressonância nesta medida ({fmt_freq(fr)}) e não na calibração', fr, None)
-    if cf is not None and lo * 1.1 < cf < hi / 1.1:
-        return (f'a ressonância da calibração ({fmt_freq(cf)}) não aparece nesta medida', None, cf)
-    return None
 
 
 def resonance_complex(p, f):

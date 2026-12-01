@@ -1055,24 +1055,6 @@ EN = {
         'OPT: needs Lock-In Mode in the OPT101 tab. INMP: needs the INMP441 lock-in on.',
     'ℹ Resultados (passe o mouse)':
         'ℹ Results (hover to read)',
-    'Ressonância deslocada: cheque a montagem da célula':
-        'Resonance shifted: check the cell assembly',
-    'a ressonância desta medida (':
-        'the resonance of this measurement (',
-    '% da calibração (':
-        '% from the calibration (',
-    ') difere ':
-        ') differs by ',
-    'há ressonância nesta medida (':
-        'there is a resonance in this measurement (',
-    ') e não na calibração':
-        ') but not in the calibration',
-    'a ressonância da calibração (':
-        'the calibration resonance (',
-    ') não aparece nesta medida':
-        ') does not appear in this measurement',
-    '. Perto da ressonância a correção não vale. A montagem mudou (amostra de outra altura, célula mal fechada ou vazando)? Refaça a montagem ou gere uma calibração nesta montagem; também dá para ignorar a região da ressonância.':
-        '. Near the resonance the correction does not hold. Did the assembly change (sample of another height, cell badly closed or leaking)? Redo the assembly or generate a calibration in this assembly; you can also ignore the resonance region.',
     '<br><span style="color:#d00000;">⚠ Calibração ainda não verificada experimentalmente: confira com uma segunda referência ("Verificar com esta medida", no painel Calibração).</span>':
         '<br><span style="color:#d00000;">⚠ Calibration not yet verified experimentally: check it with a second reference ("Verify with this measurement", in the Calibration panel).</span>',
     'Calibração: marque "Normalizar pelo OPT101" (a referência é comparada com o sinal normalizado).':
@@ -2220,4 +2202,35 @@ EN.update({
     '⚠ Com 5 V o PA0 <b>precisa de proteção</b>: 1 kΩ em série + Schottky BAT54 para 3,3 V. Sem isso o STM32 pode queimar.':
         '⚠ With 5 V, PA0 <b>needs protection</b>: 1 kΩ in series + BAT54 Schottky to 3.3 V. Without it the STM32 may burn out.',
     '5 V': '5 V',
+})
+
+EN.update({
+    'Ventoinha do chopper (PWM 25 kHz em PA2, tacômetro em PA1)':
+        'Chopper fan (25 kHz PWM on PA2, tachometer on PA1)',
+    'Parada':
+        'Stopped',
+    'Duty (%)':
+        'Duty (%)',
+    'Velocidade (rpm)':
+        'Speed (rpm)',
+    'Aplicar':
+        'Apply',
+    'Parada: duty 0 %.\nDuty (%): PWM da ventoinha em malha aberta (0 a 100 %).\nVelocidade (rpm): malha fechada; o STM32 ajusta o duty para manter a velocidade pedida,\nmedida pelo tacômetro (2 pulsos por volta). A frequência do chopper é pás × rpm / 60.':
+        'Stopped: duty 0 %.\nDuty (%): fan PWM in open loop (0 to 100 %).\nSpeed (rpm): closed loop; the STM32 adjusts the duty to hold the requested speed,\nmeasured by the tachometer (2 pulses per revolution). The chopper frequency is blades × rpm / 60.',
+    'Envia o pedido ao STM32 (firmware 2.6.0 ou mais novo). Só depois do primeiro pedido o STM32\npassa a informar a velocidade medida.':
+        'Sends the request to the STM32 (firmware 2.6.0 or newer). The STM32 only reports the measured\nspeed after the first request.',
+    'Velocidade medida pelo tacômetro e duty atual. "--" = sem informação do STM32 ainda.':
+        'Speed measured by the tachometer and current duty. "--" = no information from the STM32 yet.',
+    'Tacômetro: coletor aberto, pull-up de 10 kΩ para 3,3 V (nunca 12 V). PWM: ~330 Ω em série e GND comum com os 12 V da ventoinha.':
+        'Tachometer: open collector, 10 kΩ pull-up to 3.3 V (never 12 V). PWM: ~330 Ω in series and common GND with the fan 12 V.',
+    'Medido: -- rpm':
+        'Measured: -- rpm',
+    'Medido: ':
+        'Measured: ',
+    ' rpm · duty ':
+        ' rpm · duty ',
+    ' · alvo ':
+        ' · target ',
+    ' rpm':
+        ' rpm',
 })

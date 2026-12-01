@@ -504,12 +504,6 @@ class DualUiMixin:
         self.lbl_dual_info.setStyleSheet('color:#1f4e9c;font-weight:bold;')
         self.lbl_dual_info.setVisible(False)
         excl_bar.group().addWidget(self.lbl_dual_info)
-        # Ressonância da medida longe da calibração (ou só numa delas): aviso vermelho bem visível
-        self.lbl_dual_res_shift = QtWidgets.QLabel('')
-        self.lbl_dual_res_shift.setStyleSheet('color:white;background:#d00000;font-weight:bold;'
-                                              'padding:2px 8px;border-radius:3px;')
-        self.lbl_dual_res_shift.setVisible(False)
-        excl_bar.group().addWidget(self.lbl_dual_res_shift)
         lay.addLayout(excl_bar)
         lay.addWidget(self.dual_plots, 1)
         # Sinais de cada sensor (recolhível): amplitude relativa (÷ mediana) e fase de cada um

@@ -694,18 +694,6 @@ class DualSweepMixin:
         lbl.setText(f'⚠ {len(lines)} aviso(s) da medida (passe o mouse)' if lines else '')
         lbl.setToolTip('\n\n'.join(lines))
 
-    def _set_res_shift(self, why):
-        """Mostra/esconde o aviso "Ressonância deslocada" (why = motivo, ou None)."""
-        lbl = getattr(self, 'lbl_dual_res_shift', None)
-        if lbl is None:
-            return
-        was = lbl.isVisible()
-        lbl.setVisible(why is not None)
-        lbl.setText(f'⚠ {RES_SHIFT_MSG}' if why else '')
-        lbl.setToolTip(why or '')
-        if why and not was:
-            self.flash(f'⚠ {RES_SHIFT_MSG}', 6.0)
-
     def _update_model_nocal(self):
         """Aviso laranja no quadro Ajuste enquanto a calibração não está aplicada."""
         lbl = getattr(self, 'lbl_dual_model_nocal', None)
@@ -823,7 +811,6 @@ class DualSweepMixin:
 
     def _show_dual_results(self):
         if not getattr(self, 'dual_results', None):     # o seletor de calibração existe antes da aba
-            self._set_res_shift(None)
             if hasattr(self, 'rg_dual_out'):
                 self._dual_cal_regions(self._applied_cal() if getattr(self, 'dual_kind', 'F') == 'F' else None)
             return
@@ -939,7 +926,6 @@ class DualSweepMixin:
             dphi[order] = np.degrees(np.unwrap(np.radians(wrap_deg(pa)[order])))
             dphi_e = np.asarray(pa_e, dtype=float)
         cal_txt = ''
-        res_shift = None
         cal_rel = cal_ph_e = None        # incerteza da calibração em cada ponto (relativa em S; graus em Δφ)
         out_cal = np.zeros(x.size, dtype=bool)
         if self.chk_mic_cal.isChecked() and not norm:
@@ -986,19 +972,10 @@ class DualSweepMixin:
                                 + ('com' if self.dual_tau_sensor > 0 else 'sem')
                                 + ' ela: S e a fase do sistema ficam inconsistentes.</span>')
                 # 2.5.0: sem aviso de célula diferente da calibração (só existe a Câmara desde a remoção do modo OPC)
-                # Ressonância da célula: muda com o volume livre (altura da amostra). Longe da f0 da calibração,
-                # a correção perto do pico não vale
-                sh = resonance_shift(x[ok & inside & keep], s_raw[ok & inside & keep], c)
-                if sh is not None:
-                    res_shift = (f'{sh[0]}. Perto da ressonância a correção não vale. A montagem mudou (amostra de '
-                                 'outra altura, célula mal fechada ou vazando)? Refaça a montagem ou gere uma '
-                                 'calibração nesta montagem; também dá para ignorar a região da ressonância.')
-                    cal_txt += (f'<br><span style="color:#d00000;">⚠ {RES_SHIFT_MSG}: {res_shift}</span>')
                 if c['verified'] is False:
                     cal_txt += ('<br><span style="color:#d00000;">⚠ Calibração ainda não verificada experimentalmente: '
                                 'confira com uma segunda referência ("Verificar com esta medida", no painel Calibração).</span>')
         self.lbl_dual_cal.setText(cal_txt)
-        self._set_res_shift(res_shift)
         self._dual_cal_regions(self.dual_cal)
         red = self.chk_dual_out_red.isChecked()
         self.c_dual_a_out.setSymbolPen(pg.mkPen(DUAL_OUT_CAL_COLOR if red else 'royalblue', width=1.5))

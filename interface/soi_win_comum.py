@@ -438,6 +438,38 @@ class CommonMixin:
         if not self.show_nb:
             self.chk_dual_nb.setChecked(False)
 
+    # ------------------------------------------------------------ Ventoinha do chopper (2.6.0)
+    fan_mode = 0              # 0 parada, 1 duty (%), 2 velocidade (rpm), como no seletor das Configurações
+    fan_value = 0.0
+
+    def set_fan(self, mode, value):
+        '''Envia ao STM32 "V<%>" (malha aberta) ou "R<rpm>" (malha fechada); modo 0 = parada (V0). No modo simulado
+        só atualiza a ventoinha simulada.'''
+        self.fan_mode, self.fan_value = int(mode), float(value) if mode else 0.0
+        if mode == 2:
+            cmd = f"R{self.fan_value:.0f}\n"
+        else:
+            cmd = f"V{self.fan_value:.1f}\n"
+        if self.link.connected:
+            self.link.write(cmd)
+        self._fan_sim = getattr(self, '_fan_sim', {'rpm': 0.0, 't': time.monotonic()})
+        self._fan_sim.update(mode=self.fan_mode, value=self.fan_value)
+
+    def fan_state(self):
+        '''(rpm, duty %, alvo rpm, malha fechada) do STM32 ou da ventoinha simulada; None sem informação.'''
+        if self.link.connected:
+            return self.link.fan_state()
+        sim = getattr(self, '_fan_sim', None)
+        if not self.simulating or sim is None:
+            return None
+        now = time.monotonic()
+        dt, sim['t'] = now - sim['t'], now
+        mode, val = sim['mode'], sim['value']
+        target = 0.0 if mode == 0 else (val * 30.0 if mode == 1 else val)       # simulada: 30 rpm por % de duty
+        sim['rpm'] += (target - sim['rpm']) * min(1.0, dt / 1.0)
+        duty = 0.0 if mode == 0 else (val if mode == 1 else min(100.0, target / 30.0))
+        return (int(round(sim['rpm'])), duty, int(val) if mode == 2 else 0, int(mode == 2))
+
     def open_settings(self):
         '''Janela Configurações: trigger dos lock-ins, alimentação do OPT101, varreduras e desempenho. Compacta (2.5.1):
         as explicações ficam nas dicas (balão) de cada opção.'''
@@ -497,6 +529,63 @@ class CommonMixin:
         bl.addWidget(warn)
         warn.setVisible(self.opt_supply > 4)
         lay.addWidget(box)                          # 2.5.0: a escala fixa do osciloscópio foi para a seção da aba OPT101
+
+        box = self._group('Ventoinha do chopper (PWM 25 kHz em PA2, tacômetro em PA1)')
+        bl = QtWidgets.QVBoxLayout(box)
+        row = QtWidgets.QHBoxLayout()
+        cmb_fan = QtWidgets.QComboBox()
+        cmb_fan.addItems(['Parada', 'Duty (%)', 'Velocidade (rpm)'])
+        cmb_fan.setCurrentIndex(self.fan_mode)
+        cmb_fan.setToolTip('Parada: duty 0 %.\nDuty (%): PWM da ventoinha em malha aberta (0 a 100 %).\n'
+                           'Velocidade (rpm): malha fechada; o STM32 ajusta o duty para manter a velocidade pedida,\n'
+                           'medida pelo tacômetro (2 pulsos por volta). A frequência do chopper é pás × rpm / 60.')
+        sp_fan = QtWidgets.QDoubleSpinBox()
+        sp_fan.setRange(0.0, float(FAN_MAX_RPM))
+        sp_fan.setValue(self.fan_value)
+        btn_fan = QtWidgets.QPushButton('Aplicar')
+        btn_fan.setToolTip('Envia o pedido ao STM32 (firmware 2.6.0 ou mais novo). Só depois do primeiro pedido o STM32\n'
+                           'passa a informar a velocidade medida.')
+        row.addWidget(cmb_fan)
+        row.addWidget(sp_fan)
+        row.addWidget(btn_fan)
+        row.addStretch(1)
+        bl.addLayout(row)
+        lbl_fan = QtWidgets.QLabel('')
+        lbl_fan.setToolTip('Velocidade medida pelo tacômetro e duty atual. "--" = sem informação do STM32 ainda.')
+        bl.addWidget(lbl_fan)
+        note_fan = QtWidgets.QLabel('Tacômetro: coletor aberto, pull-up de 10 kΩ para 3,3 V (nunca 12 V). PWM: ~330 Ω em '
+                                    'série e GND comum com os 12 V da ventoinha.')
+        note_fan.setWordWrap(True)
+        note_fan.setStyleSheet('color:#707070;')
+        bl.addWidget(note_fan)
+        lay.addWidget(box)
+
+        def fan_fields():
+            m = cmb_fan.currentIndex()
+            sp_fan.setEnabled(m > 0)
+            if m == 1:
+                sp_fan.setRange(0.0, 100.0)
+                sp_fan.setDecimals(1)
+                sp_fan.setSuffix(' %')
+            elif m == 2:
+                sp_fan.setRange(0.0, float(FAN_MAX_RPM))
+                sp_fan.setDecimals(0)
+                sp_fan.setSuffix(' rpm')
+            else:
+                sp_fan.setSuffix('')
+
+        def fan_label():
+            st = self.fan_state()
+            lbl_fan.setText('Medido: -- rpm' if st is None else
+                            'Medido: ' + str(st[0]) + ' rpm · duty ' + f'{st[1]:.1f} %' + (' · alvo ' + str(st[2]) + ' rpm' if st[3] else ''))
+
+        cmb_fan.currentIndexChanged.connect(lambda _i: fan_fields())
+        btn_fan.clicked.connect(lambda: (self.set_fan(cmb_fan.currentIndex(), sp_fan.value()), fan_label()))
+        fan_fields()
+        fan_label()
+        fan_timer = QtCore.QTimer(dlg)
+        fan_timer.timeout.connect(fan_label)
+        fan_timer.start(500)
 
         box = self._group('Varreduras e desempenho')
         bl = QtWidgets.QVBoxLayout(box)

@@ -157,6 +157,7 @@ class SerialLink(threading.Thread):
         self.port = None                      # porta em uso (exibida na barra de status)
         self.last_error = None
         self._parse_buf = bytearray()
+        self.fan_status = None                # (rpm, duty %, alvo rpm, modo, instante) do último pacote da ventoinha
         self._opt_buf = bytearray()
         self._audio_chunks = deque()
         self._audio_queued_samples = 0
@@ -196,6 +197,12 @@ class SerialLink(threading.Thread):
             self._opt_buf_first += len(optical) // 2
             self._opt_buf.clear()
         return optical, first
+
+    def fan_state(self, max_age=2.0):
+        '''Último estado da ventoinha (rpm, duty %, alvo rpm, modo) ou None se não chegou há max_age s.'''
+        with self._lock:
+            st = self.fan_status
+        return st[:4] if st is not None and time.monotonic() - st[4] <= max_age else None
 
     def take_markers(self):
         with self._lock:
@@ -264,7 +271,7 @@ class SerialLink(threading.Thread):
             remaining = size - pos
             if remaining < 4:
                 tail = bytes(buf[pos:])
-                if any(m.startswith(tail) for m in (OPT_PACKET_MAGIC, AUDIO_PACKET_MAGIC, MOD_MARKER_MAGIC)):
+                if any(m.startswith(tail) for m in (OPT_PACKET_MAGIC, AUDIO_PACKET_MAGIC, MOD_MARKER_MAGIC, FAN_STATUS_MAGIC)):
                     break
                 pos += 1
                 continue
@@ -299,6 +306,20 @@ class SerialLink(threading.Thread):
                     # o firmware manda o óptico antes do marcador: a posição atual do fluxo é a do farol (±50 ms)
                     markers.append((k_m, self._opt_out_words + len(optical) // 2))
                     pos += MOD_MARKER_SIZE
+                    continue
+                pos += 1
+                continue
+            if magic == FAN_STATUS_MAGIC:
+                if remaining < FAN_STATUS_SIZE:
+                    break
+                crc = int.from_bytes(buf[pos + 11:pos + 13], 'little')
+                if self._crc16_ccitt(buf[pos + 4:pos + 11]) == crc:
+                    with self._lock:
+                        self.fan_status = (int.from_bytes(buf[pos + 4:pos + 6], 'little'),
+                                           int.from_bytes(buf[pos + 6:pos + 8], 'little') / 10.0,
+                                           int.from_bytes(buf[pos + 8:pos + 10], 'little'),
+                                           int(buf[pos + 10]), time.monotonic())
+                    pos += FAN_STATUS_SIZE
                     continue
                 pos += 1
                 continue
