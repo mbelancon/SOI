@@ -21,9 +21,10 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
   `# Celula = …`), em qualquer idioma da interface, para os arquivos antigos continuarem abrindo.
 
 ## Versão e CHANGELOG
-- Firmware e interface têm versões independentes (semver): a do firmware (`FIRMWARE_VERSION` em
-  `firmware/src/main.c`) só muda quando o firmware é modificado; a da interface é `__version__`. MAJOR igual
-  nos dois = mesmo protocolo USB (MAJOR muda quando o protocolo muda) (regra do Marcos, 17/11).
+- Firmware e interface partiram da mesma versão em 2.6.0 (regra do Marcos, 01/12). Depois disso, cada um avança só
+  quando for alterado: a do firmware (`FIRMWARE_VERSION` em `firmware/src/main.c`) só muda quando o firmware é
+  modificado (senão segue 2.6.0); a da interface é `__version__`. MAJOR igual nos dois = mesmo protocolo USB
+  (MAJOR muda quando o protocolo muda) (regra do Marcos, 17/11).
 - Toda mudança atualiza o CHANGELOG.md (Keep a Changelog) junto com a versão, no mesmo commit.
 
 ## Aprovação e fluxo

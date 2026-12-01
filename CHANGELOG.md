@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **MINOR:** new feature that does not break what already existed.
 - **PATCH:** bug fix.
 
-The interface and the firmware share the same version number. It appears in `__version__` (interface, window title) and in `FIRMWARE_VERSION` (firmware). Each published version gets a `vX.Y.Z` tag on GitHub.
+The interface and the firmware started from the same version (2.6.0); after that each one advances only when it changes, so the firmware stays at 2.6.0 until the firmware is modified. The numbers appear in `__version__` (interface, window title) and in `FIRMWARE_VERSION` (firmware). Each published version gets a `vX.Y.Z` tag on GitHub.
 
 ## [Unreleased]
 
