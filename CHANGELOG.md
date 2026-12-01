@@ -37,7 +37,7 @@ update both use the same number; the USB protocol only gains a command and a pac
 - If the STM32 receives no valid command for **5 s** (interface frozen, PC suspended, USB cable pulled, program closed) it
   sets the laser power to 0. Modulation and PB0 keep running. The interface re-sends the current `P<%>` every 1 s
   (heartbeat); the next `P` from a live interface restores the requested power. The heartbeat is just a repeated `P`, so it also
-  works (as a no-op) with older firmware. The default P0.4 % at power-up also switches off after 5 s without a PC.
+  works (as a no-op) with older firmware. The power-up default is now P0 (laser off; it was 0.4 %).
 - The fan is not affected by the watchdog.
 
 ### Removed: cell resonance check (interface)

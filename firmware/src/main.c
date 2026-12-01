@@ -97,7 +97,7 @@ static inline void put32(uint8_t *p, uint32_t v) { put16(p, v); put16(p + 2, v >
 
 // ---------------------------------------------------------------- Laser e modulação
 static double modulationHz = 5.0;            // 0 = contínuo
-static uint16_t powerTenthsPercent = 4;
+static uint16_t powerTenthsPercent = 0;       // laser desligado ao ligar (Marcos, 01/12)
 static volatile uint8_t laserOutputState = 0;
 static uint32_t lastCommandMs = 0;        // instante do último comando válido (watchdog do laser)
 
