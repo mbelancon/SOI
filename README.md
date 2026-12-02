@@ -32,7 +32,7 @@ Both streams go to the PC over USB (CDC). The Python interface performs lock-in 
 
 | Component | Role | Connection |
 |---|---|---|
-| WeAct Black Pill STM32F401CCU6 (25 MHz crystal) | Control, synchronization and acquisition | USB-C to the PC; SWD to the ST-Link for flashing |
+| WeAct Black Pill, STM32F401/F411 (25 MHz crystal) | Control, synchronization and acquisition | USB-C to the PC; SWD to the ST-Link for flashing |
 | OPT101 (photodiode + transimpedance amplifier) | Laser intensity reference | Output → **PA0** (max. 3.3 V) |
 | INMP441 (I2S MEMS microphone) | Photoacoustic signal | SCK → **PB13**, WS → **PB12**, SD → **PB15**, L/R → GND, VDD → 3V3 |
 | Laser + driver | Modulated excitation | Driver TTL input ← **PA8** (5 kHz PWM, 0–100 %) |
