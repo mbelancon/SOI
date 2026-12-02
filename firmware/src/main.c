@@ -50,6 +50,7 @@
 #define FAN_KP 0.040f                     // proporcional (% por rpm de erro)
 #define FAN_KD 0.020f                     // derivativo sobre a medida (% por rpm de variação por passo)
 #define FAN_STATUS_SIZE 13UL
+#define INFO_SIZE 27UL                    // pacote de identificação (comando I): A5 5A 49 44 | versão 3 B | DEV_ID | REV_ID | flash KB | UID 12 B | CRC16
 #define WATCHDOG_MS 5000UL                // sem comando do PC por este tempo: laser desligado (interface travada, USB caído)
 _Static_assert(TIMER_CLK_HZ % FAN_PWM_HZ == 0, "FAN_PWM_HZ deve dividir 84 MHz para frequência exata");
 _Static_assert(TIMER_CLK_HZ % ADC_RATE_HZ == 0, "ADC_RATE_HZ deve dividir 84 MHz para taxa exata");
@@ -263,6 +264,7 @@ static float fanPidPrevRpm = 0.0f;        // rpm do passo anterior (derivativo s
 static uint32_t fanPrevCount = 0, fanPrevCapture = 0, fanLastMs = 0;
 static int fanPrevValid = 0;
 static uint8_t fanStatusPending = 0;
+static uint8_t infoPending = 0;
 
 static void fanApplyDuty(float pct) {
   if (pct < 0.0f) pct = 0.0f;
@@ -373,8 +375,29 @@ static uint32_t prepareFanStatus(uint8_t *out, uint32_t room) {
   return FAN_STATUS_SIZE;
 }
 
+// Identificação (resposta ao comando "I0"): versão do firmware, modelo (DBGMCU IDCODE), tamanho da flash e UID de 96 bits.
+static uint32_t prepareInfo(uint8_t *out, uint32_t room) {
+  if (!infoPending || room < INFO_SIZE) return 0;
+  infoPending = 0;
+  uint32_t v[3] = {0, 0, 0}, n = 0;
+  for (const char *c = FIRMWARE_VERSION; *c && n < 3; ++c) {
+    if (*c == '.') ++n;
+    else if (*c >= '0' && *c <= '9') v[n] = v[n] * 10U + (uint32_t)(*c - '0');
+  }
+  out[0] = 0xA5; out[1] = 0x5A; out[2] = 0x49; out[3] = 0x44;
+  out[4] = (uint8_t)v[0]; out[5] = (uint8_t)v[1]; out[6] = (uint8_t)v[2];
+  put16(&out[7], HAL_GetDEVID());
+  put16(&out[9], HAL_GetREVID());
+  put16(&out[11], *(volatile const uint16_t *)0x1FFF7A22UL);     // tamanho da flash (KB)
+  put32(&out[13], HAL_GetUIDw0());
+  put32(&out[17], HAL_GetUIDw1());
+  put32(&out[21], HAL_GetUIDw2());
+  put16(&out[25], crc16(&out[4], 21));
+  return INFO_SIZE;
+}
+
 static void applyCommand(const char *command) {
-  if ((command[0] != 'F' && command[0] != 'P' && command[0] != 'V' && command[0] != 'R' && command[0] != 'B') || command[1] == '\0') return;
+  if ((command[0] != 'F' && command[0] != 'P' && command[0] != 'V' && command[0] != 'R' && command[0] != 'B' && command[0] != 'I') || command[1] == '\0') return;
   char *end = NULL;
   double value = strtod(command + 1, &end);
   while (*end == ' ' || *end == '\t') ++end;
@@ -387,6 +410,8 @@ static void applyCommand(const char *command) {
   } else if (command[0] == 'P' && value >= 0.0 && value <= 100.0) {
     powerTenthsPercent = (uint16_t)(value * 10.0 + 0.5);
     applyLaserOutput();
+  } else if (command[0] == 'I') {
+    infoPending = 1;
   } else if (command[0] == 'B' && (value == 0.0 || value == 1.0)) {
     laserGated = (uint8_t)value;
     applyLaserOutput();
@@ -790,6 +815,7 @@ int main(void) {
     while ((k = prepareOptical(&buf[len], TX_BUF_SIZE - len)) > 0) len += k;
     len += prepareMarker(&buf[len], TX_BUF_SIZE - len);
     len += prepareFanStatus(&buf[len], TX_BUF_SIZE - len);
+    len += prepareInfo(&buf[len], TX_BUF_SIZE - len);
     while ((k = prepareAudio(&buf[len], TX_BUF_SIZE - len)) > 0) len += k;
     if (len > 0 && cdcTransmit(buf, len)) {
       fill ^= 1U;

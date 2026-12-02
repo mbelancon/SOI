@@ -158,6 +158,8 @@ class SerialLink(threading.Thread):
         self.last_error = None
         self._parse_buf = bytearray()
         self.last_power_cmd = None
+        self.fw_info = None                   # identificação do firmware (dict) ou None (firmware antigo ou ainda não chegou)
+        self.info_tries = 0
         self.fan_status = None                # (rpm, duty %, alvo rpm, modo, instante) do último pacote da ventoinha
         self._opt_buf = bytearray()
         self._audio_chunks = deque()
@@ -200,9 +202,16 @@ class SerialLink(threading.Thread):
         return optical, first
 
     def heartbeat(self):
-        '''Reenvia o último "P<%>": o firmware 2.6.0 desliga o laser se ficar 5 s sem comandos (firmware antigo ignora).'''
-        if self.connected and self.last_power_cmd:
+        '''Reenvia o último "P<%>": o firmware 2.6.0 desliga o laser se ficar 5 s sem comandos (firmware antigo ignora).
+        Também pede a identificação do firmware ("I0", até 4 vezes; firmware anterior à 2.7.1 ignora).'''
+        if not self.connected:
+            self.fw_info, self.info_tries = None, 0
+            return
+        if self.last_power_cmd:
             self.write(self.last_power_cmd)
+        if self.fw_info is None and self.info_tries < 4:
+            self.info_tries += 1
+            self.write('I0\n')
 
     def fan_state(self, max_age=2.0):
         '''Último estado da ventoinha (rpm, duty %, alvo rpm, modo) ou None se não chegou há max_age s.'''
@@ -277,7 +286,7 @@ class SerialLink(threading.Thread):
             remaining = size - pos
             if remaining < 4:
                 tail = bytes(buf[pos:])
-                if any(m.startswith(tail) for m in (OPT_PACKET_MAGIC, AUDIO_PACKET_MAGIC, MOD_MARKER_MAGIC, FAN_STATUS_MAGIC)):
+                if any(m.startswith(tail) for m in (OPT_PACKET_MAGIC, AUDIO_PACKET_MAGIC, MOD_MARKER_MAGIC, FAN_STATUS_MAGIC, INFO_MAGIC)):
                     break
                 pos += 1
                 continue
@@ -312,6 +321,20 @@ class SerialLink(threading.Thread):
                     # o firmware manda o óptico antes do marcador: a posição atual do fluxo é a do farol (±50 ms)
                     markers.append((k_m, self._opt_out_words + len(optical) // 2))
                     pos += MOD_MARKER_SIZE
+                    continue
+                pos += 1
+                continue
+            if magic == INFO_MAGIC:
+                if remaining < INFO_SIZE:
+                    break
+                if self._crc16_ccitt(buf[pos + 4:pos + 25]) == int.from_bytes(buf[pos + 25:pos + 27], 'little'):
+                    with self._lock:
+                        self.fw_info = {'version': f'{buf[pos + 4]}.{buf[pos + 5]}.{buf[pos + 6]}',
+                                        'dev_id': int.from_bytes(buf[pos + 7:pos + 9], 'little'),
+                                        'rev_id': int.from_bytes(buf[pos + 9:pos + 11], 'little'),
+                                        'flash_kb': int.from_bytes(buf[pos + 11:pos + 13], 'little'),
+                                        'uid': bytes(buf[pos + 13:pos + 25]).hex().upper()}
+                    pos += INFO_SIZE
                     continue
                 pos += 1
                 continue

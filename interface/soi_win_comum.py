@@ -485,6 +485,26 @@ class CommonMixin:
         sim['rpm_out'] = rpm
         return (int(round(rpm)), duty, int(val) if mode == 2 else 0, int(mode == 2))
 
+    STM32_MODELS = {0x423: 'STM32F401xB/C', 0x433: 'STM32F401xD/E', 0x431: 'STM32F411', 0x413: 'STM32F405/407',
+                    0x419: 'STM32F42x/43x', 0x421: 'STM32F446', 0x441: 'STM32F412', 0x458: 'STM32F410'}
+
+    def _firmware_text(self):
+        '''Linha do grupo STM32 em Configurações: versão do firmware e modelo do chip em execução.'''
+        link = self.link
+        if not link.connected:
+            return tr('STM32 não conectado.') + (' ' + tr('(modo simulado)') if self.simulating else '')
+        info = link.fw_info
+        port = getattr(link, 'port', '') or ''
+        if info is None:
+            if link.info_tries < 4:
+                return tr('STM32 conectado em %s. Lendo a versão do firmware…') % port
+            return tr('STM32 conectado em %s. Firmware: versão desconhecida (anterior à 2.7.1, não informa a versão); '
+                      'modelo não informado.') % port
+        model = self.STM32_MODELS.get(info['dev_id'], 'ID 0x%03X' % info['dev_id'])
+        txt = tr('Firmware <b>%s</b> · <b>%s</b> (flash %d KB, rev. 0x%04X) · porta %s') % (
+            info['version'], model, info['flash_kb'], info['rev_id'], port)
+        return txt + '<br>' + tr('Número de série do chip') + ': ' + info['uid']
+
     def open_settings(self):
         '''Janela Configurações: trigger dos lock-ins, alimentação do OPT101, varreduras e desempenho. Compacta (2.5.1):
         as explicações ficam nas dicas (balão) de cada opção.'''
@@ -495,6 +515,21 @@ class CommonMixin:
         lay.setSpacing(6)
 
         busy = self.sweep_active or self.dual_active
+        box = self._group('STM32')
+        bl = QtWidgets.QVBoxLayout(box)
+        lbl_fw = QtWidgets.QLabel('')
+        lbl_fw.setWordWrap(True)
+        lbl_fw.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        lbl_fw.setToolTip('Versão do firmware e modelo do STM32 em execução (lidos do próprio chip: DBGMCU IDCODE, tamanho da\n'
+                          'flash e número de série de 96 bits). Firmware anterior à 2.7.1 não informa a versão.')
+        bl.addWidget(lbl_fw)
+        lay.addWidget(box)
+        fw_label = lambda: lbl_fw.setText(self._firmware_text())
+        fw_label()
+        fw_timer = QtCore.QTimer(dlg)
+        fw_timer.timeout.connect(fw_label)
+        fw_timer.start(1000)
+
         box = self._group('Modulação da luz')
         bl = QtWidgets.QVBoxLayout(box)
         r_el = QtWidgets.QRadioButton('Laser (PWM direta)')

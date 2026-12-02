@@ -10,9 +10,9 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
-## [2.9.0] - 2026-12-02
+## [2.9.1] - 2026-12-02
 
-Interface 2.9.0 and firmware 2.7.1. Requested by Marcos on 2026-12-02. The firmware change was not compiled in the cloud
+Interface 2.9.1 and firmware 2.7.1. Requested by Marcos on 2026-12-02. The firmware change was not compiled in the cloud
 session: it must be built and flashed from PlatformIO before use.
 
 ### Changed (firmware 2.7.1): fan speed loop tuned (PI → PID)
@@ -26,6 +26,12 @@ session: it must be built and flashed from PlatformIO before use.
 - `estabilidade_chopper.py` (+ `.bat`, figures in `estabilidade_graficos.py`): configured frequency × tachometer × OPT101
   in steady state (closed and open loop), frequency steps (settling to 5/2/1 %, overshoot, rise time), simulated sweep,
   1 h drift, cold start and the noise block; instantaneous OPT101 frequency every 0.1 s. About 2 h 20 min.
+
+### Added (firmware 2.7.1 + interface): firmware version and STM32 model in Settings
+- New command `I0`: the STM32 answers with an identification packet (`A5 5A 49 44`, 27 bytes, CRC16): firmware version,
+  DBGMCU DEV_ID/REV_ID (model), flash size and the 96-bit chip UID. The interface asks after connecting (up to 4 times,
+  once a second) and Settings has a new **STM32** group with "Firmware 2.7.1 · STM32F401xB/C (flash 256 KB, rev. …) · port …".
+  Older firmware ignores the command: it shows "unknown version (older than 2.7.1)". Not compiled in the cloud session.
 
 ### Changed: fan range and sweep limits
 - A fan calibration (or a range typed in Settings) now sets the start and end of the frequency sweep to the calibrated range.
