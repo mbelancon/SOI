@@ -2354,3 +2354,6 @@ EN.update({
 })
 
 EN.update({'%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f Hz.': '%g Hz outside the fan range (%.1f to %.1f Hz): limited to %.1f Hz.'})
+
+EN.update({'Tacômetro: --': 'Tachometer: --', 'Tacômetro: %.2f Hz · %d rpm (%.0f %%)': 'Tachometer: %.2f Hz · %d rpm (%.0f %%)',
+    'Tacômetro da ventoinha (PA1): frequência = rpm × pás / 60, rpm medido e, entre parênteses, o\nduty do PWM da ventoinha. É independente do OPT101 (frequência em negrito acima).': 'Fan tachometer (PA1): frequency = rpm × blades / 60, measured rpm and, in parentheses, the\nfan PWM duty. It is independent of the OPT101 (frequency in bold above).'})

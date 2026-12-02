@@ -958,9 +958,21 @@ class CommonMixin:
                     b.setChecked(False)
         self._update_ext_label()
 
+    def _update_chop_tach_label(self):
+        lbl = getattr(self, 'lbl_chop_tach', None)
+        if lbl is None or not self.chopper_mode:
+            return
+        st = self.fan_state()
+        if st is None:
+            lbl.setText(tr('Tacômetro: --'))
+        else:
+            lbl.setText(tr('Tacômetro: %.2f Hz · %d rpm (%.0f %%)')
+                        % (st[0] * self.chopper_blades / 60.0, st[0], st[1]))
+
     def _update_ext_label(self):
         if not self.ext_mode:
             return
+        self._update_chop_tach_label()
         r = self.ext_ref
         sim = self.simulating and not self.link.connected
         if not self.link.connected and not sim:

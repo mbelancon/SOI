@@ -10,6 +10,14 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-01.
+
+### Added: tachometer readout in Chopper mode
+- Under the OPT101 frequency (bold), a compact line shows the **tachometer** frequency (rpm × blades / 60), the measured rpm
+  and, in parentheses, the fan PWM duty: `Tachometer: 150.00 Hz · 1286 rpm (57 %)`. It is independent of the OPT101 value.
+
 ## [2.8.0] - 2026-12-01
 
 Interface only (firmware stays 2.7.0, same USB protocol). Requested by Marcos on 2026-12-01 for Chopper mode.

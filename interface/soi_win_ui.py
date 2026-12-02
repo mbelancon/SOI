@@ -68,8 +68,11 @@ class UiMixin:
         self.lbl_power = lbl                  # PWM some na modulação óptica (o lugar vai para a frequência detectada)
         # Modo Chopper: calibração da ventoinha (faixa de rotação "boa") e a faixa em Hz
         self.chopper_w = QtWidgets.QWidget()
-        cw = QtWidgets.QHBoxLayout(self.chopper_w)
-        cw.setContentsMargins(0, 0, 0, 0)
+        cwv = QtWidgets.QVBoxLayout(self.chopper_w)
+        cwv.setContentsMargins(0, 0, 0, 0)
+        cwv.setSpacing(2)
+        cw = QtWidgets.QHBoxLayout()
+        cwv.addLayout(cw)
         self.btn_chop_cal = QtWidgets.QPushButton('Calibrar ventoinha')
         self.btn_chop_cal.setToolTip('Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; mede a\n'
                                      'faixa com o duty mínimo estável + 5 % e o máximo − 5 % (tacômetro) e limita a frequência e as\n'
@@ -80,6 +83,11 @@ class UiMixin:
         self.lbl_chop_range.setWordWrap(True)
         cw.addWidget(self.btn_chop_cal)
         cw.addWidget(self.lbl_chop_range, 1)
+        self.lbl_chop_tach = QtWidgets.QLabel('')
+        self.lbl_chop_tach.setTextFormat(QtCore.Qt.TextFormat.RichText)
+        self.lbl_chop_tach.setToolTip('Tacômetro da ventoinha (PA1): frequência = rpm × pás / 60, rpm medido e, entre parênteses, o\n'
+                                      'duty do PWM da ventoinha. É independente do OPT101 (frequência em negrito acima).')
+        cwv.addWidget(self.lbl_chop_tach)
         self.chopper_w.setVisible(False)
         self.lbl_ext = QtWidgets.QLabel('')
         self.lbl_ext.setTextFormat(QtCore.Qt.TextFormat.RichText)
