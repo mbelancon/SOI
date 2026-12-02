@@ -8,8 +8,8 @@ ventoinha ligada (PA2 PWM, PA1 tacômetro, 12 V, GND comum), pás cortando o fei
 O laser fica a 100 % durante toda a bateria (modo Chopper: B0, P100, farol F1) e é desligado no fim. Ctrl+C aborta
 e deixa laser e ventoinha parados.
 
-Uso:   python bateria_ventoinha.py                       (bateria completa, ~26 min)
-       python bateria_ventoinha.py --rapido              (~10 min, para conferir o setup)
+Uso:   python bateria_ventoinha.py                       (bateria completa, ~29 min)
+       python bateria_ventoinha.py --rapido              (~12 min, para conferir o setup)
        python bateria_ventoinha.py --simulado --rapido   (sem placa: confere o script)
 
 Saída em Medidas\\Bateria_ventoinha_AAAAMMDD_HHMMSS\\: bruto.csv (1 linha por segundo), tacometro.csv (4 Hz),
@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
-from soi_const import RAW_FS  # noqa: E402  (taxa do ADC no firmware: 200 kS/s)
+from soi_const import RAW_FS, AUDIO_FS_REAL  # noqa: E402  (taxa do ADC no firmware: 200 kS/s)
 
 BEACON_HZ = 1.0
 SAMPLE_DT = 0.25          # s: leitura do tacômetro
@@ -64,6 +64,11 @@ class RealDevice:
         data, _first = self.link.take_optical()
         return np.frombuffer(data, dtype='<u2') & 0x0FFF if data else np.zeros(0, dtype=np.uint16)
 
+    def take_audio(self):
+        chunks, _dropped = self.link.take_audio()
+        parts = [np.asarray(smp, dtype=np.float64) for _seq, smp in chunks if smp is not None]
+        return np.concatenate(parts) if parts else np.zeros(0)
+
     def close(self):
         self.write('P0\n')
         self.write('V0\n')
@@ -87,7 +92,11 @@ class SimDevice:
         self.phase = 0.0
         self.last_opt = self.t
         self.wander = 0.0
+        self.opt_k = 0
         self.report = False
+        self.last_aud = self.t
+        self.laser = 0.0
+        self.aud_phase = 0.0
 
     def _plant(self, dt):
         d = self.duty
@@ -119,7 +128,9 @@ class SimDevice:
             v = float(t[1:])
         except ValueError:
             return
-        if t[0] == 'V':
+        if t[0] == 'P':
+            self.laser = v
+        elif t[0] == 'V':
             self.mode, self.duty, self.report = 0, v, True
         elif t[0] == 'R':
             if self.mode == 0:
@@ -150,8 +161,24 @@ class SimDevice:
         ph = self.phase + 2 * np.pi * f * k / RAW_FS
         self.phase = float(ph[-1] % (2 * np.pi))
         light = np.clip(0.5 + 0.9 * np.cos(ph + 0.04 * np.sin(ph / self.BLADES)), 0, 1) if f > 1 else np.full(n, 0.5)
-        adc = 1500 + 1200 * light + 6 * self.rng.standard_normal(n)
+        light = light if self.laser > 0 else np.full(n, 0.5)
+        pwm25 = 2.0 * np.sin(2 * np.pi * 25000.0 * (self.opt_k + k) / RAW_FS) if self.duty > 0 else 0.0
+        self.opt_k += n
+        adc = 1500 + 1200 * light + pwm25 + (6 + 0.02 * self.rpm / 100) * self.rng.standard_normal(n)
         return np.clip(adc, 0, 4095).astype(np.uint16)
+
+    def take_audio(self):
+        self._step()
+        now = time.monotonic()
+        n = int((now - self.last_aud) * AUDIO_FS_REAL)
+        if n <= 0:
+            return np.zeros(0)
+        self.last_aud += n / AUDIO_FS_REAL
+        k = np.arange(1, n + 1)
+        fbp = self.rpm * self.BLADES / 60.0
+        ph = self.aud_phase + 2 * np.pi * fbp * k / AUDIO_FS_REAL
+        self.aud_phase = float(ph[-1] % (2 * np.pi))
+        return 2000.0 * self.rng.standard_normal(n) + 3000.0 * (self.rpm / 1000.0) * np.sin(ph)
 
     def close(self):
         pass
@@ -269,6 +296,7 @@ class Battery:
         self.summary = []        # dicts
         self.segments = []       # (fase, t_ini, t_fim)
         self._hb = 0.0
+        self.cap = None          # {'adc': [...], 'aud': [...]} durante o bloco de ruído
 
     def now(self):
         return time.monotonic() - self.t0
@@ -284,7 +312,11 @@ class Battery:
         next_s = time.monotonic()
         while time.monotonic() < end:
             adc = self.dev.take_optical()
+            aud = self.dev.take_audio()
             self.fm.push(adc)
+            if self.cap is not None:
+                self.cap['adc'].append(adc)
+                self.cap['aud'].append(aud)
             t = self.now()
             if time.monotonic() >= next_s:
                 next_s += SAMPLE_DT
@@ -433,6 +465,72 @@ class Battery:
             t_step = self.now()
             t0, t1 = self.run(a.degrau, f'D_{i + 1}_{d:g}')
             self.step_summary(f'D_degrau_{i + 1}_duty_{d:g}', 'aberta', t_step, t1, speeds[d])
+        if not a.sem_ruido:
+            self.noise_block(duties)
+
+    # -- ruído (Bloco E)
+    def noise_metrics(self, name, adc, aud, rpm):
+        import soi_ruido
+        row = {'teste': name, 'modo': 'ruido', 'rpm_medio': rpm}
+        x = np.concatenate(adc).astype(np.float64) if adc else np.zeros(0)
+        a = np.concatenate(aud) if aud else np.zeros(0)
+        from scipy.signal import welch
+        if x.size > 4 * 65536:
+            f, p = welch(x - x.mean(), fs=RAW_FS, window='hann', nperseg=65536, noverlap=32768, scaling='density')
+            df = f[1] - f[0]
+            band = (f >= 20) & (f <= 1000)
+            row['opt_rms_20_1000Hz_adc'] = float(np.sqrt(np.sum(p[band]) * df))
+            line = (f >= 24500) & (f <= 25500)
+            ref = (f >= 20000) & (f <= 30000) & ~((f >= 24000) & (f <= 26000))
+            if line.any() and ref.any():
+                row['opt_linha_25kHz_dB'] = float(10 * np.log10(p[line].max() + 1e-30))
+                row['opt_linha_25kHz_acima_fundo_dB'] = float(10 * np.log10(p[line].max() / max(np.median(p[ref]), 1e-30)))
+            row['opt_rms_total_adc'] = float(x.std())
+        if a.size > 8 * int(AUDIO_FS_REAL):
+            f, pdb = soi_ruido.psd_db(a, AUDIO_FS_REAL)
+            bg = soi_ruido.background_db(f, pdb)
+            df = f[1] - f[0]
+            lin = 10 ** (pdb / 10)
+            band = (f >= 20) & (f <= 2000)
+            row['mic_rms_20_2000Hz'] = float(np.sqrt(np.sum(lin[band]) * df))
+            if rpm and rpm > 0:
+                fbp = rpm * self.args.pas / 60.0
+                for lab, fx in (('pas', fbp), ('2pas', 2 * fbp), ('rotacao', rpm / 60.0)):
+                    m = (f >= fx * 0.98) & (f <= fx * 1.02) & (f >= 5)
+                    if m.any():
+                        i = np.where(m)[0][int(np.argmax(pdb[m]))]
+                        row[f'mic_tom_{lab}_Hz'] = float(f[i])
+                        row[f'mic_tom_{lab}_acima_fundo_dB'] = float(pdb[i] - bg[i])
+            tones = soi_ruido.find_tones(f, pdb, bg)[:6]
+            row['mic_tons'] = '; '.join(f'{t[0]:.1f} Hz (+{t[1]:.0f} dB)' for t in tones)
+        self.summary.append(row)
+        print('  ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, float) else f'{k}={v}' for k, v in row.items()), flush=True)
+        return row
+
+    def noise_block(self, duties):
+        a = self.args
+        print('Bloco E: ruído do STM32/ADC/microfone com a ventoinha (laser desligado, exceto na 2ª condição)…', flush=True)
+        picks = [duties[0], duties[len(duties) // 2], duties[-1]]
+        picks = sorted(set(picks))
+        conds = [('E_fundo', 'V0', 'P0', 0), ('E_so_laser', 'V0', 'P100', 0)]
+        conds += [(f'E_ventoinha_{d:g}', f'V{d:g}', 'P0', d) for d in picks]
+        rows = []
+        for name, v, p, d in conds:
+            self.cmd(v)
+            self.cmd(p)
+            self.run(a.ruido_acomoda, name + '_acomoda')
+            self.cap = {'adc': [], 'aud': []}
+            t0, t1 = self.run(a.ruido_dur, name)
+            cap, self.cap = self.cap, None
+            tc = self._tach(t0, t1)
+            rpm = float(tc[:, 1].mean()) if tc.shape[0] else 0.0
+            rows.append(self.noise_metrics(name, cap['adc'], cap['aud'], rpm))
+        base = rows[0]
+        for r in rows[1:]:
+            for k in ('opt_rms_20_1000Hz_adc', 'mic_rms_20_2000Hz'):
+                if k in r and k in base and base[k] > 0:
+                    r[k.replace('_adc', '').replace('rms', 'rms') + '_vs_fundo_dB'] = 20 * np.log10(r[k] / base[k])
+        self.cmd('P100')
 
     # -- saída
     def save(self):
@@ -503,17 +601,22 @@ def main():
     ap.add_argument('--degrau', type=float, default=None, help='duração de cada degrau (s; padrão 45, rápido 25)')
     ap.add_argument('--sonda', type=float, default=None, help='tempo em cada duty da sonda (s; padrão 10, rápido 8)')
     ap.add_argument('--sonda-max', type=float, default=None, help='tempo a 100 %% na sonda (s; padrão 12, rápido 10)')
+    ap.add_argument('--sem-ruido', action='store_true', help='pula o Bloco E (ruído do STM32/ADC/microfone com a ventoinha)')
+    ap.add_argument('--ruido-dur', type=float, default=None, help='duração de cada condição do Bloco E (s; padrão 24, rápido 12)')
+    ap.add_argument('--ruido-acomoda', type=float, default=None, help='acomodação antes de cada condição do Bloco E (s; padrão 10, rápido 6)')
     ap.add_argument('--saida', default=None, help='pasta de saída (padrão Medidas\\Bateria_ventoinha_<data>)')
     a = ap.parse_args()
     q = a.rapido
     a.patamar = a.patamar or (40.0 if q else 120.0)
     a.acomoda = a.acomoda or (15.0 if q else 30.0)
     a.degrau = a.degrau or (25.0 if q else 45.0)
+    a.ruido_dur = a.ruido_dur or (12.0 if q else 24.0)
+    a.ruido_acomoda = a.ruido_acomoda or (6.0 if q else 10.0)
     a.sonda = a.sonda or (8.0 if q else 10.0)
     a.sonda_max = a.sonda_max or (10.0 if q else 12.0)
     a.duties = [float(x) for x in a.duties.split(',') if x.strip()]
     n = len(a.duties)
-    est = (3 + a.sonda_max + n * a.sonda + 2 * n * (a.acomoda + a.patamar) + 6 * a.degrau + 4 * a.degrau) / 60.0
+    est = (3 + a.sonda_max + n * a.sonda + 2 * n * (a.acomoda + a.patamar) + 6 * a.degrau + 4 * a.degrau + (0 if a.sem_ruido else 5 * (a.ruido_dur + a.ruido_acomoda))) / 60.0
     outdir = a.saida or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Medidas',
                                      f'Bateria_ventoinha_{datetime.now():%Y%m%d_%H%M%S}')
     print(f'Bateria da ventoinha: duração estimada {est:.0f} min. Saída: {outdir}')

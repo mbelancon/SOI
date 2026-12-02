@@ -2069,6 +2069,7 @@ EN = {
     'Nenhum tom acima do fundo.': 'No tone above the background.',
     'rede (60 Hz)': 'mains (60 Hz)',
     'série': 'series',
+    'série (fundamental)': 'series (fundamental)',
     'tom': 'tone',
     'nenhum': 'none',
     'Nada para enviar (a rede já é evitada pela caixa "Evitar múltiplos de 60 Hz").': 'Nothing to send (the mains is already avoided by the "Avoid multiples of 60 Hz" box).',

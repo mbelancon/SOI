@@ -10,6 +10,21 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.8.3] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
+
+### Changed: "Detect background noise" groups harmonics
+- A harmonic series is now **one row**: the frequency column shows only the fundamental (f0), the type reads "series
+  (fundamental)" and the **k** column lists every harmonic found (e.g. "1, 2, 3"). The dB column is the strongest harmonic.
+  Selecting the row highlights all its peaks in the plot; "Send to excluded ranges" still sends the whole series (or only the
+  harmonics found, with the option off). The saved CSV header lists the series the same way.
+
+### Added: noise block in the fan battery
+- `bateria_ventoinha.py` block E: background noise with the fan (OPT101 rms 20-1000 Hz, 25 kHz PWM line, microphone rms and
+  tones at blade frequency, its 2nd harmonic and rotation frequency) for background, laser only, fan at three duties, laser
+  off. `--sem-ruido`, `--ruido-dur`, `--ruido-acomoda`.
+
 ## [2.8.2] - 2026-12-02
 
 Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
