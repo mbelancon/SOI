@@ -10,6 +10,16 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.8.5] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Reported by Marcos on 2026-12-02.
+
+### Fixed: octave error in "Detect background noise"
+- A series whose strong harmonics were the even ones was declared with f0 = 174 Hz instead of 87 Hz, and the odd
+  harmonics showed up as a second "fundamental". Now, if there is a tone at f0/2 or f0/3, that is the fundamental; the
+  series is rebuilt with it (k up to 20) and series sharing a fundamental are merged, so a peak never belongs to two series.
+  If there is no tone at the sub-harmonic (only even harmonics), the lowest visible frequency is kept.
+
 ## [2.8.4] - 2026-12-02
 
 Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.

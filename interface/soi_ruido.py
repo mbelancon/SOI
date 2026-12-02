@@ -108,6 +108,58 @@ def find_series(tones, tol=SERIES_TOL, kmax=SERIES_KMAX, nmin=SERIES_MIN):
         out.append({'f0': f0r, 'hits': free, 'rede': abs(f0r - 60.0) <= MAINS_TOL_HZ or
                     (abs(f0r / 60.0 - round(f0r / 60.0)) * 60.0 <= MAINS_TOL_HZ and round(f0r / 60.0) >= 1)})
         used.update(round(h[1], 3) for h in free)
+    return _lower_fundamentals(tones, out, tol, kmax, nmin)
+
+
+def _is_mains_f0(f0):
+    return abs(f0 - 60.0) <= MAINS_TOL_HZ or (abs(f0 / 60.0 - round(f0 / 60.0)) * 60.0 <= MAINS_TOL_HZ and
+                                                 round(f0 / 60.0) >= 1)
+
+
+def _lower_fundamentals(tones, series, tol, kmax, nmin):
+    """Erro de oitava: se existe um tom em f0/2 ou f0/3 de uma série, a fundamental verdadeira é essa (ex.: 87 Hz com os
+    pares fortes dava f0 = 174 Hz, e os ímpares viravam uma 2ª "série" de 87 Hz). A série é refeita com o f0 menor
+    (k até 2·kmax) e as que caem na mesma fundamental são fundidas; um pico nunca é de duas séries."""
+    def has_tone(c):
+        return c >= FMIN_HZ and any(abs(t[0] - c) <= tol * c for t in tones)
+    lowered = []
+    for sr in series:
+        f0 = sr['f0']
+        changed = True
+        while changed:
+            changed = False
+            for m in (2, 3):
+                if has_tone(f0 / m):
+                    f0 /= m
+                    changed = True
+                    break
+        lowered.append((f0, sr))
+    lowered.sort(key=lambda x: (-len(x[1]['hits']), x[0]))
+    groups = []                                    # f0 final, na ordem de importância
+    for f0, sr in lowered:
+        for g in groups:
+            r = max(f0, g) / min(f0, g)
+            if abs(r - round(r)) * min(f0, g) <= 2 * tol * max(f0, g) / max(1, round(r)) and round(r) in (1, 2, 3):
+                break
+        else:
+            groups.append(f0)
+    out, used = [], set()
+    for f0 in groups:
+        hits = {}
+        for t in tones:
+            if round(t[0], 3) in used:
+                continue
+            k = int(round(t[0] / f0))
+            if 1 <= k <= 2 * kmax and abs(t[0] - k * f0) <= tol * k * f0:
+                if k not in hits or t[1] > hits[k][2]:
+                    hits[k] = (k, t[0], t[1])
+        if len(hits) < nmin:
+            continue
+        hl = sorted(hits.values())
+        f0r = float(np.average([h[1] / h[0] for h in hl], weights=[max(h[2], 0.1) for h in hl]))
+        out.append({'f0': f0r, 'hits': hl, 'rede': _is_mains_f0(f0r)})
+        used.update(round(h[1], 3) for h in hl)
+    out.sort(key=lambda x: -len(x['hits']))
     return out
 
 
