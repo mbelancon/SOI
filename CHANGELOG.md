@@ -10,6 +10,10 @@ The interface and the firmware share the same version number. It appears in `__v
 
 ## [Unreleased]
 
+### Added: multi-ring chopper disc design (hardware, no version change)
+- `hardware/chopper_disc/`: parametric generator (SVG + DXF in mm, PNG preview) for a laser-cut disc with concentric
+  rings of 2, 4, 8 and 16 apertures (50 % duty). Hub/fixing dimensions are placeholders until measured on the fan.
+
 ## [2.5.1] - 2026-11-27
 
 Patch/minor on top of 2.5.0: only the interface changes (firmware 2.0.0, same USB protocol). Requested by Marcos on
