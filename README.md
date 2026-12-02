@@ -37,6 +37,11 @@ Both streams go to the PC over USB (CDC). The Python interface performs lock-in 
 | INMP441 (I2S MEMS microphone) | Photoacoustic signal | SCK → **PB13**, WS → **PB12**, SD → **PB15**, L/R → GND, VDD → 3V3 |
 | Laser + driver | Modulated excitation | Driver TTL input ← **PA8** (5 kHz PWM, 0–100 %) |
 | Oscilloscope (optional) | Watch the modulation | **PB0** (1 = laser on) |
+| 4-wire PC fan (optional, mechanical chopper) | Light modulation without a laser PWM (Chopper mode) | PWM ← **PA2** (25 kHz, 330 Ω in series), tachometer → **PA1** (10 kΩ pull-up to 3.3 V), own 12 V supply with common GND |
+
+![System connections](docs/images/system_wiring_en.png)
+
+The interface has three light-modulation modes (Settings → Light modulation): **Laser PWM** (the STM32 modulates the laser on PA8), **Chopper** (the laser stays on and the STM32 spins the fan so the blades modulate the light) and **External** (something outside SOI modulates the light; the interface locks onto the OPT101 signal).
 
 PA8 only provides a 3.3 V logic signal: always use a driver (transistor/MOSFET or the TTL input of the laser driver). **Put a series resistor (about 1 kΩ) between PA8 and a cheap module's TTL/PWM input, plus a pull-down:** wiring PA8 directly damaged two drivers on 2026-11-24. Details, precautions and a diagram are in [docs/02_Hardware_and_Wiring.md](docs/02_Hardware_and_Wiring.md).
 
@@ -67,7 +72,7 @@ PA8 only provides a 3.3 V logic signal: always use a driver (transistor/MOSFET o
 | Document | Contents |
 |---|---|
 | [01_Materials.md](docs/01_Materials.md) | Required hardware and software |
-| [02_Hardware_and_Wiring.md](docs/02_Hardware_and_Wiring.md) | Black Pill pinout and wiring of the OPT101, INMP441, laser and ST-Link |
+| [02_Hardware_and_Wiring.md](docs/02_Hardware_and_Wiring.md) | Black Pill pinout, wiring diagram, and wiring of the OPT101, INMP441, laser, chopper fan and ST-Link |
 | [03_STM32_Firmware.md](docs/03_STM32_Firmware.md) | Clocks, timers, ADC, I2S, DMA, USB, serial protocol and flashing |
 | [04_Interface.md](docs/04_Interface.md) | Installation, features and specifications of the interface |
 | [05_Components.md](docs/05_Components.md) | Why STM32, OPT101 and INMP441: characteristics and role of each |

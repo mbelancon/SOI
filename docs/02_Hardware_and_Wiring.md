@@ -84,18 +84,11 @@ still switched on/off but no longer reduced power at low duty.
 
 ## Wiring diagram
 
-```
-                    ┌──────────────────────────┐
-   OPT101 Vout ────►│ PA0                  3V3 │────► INMP441 VDD
-                    │                      GND │────► INMP441 GND, L/R ; OPT101 GND
- Laser driver ◄─────│ PA8                 PB13 │────► INMP441 SCK
- Oscilloscope ◄─────│ PB0                 PB12 │────► INMP441 WS
-                    │                     PB15 │◄──── INMP441 SD
-                    │   STM32F401 Black Pill   │
-                    │  SWD: DIO CLK GND 3V3    │◄──── ST-Link
-                    │         USB-C            │◄───► PC
-                    └──────────────────────────┘
-```
+![System connections: Black Pill, INMP441, OPT101, laser driver, chopper fan, supplies and USB](images/system_wiring_en.png)
+
+Vector versions (SVG/PDF, English and Portuguese, 300 dpi PNG) are in `docs/images/system_wiring_*`; the script
+`docs/images/system_wiring.py` regenerates them. Pin positions in the figure are grouped by function, not in the physical
+header order. Pins checked against `firmware/src/main.c` (firmware 2.7.1).
 
 ## Chopper fan (4-wire PC fan, firmware 2.6.0)
 

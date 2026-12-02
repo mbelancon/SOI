@@ -10,6 +10,12 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+### Added: documentation of the chopper/fan work and system wiring figure (no version change)
+- `docs/images/system_wiring_{en,pt}.{svg,pdf,png}` (+ `system_wiring.py`): figure of the Black Pill, INMP441, OPT101, laser
+  driver, fan, supplies and USB, pins checked against `main.c` 2.7.1. Used in README and docs/02.
+- docs/03: commands `B`, `V`, `R`, `I0`, laser watchdog, fan section, fan status and identification packets.
+- docs/04: light modulation modes (Laser PWM / Chopper / External), fan calibration, sweep timeout, STM32 group.
+
 ## [2.9.2] - 2026-12-02
 
 Interface only (firmware stays 2.7.1).
