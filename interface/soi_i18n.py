@@ -2073,6 +2073,17 @@ EN = {
     'Executar com 100%': 'Run at 100%',
     'O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?': 'The laser is at %g %%: the signal is lower. Run the sweep as is or at 100 %%?',
     'Modo Chopper: laser a 100 % (pode mudar para 0 ou 10 % no alinhamento); a frequência de excitação controla a ventoinha (f = pás × rpm / 60) e o OPT101 confere a frequência real.': 'Chopper mode: laser at 100 % (you can switch to 0 or 10 % for alignment); the excitation frequency controls the fan (f = blades × rpm / 60) and the OPT101 checks the real frequency.',
+    'rotação desconhecida': 'unknown speed',
+    'Varredura no modo Chopper': 'Sweep in Chopper mode',
+    'Sem resposta em 30 s: pula o ponto e ajusta a faixa.': 'No answer in 30 s: skips the point and adjusts the range.',
+    'Pular e ajustar a faixa': 'Skip and adjust the range',
+    'Pular só o ponto': 'Skip the point only',
+    'Medir assim': 'Measure anyway',
+    'Parar e recalibrar': 'Stop and recalibrate',
+    'A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a ventoinha aquecida.': 'The fan did not get close to %g Hz in %.0f s (it reached %s). The calibrated range may have changed as the fan warmed up.',
+    'Faixa da ventoinha ajustada para %.1f a %.1f Hz (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
+    'Ponto de %g Hz pulado: a ventoinha não chegou a ele.': 'Point at %g Hz skipped: the fan did not reach it.',
+    'Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).': 'Chopper mode: point at %g Hz skipped (the fan did not reach it in %.0f s).',
     'série': 'series',
     'série (fundamental)': 'series (fundamental)',
     'tom': 'tone',
@@ -2329,8 +2340,8 @@ EN.update({
         'Fan calibration: unstable speed already at %.0f %% (deviation %.0f %%). Set the range manually.',
     'Calibração da ventoinha: faixa estreita demais (%.0f a %.0f rpm). Defina a faixa manualmente.':
         'Fan calibration: range too narrow (%.0f to %.0f rpm). Set the range manually.',
-    'Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%).':
-        'Fan calibrated: %.1f to %.1f Hz (%.0f to %.0f rpm; duty %.0f to %.0f %%).',
+    'Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%). Os limites da varredura passaram para essa faixa.':
+        'Fan calibrated: %.1f to %.1f Hz (%.0f to %.0f rpm; duty %.0f to %.0f %%). The sweep limits were set to this range.',
     'Escolha o modo Chopper em Configurações para calibrar a ventoinha.':
         'Choose Chopper mode in Settings to calibrate the fan.',
     'Termine ou cancele a varredura antes de calibrar a ventoinha.':

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-'''Bateria de testes da ventoinha do chopper (firmware 2.7.0 ou mais novo): estabilidade do rpm (tacômetro) e da
+'''Bateria de testes da ventoinha do chopper (firmware 2.7.0 ou mais novo; o PID ajustado é o da 2.7.1): estabilidade do rpm (tacômetro) e da
 frequência medida no OPT101, em malha aberta (V<%>) e em malha fechada (R<rpm>, PI do firmware), mais degraus.
 
 SEM janela: FECHE a interface antes (a porta serial é usada por um programa só). Monte o setup (ver --ajuda ao fim):
@@ -88,6 +88,7 @@ class SimDevice:
         self.mode = 0
         self.target = 0.0
         self.integral = 0.0
+        self.prev_rpm = 0.0
         self.last_pi = self.t
         self.phase = 0.0
         self.last_opt = self.t
@@ -112,12 +113,17 @@ class SimDevice:
         if self.mode == 1 and now - self.last_pi >= 0.25:
             self.last_pi = now
             e = self.target - self.rpm
-            nxt = self.integral + 0.01 * e
-            out = nxt + 0.004 * e
+            nxt = self.integral + 0.010 * e              # PID do firmware 2.7.1 (KI 0,010; KP 0,040; KD 0,020)
+            out = nxt + 0.040 * e - 0.020 * (self.rpm - self.prev_rpm)
+            self.prev_rpm = self.rpm
             if out > 100:
                 out = 100
+                if e < 0:
+                    self.integral = nxt
             elif out < 5:
                 out = 5
+                if e > 0:
+                    self.integral = nxt
             else:
                 self.integral = nxt
             self.duty = out if self.target > 0 else 0.0

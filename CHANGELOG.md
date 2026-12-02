@@ -10,6 +10,30 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-02
+
+Interface 2.9.0 and firmware 2.7.1. Requested by Marcos on 2026-12-02. The firmware change was not compiled in the cloud
+session: it must be built and flashed from PlatformIO before use.
+
+### Changed (firmware 2.7.1): fan speed loop tuned (PI → PID)
+- Gains tuned on a model of the fan fitted to the 2026-12-02 battery (open-loop time constant 0.5-1 s, speed saturating
+  at ~3090 rpm from 85 % duty). New: KI 0.010, KP 0.040, KD 0.020 (derivative on the measurement, no kick on a set-point
+  step). In the model the worst-case 2 % settling time over steps of 1700-3100 rpm and three plant variants goes from
+  9.4 s to 4.5 s and the worst overshoot from 38 % to 4 %; steady-state jitter is unchanged. Real result to be confirmed with
+  the stability battery. The USB protocol is unchanged.
+
+### Added: stability battery for the article
+- `estabilidade_chopper.py` (+ `.bat`, figures in `estabilidade_graficos.py`): configured frequency × tachometer × OPT101
+  in steady state (closed and open loop), frequency steps (settling to 5/2/1 %, overshoot, rise time), simulated sweep,
+  1 h drift, cold start and the noise block; instantaneous OPT101 frequency every 0.1 s. About 2 h 20 min.
+
+### Changed: fan range and sweep limits
+- A fan calibration (or a range typed in Settings) now sets the start and end of the frequency sweep to the calibrated range.
+- In a Chopper sweep, if the fan does not get close to a point's frequency within 40 s (the range can shrink as the fan
+  warms up), the sweep pauses and asks: skip and adjust the range (default after 30 s, and always in unattended runs),
+  skip only the point, measure anyway, or stop and recalibrate. Adjusting moves the range edge to what the fan reached
+  and drops the remaining points outside it.
+
 ## [2.8.5] - 2026-12-02
 
 Interface only (firmware stays 2.7.0). Reported by Marcos on 2026-12-02.

@@ -35,7 +35,7 @@
 #include "usbd_desc.h"
 #include "usbd_cdc_if.h"
 
-#define FIRMWARE_VERSION "2.7.0"          // versão do firmware (ver CHANGELOG.md)
+#define FIRMWARE_VERSION "2.7.1"          // versão do firmware (ver CHANGELOG.md)
 
 #define TIMER_CLK_HZ 84000000UL           // TIM1 (APB2) e TIM3/TIM4 (APB1 x2)
 #define LASER_PWM_HZ 5000UL               // portadora do PWM do laser
@@ -46,6 +46,9 @@
 #define FAN_MAX_RPM 20000UL
 #define FAN_LOOP_MS 250UL                 // período da medida de rpm, do PI e do pacote de estado
 #define FAN_MIN_DUTY 5.0f                 // piso do duty em malha fechada (%)
+#define FAN_KI 0.010f                     // PID da ventoinha (% de duty por rpm de erro, por passo de 250 ms)
+#define FAN_KP 0.040f                     // proporcional (% por rpm de erro)
+#define FAN_KD 0.020f                     // derivativo sobre a medida (% por rpm de variação por passo)
 #define FAN_STATUS_SIZE 13UL
 #define WATCHDOG_MS 5000UL                // sem comando do PC por este tempo: laser desligado (interface travada, USB caído)
 _Static_assert(TIMER_CLK_HZ % FAN_PWM_HZ == 0, "FAN_PWM_HZ deve dividir 84 MHz para frequência exata");
@@ -256,6 +259,7 @@ static int fanClosedLoop = 0;
 static int fanReport = 0;                 // 1 depois do primeiro V/R: envia o pacote de estado
 static uint32_t fanRpm = 0;
 static float fanIntegral = 0.0f;
+static float fanPidPrevRpm = 0.0f;        // rpm do passo anterior (derivativo sobre a medida: sem chute no degrau)
 static uint32_t fanPrevCount = 0, fanPrevCapture = 0, fanLastMs = 0;
 static int fanPrevValid = 0;
 static uint8_t fanStatusPending = 0;
@@ -342,16 +346,18 @@ static void fanService(void) {
       fanIntegral = 0.0f;
       fanApplyDuty(0.0f);
     } else {
-      // PI: 0,01 %/rpm integral e 0,004 %/rpm proporcional por passo; anti-windup limitando o duty
+      // PID (ganhos ajustados num modelo da ventoinha, 02/12): o derivativo sobre a medida amortece o atraso da
+      // ventoinha (sem ele a descida ultrapassava ~20 % do degrau); anti-windup limitando o duty
       float e = (float)fanTargetRpm - (float)fanRpm;
-      float next = fanIntegral + 0.01f * e;
-      float out = next + 0.004f * e;
+      float next = fanIntegral + FAN_KI * e;
+      float out = next + FAN_KP * e - FAN_KD * ((float)fanRpm - fanPidPrevRpm);
       if (out > 100.0f) { out = 100.0f; if (e < 0.0f) fanIntegral = next; }
       else if (out < FAN_MIN_DUTY) { out = FAN_MIN_DUTY; if (e > 0.0f) fanIntegral = next; }
       else fanIntegral = next;
       fanApplyDuty(out);
     }
   }
+  fanPidPrevRpm = (float)fanRpm;
   if (fanReport) fanStatusPending = 1;
 }
 
@@ -392,7 +398,7 @@ static void applyCommand(const char *command) {
   } else if (command[0] == 'R' && value >= 0.0 && value <= (double)FAN_MAX_RPM) {
     fanReport = 1;
     fanTargetRpm = (uint32_t)(value + 0.5);
-    if (!fanClosedLoop) fanIntegral = fanDuty;   // assume do duty atual: sem salto ao fechar a malha
+    if (!fanClosedLoop) { fanIntegral = fanDuty; fanPidPrevRpm = (float)fanRpm; }   // assume o duty atual: sem salto ao fechar a malha
     fanClosedLoop = 1;
     if (fanTargetRpm == 0) { fanIntegral = 0.0f; fanApplyDuty(0.0f); }
   }

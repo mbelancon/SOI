@@ -194,6 +194,7 @@ class DualSweepMixin:
         self.adapt_blocks, self.adapt_block_len = 1, None
         self.nb_redo = 0
         self.point_t0 = now
+        self._chop_timeout_warned = False
         self.dual_opt = []
         with self.audio_lock:
             self.dual_aud = []
@@ -240,6 +241,8 @@ class DualSweepMixin:
         if self.dual_src == 'T':
             self._time_step(now)
             return
+        if getattr(self, '_chop_prompt', False):
+            return                      # modo Chopper: perguntando o que fazer com um ponto que não chegou
         elapsed = now - self.dual_timer
         n = len(self.dual_values)
         v = self.dual_values[self.dual_idx]
@@ -262,15 +265,10 @@ class DualSweepMixin:
                     self._dual_bar(f'{head} | esperando a ventoinha e o OPT101 chegarem a {v:g} Hz ({waited:.0f} s)')
                     return
                 if not getattr(self, '_chop_timeout_warned', False):
-                    self._chop_timeout_warned = True
-                    self.flash(f'⚠ OPT101 não confirmou {v:g} Hz em {self.CHOPPER_READY_TIMEOUT:.0f} s: o ponto é medido '
-                               f'assim mesmo (confira a ventoinha).', 8.0)
+                    self._chopper_point_timeout(v, now, head)
+                    return
             if elapsed >= self.dual_settle:
-                self.dual_state = 'MEASURING'
-                self.dual_timer = now
-                self.dual_opt = []
-                with self.audio_lock:
-                    self.dual_aud = []
+                self._dual_start_measuring(now)
             return
         adaptive = self._dual_adaptive(self.dual_src)
         tau_txt = (f' | τ = {self._fmt_tau(self._adapt_tau_at(self.dual_src, v))}' if adaptive and
@@ -364,6 +362,19 @@ class DualSweepMixin:
                   f'{DUAL_NODATA_RETRIES} tentativas; ponto pulado.', flush=True)
             self.flash(f'Modo Duplo: sem dados em {head} (OPT101 e INMP441 conectados?); ponto pulado.')
             self.dual_params.setdefault('skipped', []).append(float(v))
+        self.dual_nodata_try = 0
+        self._dual_next(now)
+
+    def _dual_start_measuring(self, now):
+        self.dual_state = 'MEASURING'
+        self.dual_timer = now
+        self.dual_opt = []
+        with self.audio_lock:
+            self.dual_aud = []
+
+    def _dual_next(self, now):
+        '''Próximo ponto da varredura (ou fim dela, com exportação e repetições).'''
+        n = len(self.dual_values)
         self.dual_nodata_try = 0
         self.dual_idx += 1
         if self.dual_idx < n:
