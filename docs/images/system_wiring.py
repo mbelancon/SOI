@@ -26,7 +26,7 @@ T = {
   mic='INMP441\nI2S microphone', cell='inside the photoacoustic cell',
   opt='OPT101\nphotodiode + amplifier', optnote='Vs = 3.3 V → Vout ≤ ~2 V\n(PA0 does not tolerate 5 V)',
   laser='Laser driver / module\n(TTL input) → laser 532 nm',
-  r1='1 kΩ', r5='5 kΩ', pulldown='pull-down', c='(1–10 nF suggested)',
+  r1='1 kΩ', r5='5 kΩ', pulldown='pull-down', c='1–10 nF at the input:\nsuggested, not installed', rec='dashed: not installed yet', 
   scope='Oscilloscope (sync, optional)',
   fan='4-wire PC fan\n(mechanical chopper)', fanblades='7 blades:  f = rpm × 7 / 60',
   r330='330 Ω', r10='10 kΩ', pullup='pull-up',
@@ -43,7 +43,7 @@ T = {
   mic='INMP441\nmicrofone I2S', cell='dentro da célula fotoacústica',
   opt='OPT101\nfotodiodo + amplificador', optnote='Vs = 3,3 V → Vout ≤ ~2 V\n(PA0 não tolera 5 V)',
   laser='Driver / módulo de laser\n(entrada TTL) → laser 532 nm',
-  r1='1 kΩ', r5='5 kΩ', pulldown='pull-down', c='(1–10 nF sugerido)',
+  r1='1 kΩ', r5='5 kΩ', pulldown='pull-down', c='1–10 nF na entrada:\nsugerido, não instalado', rec='tracejado: ainda não instalado', 
   scope='Osciloscópio (sincronismo, opcional)',
   fan='Ventoinha PC de 4 fios\n(chopper mecânico)', fanblades='7 pás:  f = rpm × 7 / 60',
   r330='330 Ω', r10='10 kΩ', pullup='pull-up',
@@ -87,14 +87,14 @@ def resistor(ax, x0, x1, y, color, label, label_dy=2.6, fs=10):
     ax.text((x0 + x1) / 2, y + label_dy, label, ha='center', va='bottom', fontsize=fs, zorder=7)
 
 
-def resistor_v(ax, x, y0, y1, color, label, side='r', fs=10):
+def resistor_v(ax, x, y0, y1, color, label, side='r', fs=10, ls='-'):
     n = 6
     h = (y1 - y0) / (n + 2)
     pts = [(x, y0), (x, y0 + h)]
     for i in range(n):
         pts.append((x + (1.4 if i % 2 == 0 else -1.4), y0 + h * (1.5 + i)))
     pts += [(x, y1 - h), (x, y1)]
-    wire(ax, pts, color, lw=1.8, z=4)
+    wire(ax, pts, color, lw=1.8, z=4, ls=ls)
     ax.text(x + (2.4 if side == 'r' else -2.4), (y0 + y1) / 2, label, ha='left' if side == 'r' else 'right',
             va='center', fontsize=fs, zorder=7)
 
@@ -176,10 +176,10 @@ def draw(lang):
     resistor(ax, 56, 48, 40, C['laser'], t['r1'], label_dy=2.0)
     wire(ax, [(48, 40), (lx1, 40)], C['laser'])
     dot(ax, 42, 40, C['laser'])
-    resistor_v(ax, 42, 40, 30, C['laser'], t['r5'] + ' ' + t['pulldown'], side='r', fs=9.5)
-    wire(ax, [(42, 30), (42, 28.5)], C['laser'], lw=1.8); gnd_symbol(ax, 42, 28.5)
+    resistor_v(ax, 42, 40, 30, C['laser'], t['r5'] + ' ' + t['pulldown'] + '\n(' + t['rec'] + ')', side='r', fs=9.5, ls=(0, (3, 2)))
+    wire(ax, [(42, 30), (42, 28.5)], C['laser'], lw=1.8, ls=(0, (3, 2))); gnd_symbol(ax, 42, 28.5)
     ax.text(52, 36.6, t['sw_pwm'], ha='center', fontsize=9.5, color=C['laser'], zorder=7)
-    ax.text(48, 24.4, t['c'], ha='left', va='center', fontsize=8.5, color='#555', zorder=7)
+    ax.text(44, 24.4, t['c'], ha='left', va='center', fontsize=8.5, color='#555', zorder=7)
 
     # ---------------------------------------------------------------- fonte 12 V esquerda
     sx0, sx1, sy0, sy1 = 8, 36, 4, 14

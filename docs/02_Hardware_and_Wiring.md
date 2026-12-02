@@ -88,7 +88,7 @@ still switched on/off but no longer reduced power at low duty.
 
 Vector versions (SVG/PDF, English and Portuguese, 300 dpi PNG) are in `docs/images/system_wiring_*`; the script
 `docs/images/system_wiring.py` regenerates them. Pin positions in the figure are grouped by function, not in the physical
-header order. Pins checked against `firmware/src/main.c` (firmware 2.7.1).
+header order. The 5 kΩ pull-down and the 1–10 nF capacitor at the laser input are drawn dashed/noted as *not installed yet* (2026-12-02); only the 1 kΩ series resistor is in the current setup. Pins checked against `firmware/src/main.c` (firmware 2.7.1).
 
 ## Chopper fan (4-wire PC fan, firmware 2.6.0)
 
