@@ -10,6 +10,13 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+### Added: fan stability test battery (no change to the interface or firmware)
+- `interface/bateria_ventoinha.py` (+ `bateria_ventoinha.bat`): windowless battery for the chopper fan (firmware 2.7.0). Laser at
+  100 %, fan probed from 100 % down to the chosen duties, then per speed: open loop (`V`) and closed loop (`R`, firmware PI),
+  with settling time, plus up/down steps in both modes. Records tachometer rpm (4 Hz) and the OPT101 frequency (FFT of 2 s
+  windows, every 1 s); writes `bruto.csv`, `tacometro.csv`, `resumo.csv/.txt` (SD, drift, Allan deviation, settling,
+  overshoot, OPT101/tachometer ratio), `bateria.png`. About 26 min (`--rapido` ~10 min, `--simulado` without a board).
+
 ## [2.8.1] - 2026-12-02
 
 Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-01.
