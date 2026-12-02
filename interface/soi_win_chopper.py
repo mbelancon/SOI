@@ -207,6 +207,28 @@ class ChopperMixin:
             self._chopper_apply(self.sp_freq.value())
 
     # ------------------------------------------------------------ Varredura
+    def _chopper_pwm_check(self):
+        '''Varredura no modo Chopper com o laser fora de 100 %: pergunta (Executar assim / Executar com 100 %).
+        Devolve False se o usuário cancelar.'''
+        if abs(self.sp_power.value() - 100.0) < 1e-6:
+            return True
+        box = QtWidgets.QMessageBox(self)
+        box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+        box.setWindowTitle(tr('Varredura'))
+        box.setText(tr('PWM fora de 100%'))
+        box.setInformativeText(_t('O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?',
+                                  self.sp_power.value()))
+        keep = box.addButton(tr('Executar assim'), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
+        fix = box.addButton(tr('Executar com 100%'), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr('Cancelar'), QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(fix)
+        box.exec()
+        if box.clickedButton() is fix:
+            self.sp_power.setValue(100.0)
+            self.on_power(100.0)
+            return True
+        return box.clickedButton() is keep
+
     def _chopper_ready(self):
         '''Modo Chopper na varredura: OPT101 travado na frequência pedida (dentro de CHOPPER_FREQ_TOL).'''
         r = self.ext_ref

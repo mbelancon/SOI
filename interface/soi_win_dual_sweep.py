@@ -32,6 +32,8 @@ class DualSweepMixin:
             if self.chopper_rpm_range is None:
                 self.flash('Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.', 6.0)
                 return
+            if not _rep and not self._chopper_pwm_check():
+                return
         if self.average_mode:
             self.flash('As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.')
             return

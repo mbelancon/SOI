@@ -10,6 +10,16 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.8.4] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
+
+### Changed: laser PWM selectable in Chopper mode
+- The PWM field and its 0 / 10 / 100 buttons are now enabled in Chopper mode (useful for alignment); entering the mode
+  still starts at 100 %. The chosen value is sent to the STM32 (also on reconnection).
+- Starting a Dual Mode frequency sweep in Chopper mode with the laser not at 100 % shows "PWM not at 100%" with the buttons
+  "Run as is" and "Run at 100%" (plus Cancel).
+
 ## [2.8.3] - 2026-12-02
 
 Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.

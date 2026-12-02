@@ -406,7 +406,7 @@ class CommonMixin:
 
     def on_power(self, val):
         self.laser_power = val
-        if not self.ext_mode:
+        if not self.ext_mode or self.chopper_mode:
             self.link.write(f"P{val}\n")
 
     def _beam_off_after_sweep(self):
@@ -436,7 +436,7 @@ class CommonMixin:
     def _link_params(self):
         '''(F, P) enviados ao STM32 na conexão: no modo óptico, o farol (1 Hz, PWM 0).'''
         if self.chopper_mode:
-            return EXT_BEACON_HZ, 100.0
+            return EXT_BEACON_HZ, self.laser_power
         return (EXT_BEACON_HZ, 0.0) if self.ext_mode else (self.ref_freq, self.laser_power)
 
     # ------------------------------------------------------------ Configurações
@@ -809,7 +809,7 @@ class CommonMixin:
             self.laser_power = 100.0
             self._ext_restart()
             self._chopper_apply(self.sp_freq.value())
-            self.flash('Modo Chopper: laser a 100 %; a frequência de excitação controla a ventoinha (f = pás × rpm / 60) '
+            self.flash('Modo Chopper: laser a 100 % (pode mudar para 0 ou 10 % no alinhamento); a frequência de excitação controla a ventoinha (f = pás × rpm / 60) '
                        'e o OPT101 confere a frequência real.', 7.0)
         elif ext:
             if was_chop:
@@ -926,7 +926,7 @@ class CommonMixin:
         sim = self.simulating and not self.link.connected
         busy = self.sweep_active or self.dual_active
         chop = self.chopper_mode
-        self.sp_power.setEnabled(not ext and not busy)
+        self.sp_power.setEnabled((not ext or chop) and not busy)
         self.sp_freq.setEnabled(chop or (ext and sim) or (not ext and not busy))
         self.sp_freq.setToolTip('Modo Chopper: frequência da modulação da luz. O STM32 ajusta a ventoinha para ela '
                                 '(rpm = f × 60 / pás); o OPT101 mostra a frequência real.' if chop else
