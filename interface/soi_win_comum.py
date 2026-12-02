@@ -816,6 +816,15 @@ class CommonMixin:
         self.plot_raw.getPlotItem().setYRange(0, top, padding=0)
 
     # ------------------------------------------------------------ Modulação óptica
+    def restore_mod_kind(self):
+        '''Na abertura, volta à última modulação escolhida (Marcos, 02/12: toda vez voltava a Laser).'''
+        try:
+            k = int(QtCore.QSettings('LCTM', 'SOI Controller').value('mod_kind', 0))
+        except (TypeError, ValueError):
+            k = 0
+        if k in (1, 2) and k != self._mod_kind():
+            self.cmb_mod.setCurrentIndex(k)             # dispara on_mod_mode
+
     def on_mod_mode(self, idx):
         kind = max(0, min(2, int(idx)))                 # 0 Laser (PWM direta), 1 Chopper (PWM mecânico), 2 Externo
         ext, chop = kind >= 1, kind == 1
@@ -827,6 +836,7 @@ class CommonMixin:
             self.cmb_mod.blockSignals(False)
             self.flash('Termine ou cancele a varredura antes de trocar a modulação.')
             return
+        QtCore.QSettings('LCTM', 'SOI Controller').setValue('mod_kind', kind)
         was_chop = self.chopper_mode
         if ext and not self.ext_mode:
             self._int_freq = self.sp_freq.value()

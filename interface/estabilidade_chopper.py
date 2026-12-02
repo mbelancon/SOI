@@ -14,6 +14,8 @@ Blocos (--blocos 1,2,3,4,5,6; duração total ~2 h 20 min):
  4  Longo prazo: 200 Hz fixos por 60 min.
  5  Partida a frio: 3 ciclos de parar e ligar.
  6  Ruído (Bloco E da bateria_ventoinha) com o isolamento atual.
+ 7  (fora da bateria padrão: --blocos 7) Fundo acústico da ventoinha com o laser DESLIGADO em cada frequência da grade
+    (--grade f1,f2,... ou 20 pontos de 90 a 320 Hz): amplitude do tom das pás no microfone, na unidade do R do microfone.
 
 Frequência instantânea do OPT101: FFT de janela de 0,5 s (Hann, interpolação parabólica) a cada 0,1 s; o instante é o
 centro da janela. O tacômetro chega a 4 Hz (resolução temporal de 0,25 s).
@@ -37,7 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np
 
-from soi_const import RAW_FS  # noqa: E402
+from soi_const import RAW_FS, AUDIO_FS_REAL  # noqa: E402
 from bateria_ventoinha import (Battery, RealDevice, SimDevice, allan, settle_time, slope_pct_min,  # noqa: E402
                                SAMPLE_DT)
 
@@ -121,7 +123,7 @@ class Estab(Battery):
         self.fm = FastMeter()
         self.f_cfg = float('nan')
         self.events = []          # (t, comando, f_cfg, fase)
-        self.regime, self.steps, self.sweep, self.longo, self.starts = [], [], [], [], []
+        self.regime, self.steps, self.sweep, self.longo, self.starts, self.background = [], [], [], [], [], []
         self.t_start = time.monotonic()
 
     # ---- comandos
@@ -345,6 +347,58 @@ class Estab(Battery):
             print(f'  partida {i}: ' + ', '.join(f'{k}={v:.2f}' for k, v in row.items()
                                                   if k.startswith('opt_acom') and np.isfinite(v)), flush=True)
 
+    def block7(self):
+        '''Fundo acústico da ventoinha com o laser desligado: amplitude (pico) do tom das pás e do 2º harmônico no
+        microfone, em cada frequência da grade, na unidade do R do microfone (fração da escala completa). É o que
+        entra no sinal da varredura por acoplamento mecânico/acústico, coerente com a modulação.'''
+        a = self.args
+        pts = a.grade or self.sweep_points()
+        print(f'Bloco 7: fundo acústico com o laser desligado, {len(pts)} frequências de {pts[0]:g} a {pts[-1]:g} Hz…', flush=True)
+        self.cmd('P0')
+        for f in pts:
+            self.set_freq(f)
+            self.run(self.sc(a.fundo_acomoda), f'F7_acomoda_{f:g}')
+            self.cap = {'adc': [], 'aud': []}
+            t0, t1 = self.run(self.sc(a.fundo_dur), f'F7_{f:g}')
+            cap, self.cap = self.cap, None
+            row = self.acoustic_row(f, t0, t1, cap)
+            self.background.append(row)
+            print('  ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, float) else f'{k}={v}' for k, v in row.items()
+                                   if k in ('f_cfg_Hz', 'f_tach_Hz', 'A_pico_FS', 'acima_ruido_dB', 'A2_pico_FS')), flush=True)
+        self.cmd('P100')
+
+    def acoustic_row(self, f, t0, t1, cap):
+        row = {'bloco': 7, 'teste': f'fundo_{f:g}Hz', 'f_cfg_Hz': f}
+        ft = self.f_tach(t0, t1)
+        if ft.size:
+            row['f_tach_Hz'] = float(ft[:, 1].mean())
+            row['f_tach_desvio_pct'] = float(ft[:, 1].std() / ft[:, 1].mean() * 100.0)
+        x = np.concatenate(cap['aud']) if cap and cap['aud'] else np.zeros(0)
+        fs = AUDIO_FS_REAL
+        if x.size < 4 * fs or not ft.size:
+            return row
+        x = x - x.mean()
+        w = np.hanning(x.size)
+        spec = np.fft.rfft(x * w)
+        psd = 2.0 * np.abs(spec) ** 2 / (fs * np.sum(w ** 2))           # densidade unilateral (contagens²/Hz)
+        fr = np.fft.rfftfreq(x.size, 1.0 / fs)
+        df = fr[1] - fr[0]
+        fT = row['f_tach_Hz']
+        FS = 8388608.0                                                  # R do lock-in: fração da escala completa (24 bits)
+        for tag, f0 in (('', fT), ('2', 2 * fT)):
+            band = (fr >= f0 * 0.985) & (fr <= f0 * 1.015)
+            side = ((fr >= f0 * 0.90) & (fr <= f0 * 0.96)) | ((fr >= f0 * 1.04) & (fr <= f0 * 1.10))
+            if not band.any() or not side.any():
+                continue
+            p_band = float(psd[band].sum() * df)
+            p_noise = float(np.median(psd[side]) * band.sum() * df)
+            row[f'A{tag}_pico_contagens'] = float(np.sqrt(2.0 * max(p_band - p_noise, 0.0)))
+            row[f'A{tag}_pico_FS'] = row[f'A{tag}_pico_contagens'] / FS
+            row[f'{"acima_ruido" if not tag else "acima_ruido_2"}_dB'] = float(10 * np.log10(max(p_band, 1e-30) / max(p_noise, 1e-30)))
+        m = (fr >= 20) & (fr <= 2000)
+        row['rms_20_2000Hz_FS'] = float(np.sqrt(psd[m].sum() * df)) / FS
+        return row
+
     def block6(self):
         a = self.args
         self.cmd('V0')
@@ -390,7 +444,8 @@ class Estab(Battery):
             w.writerow(['Tempo_s', 'Comando', 'Frequencia_configurada_Hz', 'Fase'])
             w.writerows([[f'{e[0]:.3f}', e[1], f'{e[2]:.3f}', e[3]] for e in self.events])
         for name, rows in (('regime', self.regime), ('degraus', self.steps), ('varredura', self.sweep),
-                           ('longo', self.longo), ('partida', self.starts), ('resumo', self.summary)):
+                           ('longo', self.longo), ('partida', self.starts), ('fundo_acustico', self.background),
+                           ('resumo', self.summary)):
             self._write_rows(os.path.join(o, name + '.csv'), rows)
         with open(os.path.join(o, 'parametros.txt'), 'w', encoding='utf-8') as fh:
             fh.write(f'Inicio: {datetime.now():%Y-%m-%d %H:%M:%S}\n')
@@ -422,6 +477,8 @@ def estimate_min(a):
         t += a.partidas * (s(25) + s(60))
     if 6 in a.blocos:
         t += 5 * (a.ruido_dur + a.ruido_acomoda)
+    if 7 in a.blocos:
+        t += (len(a.grade) or a.pontos) * (s(a.fundo_acomoda) + s(a.fundo_dur))
     return t / 60.0
 
 
@@ -447,6 +504,9 @@ def main():
     ap.add_argument('--longo', type=float, default=3600.0, help='Bloco 4: duração (s)')
     ap.add_argument('--f-longo', type=float, default=200.0, dest='f_longo', help='Blocos 4 e 5: frequência (Hz)')
     ap.add_argument('--partidas', type=int, default=3, help='Bloco 5: ciclos de parar e ligar')
+    ap.add_argument('--grade', default='', help='Bloco 7: frequências (Hz) separadas por vírgula; padrão: a grade do Bloco 3')
+    ap.add_argument('--fundo-dur', type=float, default=20.0, dest='fundo_dur', help='Bloco 7: duração em cada frequência (s)')
+    ap.add_argument('--fundo-acomoda', type=float, default=12.0, dest='fundo_acomoda', help='Bloco 7: acomodação em cada frequência (s)')
     ap.add_argument('--duties', default='35,55,70,85', help='Bloco 6: duties candidatos (usa o menor, o do meio e o maior)')
     ap.add_argument('--ruido-dur', type=float, default=24.0, dest='ruido_dur')
     ap.add_argument('--ruido-acomoda', type=float, default=10.0, dest='ruido_acomoda')
@@ -462,6 +522,7 @@ def main():
     a.aberta = [float(x) for x in a.aberta.split(',') if x.strip()]
     a.pares = parse_pairs(a.pares)
     a.duties = [float(x) for x in a.duties.split(',') if x.strip()]
+    a.grade = [float(x) for x in a.grade.split(',') if x.strip()]
     outdir = a.saida or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Medidas',
                                      f'Estabilidade_chopper_{datetime.now():%Y%m%d_%H%M%S}')
     print(f'Estabilidade do chopper: duração estimada {estimate_min(a):.0f} min. Saída: {outdir}')
@@ -470,7 +531,8 @@ def main():
     bat = Estab(dev, a, outdir)
     try:
         bat.prepare()
-        for n, fn in ((1, bat.block1), (2, bat.block2), (3, bat.block3), (4, bat.block4), (5, bat.block5), (6, bat.block6)):
+        for n, fn in ((1, bat.block1), (2, bat.block2), (3, bat.block3), (4, bat.block4), (5, bat.block5), (6, bat.block6),
+                      (7, bat.block7)):
             if n in a.blocos:
                 fn()
                 bat.save()

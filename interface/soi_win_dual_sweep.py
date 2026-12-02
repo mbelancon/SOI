@@ -153,6 +153,10 @@ class DualSweepMixin:
                 self.dual_params['blocks'] = self._adapt_blocks_max()
         elif not refine:
             self.dual_params.pop('adapt', None)
+        try:
+            self.save_settings()                # guarda as opções da varredura antes de começar (Marcos, 02/12)
+        except Exception as e:
+            print(f'Preferências não salvas ({e})')
         self.dual_active = True
         self._chop_timeout_warned = False
         btn = self.dual_btns[kind]
@@ -345,6 +349,12 @@ class DualSweepMixin:
                 print(f'{head}: S = {s_pt:.4g}, Δφ = {wrap_deg(row[5] - row[7]):.2f}°, '
                       f'τ = {pinfo[0]:g} s, {pinfo[1]:.0f} s, flutuação S {pinfo[3]:.2g} %, Δφ {pinfo[4]:.2g}°',
                       flush=True)
+            lost_ms = (self._usb_lost() - getattr(self, '_usb_lost0', 0)) / RAW_FS * 1000.0
+            if lost_ms > 0:
+                self.dual_params.setdefault('usb_loss', []).append((float(v), lost_ms))
+                if lost_ms > self.USB_LOSS_FLAG_MS:
+                    print(f'⚠ {head}: {lost_ms:.0f} ms de dados do OPT101 perdidos na USB durante a medida.', flush=True)
+                    self.flash(f'⚠ {head}: {lost_ms:.0f} ms de dados perdidos na USB durante a medida (ver o cabeçalho do CSV).', 8.0)
             self._show_dual_results()
         else:
             n_o = sum(len(c[0]) for c in self.dual_opt)
@@ -365,9 +375,15 @@ class DualSweepMixin:
         self.dual_nodata_try = 0
         self._dual_next(now)
 
+    USB_LOSS_FLAG_MS = 20.0       # perda de dados do OPT101 numa medida acima disso é destacada
+
+    def _usb_lost(self):
+        return self.link.opt_lost_samples if self.link.connected else 0
+
     def _dual_start_measuring(self, now):
         self.dual_state = 'MEASURING'
         self.dual_timer = now
+        self._usb_lost0 = self._usb_lost()
         self.dual_opt = []
         with self.audio_lock:
             self.dual_aud = []
@@ -1297,6 +1313,13 @@ class DualSweepMixin:
                            f"áudio de {an['dur']:.0f} s do warm-up, laser em {an['fref']:.4g} Hz e harmônicos ignorados")
                     f.write(f"# Ruidos detectados = {an['summary']} ({src}); excluídos: "
                             + (', '.join(f'{v:g}' for v in an['vals']) or 'nenhum') + ' Hz\n')
+                if q.get('usb_loss') and med is None:
+                    f.write('# Perdas USB do OPT101 durante a medida de cada ponto (ms): '
+                            + '; '.join(f'{fv:g} Hz = {ms:.1f}' for fv, ms in q['usb_loss']) + '\n')
+                    bad = [fv for fv, ms in q['usb_loss'] if ms > self.USB_LOSS_FLAG_MS]
+                    if bad:
+                        f.write(f'# Pontos com perda USB acima de {self.USB_LOSS_FLAG_MS:g} ms (suspeitos): '
+                                + ', '.join(f'{fv:g}' for fv in bad) + ' Hz\n')
                 if q.get('skipped') and med is None:
                     f.write('# Pontos pulados (sem dados de um sensor, mesmo medindo de novo): '
                             + ', '.join(f'{v:g}' for v in q['skipped']) + ' Hz\n')

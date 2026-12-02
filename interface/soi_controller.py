@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.9.2'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.10.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -537,6 +537,7 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
                  'sp_audio_span', 'sp_audio_snr_alert', 'sp_audio_phase_off',
                  'sp_aud_f0', 'sp_aud_f1', 'sp_aud_df', 'sp_aud_p0', 'sp_aud_p1', 'sp_aud_dp',
                  'sp_dual_p0', 'sp_dual_p1', 'sp_dual_dp',
+                 'sp_dual_f0', 'sp_dual_f1', 'sp_dual_fn', 'sp_dual_blocks', 'sp_dual_tau_m',
                  'sp_dual_m_f0', 'sp_dual_m_f1', 'sp_dual_m_fn',
                  'sp_dual_tau_p', 'sp_dual_flat_tol', 'sp_dual_tau_sensor',
                  'sp_dual_thick', 'sp_dual_model_f0', 'sp_dual_model_f1', 'sp_dual_model_n',
@@ -549,9 +550,10 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
                   'chk_audio_fft_full', 'btn_audio_sweeps',
                   'chk_opt_fft', 'chk_opt_fft_fit', 'chk_opt_fft_full', 'btn_opt_sweeps', 'btn_dual_sweeps_panel', 'btn_dual_pwm_panel', 'btn_dual_p_panel', 'btn_dual_t_panel', 'chk_dual_std_phase',
                   'chk_dual_norm', 'chk_dual_sensors', 'chk_dual_adapt', 'chk_opt_adapt', 'chk_aud_adapt',
-                  'chk_dual_cal_err', 'chk_dual_out_red', 'chk_dual_nb', 'chk_dual_warm_noise')
+                  'chk_dual_cal_err', 'chk_dual_out_red', 'chk_dual_nb', 'chk_dual_warm_noise',
+                  'chk_dual_avoid60', 'chk_dual_adapt40', 'chk_dual_blocks')
         # cmb_cal_ref antes de cmb_cell: a referência escolhe a célula, e a célula salva prevalece
-        combos = ('cmb_osr', 'cmb_dual_mode_p', 'cmb_dual_m_fspace', 'cmb_dual_model', 'cmb_dual_model_target',
+        combos = ('cmb_osr', 'cmb_dual_fspace', 'cmb_dual_mode_f', 'cmb_dual_mode_m', 'cmb_dual_mode_p', 'cmb_dual_m_fspace', 'cmb_dual_model', 'cmb_dual_model_target',
                   'cmb_dual_p_deg', 'cmb_dual_p_target', 'cmb_dual_order', 'cmb_opt_fspace', 'cmb_opt_order', 'cmb_aud_fspace', 'cmb_aud_order',
                   'cmb_cal_ref', 'cmb_cal_a', 'cmb_cal_b')   # cmb_cell fora (2.5.0: só a Câmara)
         return spins, checks, combos
@@ -903,6 +905,7 @@ def main():
         app.setWindowIcon(icon)           # janela principal, diálogos e barra de tarefas
     win = LockInWindow()
     win.show()                            # primeiro normal (geometria já cabe na tela), depois maximiza
+    QtCore.QTimer.singleShot(0, win.restore_mod_kind)   # volta à última modulação usada (Chopper, Externo)
     if win.start_maximized:
         win.showMaximized()
     # Aviso único se o Arduino não estiver ligado na abertura (não bloqueia a GUI).

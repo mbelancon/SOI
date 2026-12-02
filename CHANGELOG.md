@@ -10,6 +10,23 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-02
+
+Interface only (firmware stays 2.7.1).
+
+### Added
+- The interface remembers the last modulation mode (Laser, Chopper, External) and reopens in it.
+- The frequency-sweep options are now saved too: start/end/points, spacing, 60 Hz avoidance, adaptive options, blocks,
+  max tau and the other filter modes. They are also saved when a sweep starts, not only when the window closes.
+- Chopper calibration measures the idle speed (duty 0) and raises the lower limit to 1.1 x idle when the range allows it.
+- Sweep file header lists the USB loss of the OPT101 during each point (ms) and flags points above 20 ms.
+- With PWM 0 the Chopper warning explains that the sweep would measure nothing (the microphone lock-in needs the laser
+  to lock the OPT101 reference) and only offers "Executar com 100%".
+- `estabilidade_chopper.py` block 7: acoustic noise of the blades with the laser off, per fan frequency.
+
+### Changed
+- Chopper point timeout reduced from 40 s to 20 s.
+
 ## [2.9.2] - 2026-12-02
 
 Interface only (firmware stays 2.7.1).

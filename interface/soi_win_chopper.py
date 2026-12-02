@@ -20,7 +20,7 @@ class ChopperMixin:
     FAN_CAL_START_DUTY = 40.0
     FAN_CAL_STEP = 2.5
     FAN_CAL_MARGIN = 0.0          # sem margem (Marcos, 02/12: com +5 % o mínimo ficou alto demais, 102 Hz contra 83 Hz estáveis)
-    CHOPPER_READY_TIMEOUT = 40.0  # espera máxima (s) pela ventoinha e pelo OPT101 em cada ponto da varredura
+    CHOPPER_READY_TIMEOUT = 20.0  # espera máxima (s) pela ventoinha e pelo OPT101 em cada ponto da varredura (pior caso medido: 5,6 s)
 
     CHOPPER_PROMPT_MS = 30000     # sem resposta à pergunta de ponto que não chegou: escolhe "pular e ajustar a faixa"
 
@@ -167,6 +167,9 @@ class ChopperMixin:
                 self._fan_cal_end(False, 'Calibração da ventoinha: sem rotação a 100 % (ventoinha desligada ou tacômetro '
                                          'desconectado).')
                 return
+            self._fan_cal_next('idle', 0.0, 'Calibrando: marcha lenta (duty 0 %)…')
+        elif ph == 'idle':
+            c['rpm_idle'] = mean                # a ventoinha de 4 fios não para em duty 0: gira na marcha lenta
             self._fan_cal_next('down', self.FAN_CAL_START_DUTY,
                                _t('Calibrando: procurando a rotação mínima estável (%.0f %%)…', *(self.FAN_CAL_START_DUTY,)))
         elif ph == 'down':
@@ -199,9 +202,15 @@ class ChopperMixin:
                 self._fan_cal_end(False, _t('Calibração da ventoinha: faixa estreita demais (%.0f a %.0f rpm). '
                                          'Defina a faixa manualmente.', *(lo, hi)))
                 return
+            idle = c.get('rpm_idle') or 0.0
+            if idle > 0 and hi > 1.1 * idle * 1.2:
+                lo = max(lo, 1.1 * idle)         # piso: 10 % acima da marcha lenta (abaixo dela a ventoinha não chega)
             self.set_chopper_range(lo, hi)
             r = self.chopper_range_hz()
-            self._fan_cal_end(True, _t('Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%). Os limites da varredura passaram para essa faixa.', *(r[0], r[1], lo, hi, c['min_duty'] + self.FAN_CAL_MARGIN, c['hi_duty'])))
+            msg = _t('Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%). Os limites da varredura passaram para essa faixa.', *(r[0], r[1], lo, hi, c['min_duty'] + self.FAN_CAL_MARGIN, c['hi_duty']))
+            if idle > 0:
+                msg += ' ' + _t('Marcha lenta: %.1f Hz.', idle * max(1, self.chopper_blades) / 60.0)
+            self._fan_cal_end(True, msg)
 
     def _fan_cal_after_min(self):
         c = self.fan_cal
@@ -228,13 +237,16 @@ class ChopperMixin:
         Devolve False se o usuário cancelar.'''
         if abs(self.sp_power.value() - 100.0) < 1e-6:
             return True
+        off = self.sp_power.value() <= 0.0
         box = QtWidgets.QMessageBox(self)
         box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
         box.setWindowTitle(tr('Varredura'))
         box.setText(tr('PWM fora de 100%'))
-        box.setInformativeText(_t('O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?',
+        box.setInformativeText(tr('Laser desligado (PWM 0): o OPT101 não vê luz modulada e não trava, e o microfone usa a fase '
+                                  'do OPT101 como referência. A varredura não mediria nada.') if off else
+                               _t('O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?',
                                   self.sp_power.value()))
-        keep = box.addButton(tr('Executar assim'), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
+        keep = None if off else box.addButton(tr('Executar assim'), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
         fix = box.addButton(tr('Executar com 100%'), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
         box.addButton(tr('Cancelar'), QtWidgets.QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(fix)
