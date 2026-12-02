@@ -398,7 +398,7 @@ class SerialLink(threading.Thread):
                     while self._audio_queued_samples > AUDIO_QUEUE_MAX_SAMPLES:
                         _, discarded = self._audio_chunks.popleft()
                         self._audio_queued_samples -= 0 if discarded is None else len(discarded)
-                        self._audio_queue_drops += len(discarded)
+                        self._audio_queue_drops += 0 if discarded is None else len(discarded)
 
     def write(self, text):
         if text.startswith('P'):

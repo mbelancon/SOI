@@ -10,6 +10,15 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.9.2] - 2026-12-02
+
+Interface only (firmware stays 2.7.1).
+
+### Fixed: serial reader thread died when the audio queue overflowed
+- When the audio queue filled up and the discarded item was a modulation marker (`None`), counting the dropped samples raised
+  `TypeError` and stopped the serial reading thread. Found when the Ideapad test script, which does not consume audio,
+  ran for a few seconds.
+
 ## [2.9.1] - 2026-12-02
 
 Interface 2.9.1 and firmware 2.7.1. Requested by Marcos on 2026-12-02. The firmware change was not compiled in the cloud
