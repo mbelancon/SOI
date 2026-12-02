@@ -74,9 +74,9 @@ class UiMixin:
         cw = QtWidgets.QHBoxLayout()
         cwv.addLayout(cw)
         self.btn_chop_cal = QtWidgets.QPushButton('Calibrar ventoinha')
-        self.btn_chop_cal.setToolTip('Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; mede a\n'
-                                     'faixa com o duty mínimo estável + 5 % e o máximo − 5 % (tacômetro) e limita a frequência e as\n'
-                                     'varreduras a essa faixa. A faixa também pode ser digitada em Configurações.')
+        self.btn_chop_cal.setToolTip('Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; a faixa vai do\n'
+                                     'duty mínimo estável (tacômetro) ao máximo, e limita a frequência e as varreduras.\n'
+                                     'A faixa também pode ser digitada em Configurações.')
         self.btn_chop_cal.clicked.connect(self.toggle_fan_calibration)
         self.lbl_chop_range = QtWidgets.QLabel('')
         self.lbl_chop_range.setTextFormat(QtCore.Qt.TextFormat.RichText)

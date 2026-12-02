@@ -2305,10 +2305,10 @@ EN.update({
         'Calibrating: fan at 100 % (maximum)…',
     'Calibrando: procurando a rotação mínima estável (%.0f %%)…':
         'Calibrating: looking for the minimum stable speed (%.0f %%)…',
-    'Calibrando: mínimo +5 %% (%.0f %%)…':
-        'Calibrating: minimum +5 %% (%.0f %%)…',
-    'Calibrando: máximo −5 %% (%.0f %%)…':
-        'Calibrating: maximum −5 %% (%.0f %%)…',
+    'Calibrando: mínimo estável (%.0f %%)…':
+        'Calibrating: minimum stable speed (%.0f %%)…',
+    'Calibrando: máximo (%.0f %%)…':
+        'Calibrating: maximum (%.0f %%)…',
     'Calibrando: rotação alta instável, tentando %.0f %%…':
         'Calibrating: unstable high speed, trying %.0f %%…',
     'Calibrando a ventoinha: máximo, mínimo estável e as duas pontas da faixa (~1 a 2 min).':
@@ -2347,8 +2347,8 @@ EN.update({
         ' Hz outside the fan range (',
     'Use o Modo Duplo (varredura automática no Chopper, manual no Externo).':
         'Use Dual Mode (automatic sweep in Chopper, manual in External).',
-    'Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; mede a\nfaixa com o duty mínimo estável + 5 % e o máximo − 5 % (tacômetro) e limita a frequência e as\nvarreduras a essa faixa. A faixa também pode ser digitada em Configurações.':
-        'Holds the fan at maximum and then lowers the duty to find the minimum stable speed; measures the\nrange with the minimum stable duty + 5 % and the maximum − 5 % (tachometer) and limits the frequency and\nthe sweeps to that range. The range can also be typed in Settings.',
+    'Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; a faixa vai do\nduty mínimo estável (tacômetro) ao máximo, e limita a frequência e as varreduras.\nA faixa também pode ser digitada em Configurações.':
+        'Holds the fan at maximum and then lowers the duty to find the minimum stable speed; the range goes\nfrom the minimum stable duty (tachometer) to the maximum, and limits the frequency and the sweeps.\nThe range can also be typed in Settings.',
     'Faixa de rotação "boa" da ventoinha no modo Chopper (a calibração preenche; também pode ser digitada).\nFora dela a frequência é limitada e as varreduras ficam dentro. "livre" nos dois = sem limite.':
         '"Good" fan speed range in Chopper mode (the calibration fills it; it can also be typed).\nOutside it the frequency is limited and the sweeps stay inside. "free" in both = no limit.',
 })

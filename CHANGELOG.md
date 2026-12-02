@@ -10,6 +10,15 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.8.2] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
+
+### Changed: fan calibration without the 5 % margin
+- The calibrated range is now the **minimum stable duty** and the **maximum (100 %)** themselves, with no ±5 % margin: in the first
+  bench test the calibration gave 102–360 Hz while the fan had been stable down to ~83 Hz by hand. The duty step of the search
+  went from 5 % to 2.5 % (6 s each) so the minimum is found more finely. The range can still be typed in Settings.
+
 ### Added: fan stability test battery (no change to the interface or firmware)
 - `interface/bateria_ventoinha.py` (+ `bateria_ventoinha.bat`): windowless battery for the chopper fan (firmware 2.7.0). Laser at
   100 %, fan probed from 100 % down to the chosen duties, then per speed: open loop (`V`) and closed loop (`R`, firmware PI),
@@ -30,6 +39,7 @@ Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-01.
 Interface only (firmware stays 2.7.0, same USB protocol). Requested by Marcos on 2026-12-01 for Chopper mode.
 
 ### Added: fan calibration and automatic frequency sweep in Chopper mode
+- (2.8.2: the ±5 % margin below was removed, see above.)
 - **Calibrate fan** button in the Excitation section (visible in Chopper mode) and in Settings → Light modulation. It runs
   open-loop on the tachometer: 100 % for 10 s (maximum), then steps the duty down from 40 % in 5 % steps (7 s each) until the
   speed becomes unstable (relative SD > 5 %) or stops; the last stable duty is the minimum. The usable range is measured at

@@ -12,12 +12,12 @@ def _t(template, *args):
 class ChopperMixin:
     # Tempos da calibração (s); instância pode trocar (testes)
     FAN_CAL_MAX_HOLD = 10.0       # ventoinha a 100 % antes de medir o máximo
-    FAN_CAL_STEP_HOLD = 7.0       # cada degrau de duty na busca do mínimo
-    FAN_CAL_RANGE_HOLD = 8.0      # medida nos duties finais (mín + 5 %, máx − 5 %)
+    FAN_CAL_STEP_HOLD = 6.0       # cada degrau de duty na busca do mínimo
+    FAN_CAL_RANGE_HOLD = 8.0      # medida nos duties finais (mínimo estável e máximo)
     FAN_CAL_STABLE_REL = 0.05     # desvio padrão relativo máximo para considerar a rotação estável
     FAN_CAL_START_DUTY = 40.0
-    FAN_CAL_STEP = 5.0
-    FAN_CAL_MARGIN = 5.0          # duty mínimo estável + 5 %, máximo − 5 % (Marcos, 01/12)
+    FAN_CAL_STEP = 2.5
+    FAN_CAL_MARGIN = 0.0          # sem margem (Marcos, 02/12: com +5 % o mínimo ficou alto demais, 102 Hz contra 83 Hz estáveis)
     CHOPPER_READY_TIMEOUT = 40.0  # espera máxima (s) pela ventoinha e pelo OPT101 em cada ponto da varredura
 
     chopper_rpm_range = None      # (rpm mín, rpm máx) da faixa "boa"; None = não calibrada
@@ -170,7 +170,7 @@ class ChopperMixin:
                 self._fan_cal_after_min()
         elif ph == 'lo':
             c['rpm_lo'] = mean
-            self._fan_cal_next('hi', c['hi_duty'], _t('Calibrando: máximo −5 %% (%.0f %%)…', *(c['hi_duty'],)))
+            self._fan_cal_next('hi', c['hi_duty'], _t('Calibrando: máximo (%.0f %%)…', *(c['hi_duty'],)))
         elif ph == 'hi':
             if rel > self.FAN_CAL_STABLE_REL and c['hi_tries'] < 3:
                 c['hi_tries'] += 1
@@ -190,7 +190,7 @@ class ChopperMixin:
     def _fan_cal_after_min(self):
         c = self.fan_cal
         lo_duty = min(c['min_duty'] + self.FAN_CAL_MARGIN, 100.0 - 2 * self.FAN_CAL_MARGIN)
-        self._fan_cal_next('lo', lo_duty, _t('Calibrando: mínimo +5 %% (%.0f %%)…', *(lo_duty,)))
+        self._fan_cal_next('lo', lo_duty, _t('Calibrando: mínimo estável (%.0f %%)…', *(lo_duty,)))
 
     def _fan_cal_end(self, ok, msg):
         t = getattr(self, 'fan_cal_timer', None)
