@@ -33,6 +33,11 @@ Interface only (firmware stays 2.7.1).
 - docs/03: commands `B`, `V`, `R`, `I0`, laser watchdog, fan section, fan status and identification packets.
 - docs/04: light modulation modes (Laser PWM / Chopper / External), fan calibration, sweep timeout, STM32 group.
 
+### Hardware (no version change)
+- Multi-ring chopper disc design (hardware, no version change)
+- `hardware/chopper_disc/`: parametric generator (SVG + DXF in mm, PNG preview) for a laser-cut disc with concentric
+  rings of 2, 4, 8 and 16 apertures (50 % duty). Hub/fixing dimensions are placeholders until measured on the fan.
+
 ## [2.9.2] - 2026-12-02
 
 Interface only (firmware stays 2.7.1).
