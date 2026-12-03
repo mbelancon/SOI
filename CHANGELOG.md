@@ -10,6 +10,14 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-03
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-03.
+
+### Added
+- Frequency-sweep CSV header now records the modulation mode of the measurement: `# Modulacao = chopper mecanico (ventoinha de N pás, PWM do laser X %; faixa calibrada A a B rpm)`, `# Modulacao = laser (PWM direta do STM32)` or `# Modulacao = externa`. Before this, chopper and direct-PWM files could not be told apart.
+- The mode is stored when the sweep starts, so changing it afterwards does not alter the saved header.
+
 ## [2.10.0] - 2026-12-02
 
 Interface only (firmware stays 2.7.1).

@@ -153,6 +153,11 @@ class DualSweepMixin:
                 self.dual_params['blocks'] = self._adapt_blocks_max()
         elif not refine:
             self.dual_params.pop('adapt', None)
+        if not refine:                          # modo de modulação da medida (vai para o cabeçalho do CSV; 2.10.1)
+            r = self.chopper_rpm_range
+            self.dual_params['modulacao'] = (
+                ('chopper', int(self.chopper_blades), r) if self.chopper_mode
+                else ('externa', 0, None) if self.ext_mode else ('laser', 0, None))
         try:
             self.save_settings()                # guarda as opções da varredura antes de começar (Marcos, 02/12)
         except Exception as e:
@@ -1280,6 +1285,15 @@ class DualSweepMixin:
                             'Refeito = vezes que o tau adaptativo refez o ponto (tau maior ou, com deriva, nova média); '
                             'Flutuacao_S_Pct e Flutuacao_Fase_Graus = flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a '
                             'média; Deriva_* = 2ª metade - 1ª da última média (S, Δφ, R do OPT101, R do INMP441)\n')
+                mm = q.get('modulacao')
+                if mm:
+                    if mm[0] == 'chopper':
+                        rr = (f'; faixa calibrada {mm[2][0]:.0f} a {mm[2][1]:.0f} rpm' if mm[2] else '; sem calibração')
+                        f.write(f'# Modulacao = chopper mecanico (ventoinha de {mm[1]} pás, PWM do laser {q["pwm"]:g} %{rr})\n')
+                    elif mm[0] == 'externa':
+                        f.write('# Modulacao = externa (referência de um chopper ou fonte externa)\n')
+                    else:
+                        f.write('# Modulacao = laser (PWM direta do STM32)\n')
                 if q.get('mod') == 'optica':
                     f.write('# Modulacao = optica (chopper; frequência e fase de referência detectadas no OPT101)\n')
                 nbcol = med is None and len(getattr(self, 'dual_nb', [])) == len(self.dual_results) > 0
