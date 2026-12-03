@@ -60,6 +60,15 @@ The HAL leaves PLLI2SM = 0 on this chip. That is why the firmware writes **M = 2
 
 > Above ~1 kHz each half-period contains few cycles of the 5 kHz carrier (2.5 cycles at 1 kHz). For high modulation frequencies, prefer PWM = 100 %, which keeps the laser continuously on during the on half-period.
 
+### Chopper fan (TIM9 + TIM5, firmware ≥ 2.6.0)
+
+| Parameter | Value |
+|---|---|
+| PWM | TIM9_CH1 on **PA2**, **25 kHz** (Intel 4-wire standard), 0.1 % steps, push-pull through ~330 Ω |
+| Tachometer | **PA1** = TIM5_CH2 input capture (32-bit, 84 MHz), falling edge, 8-sample filter, external 10 kΩ pull-up to 3.3 V, 2 pulses per revolution |
+| Closed loop | PID on the measured rpm every 250 ms (KP 0.040, KI 0.010, KD 0.020 in % duty per rpm; derivative on the measurement; floor 5 %; 2.7.1) |
+| Status | 13-byte packet 4 times per second after the first `V` or `R` |
+
 ### Optical channel: ADC1 + TIM3 + DMA2
 
 | Parameter | Value |
@@ -137,6 +146,29 @@ A single byte stream over USB CDC (the baud rate is ignored). The main loop buil
 | 4–7 | SEQ of the I2S sample at the rising edge (uint32) |
 | 8–9 | CRC16 of bytes 4–7 |
 
+**Fan status packet (13 bytes, firmware ≥ 2.6.0)**, 4 per second, only after the first `V` or `R` command (older interfaces never see it):
+
+| Bytes | Content |
+|---|---|
+| 0–3 | `A5 5A 46 4E` (“FN”) |
+| 4–5 | Measured speed, rpm (uint16) |
+| 6–7 | Duty in tenths of % (uint16) |
+| 8–9 | Target rpm (uint16) |
+| 10 | Mode: 0 = open loop, 1 = closed loop |
+| 11–12 | CRC16 of bytes 4–10 |
+
+**Identification packet (27 bytes, firmware ≥ 2.7.1)**, answer to `I0`:
+
+| Bytes | Content |
+|---|---|
+| 0–3 | `A5 5A 49 44` (“ID”) |
+| 4–6 | Firmware version (major, minor, patch) |
+| 7–8 | DBGMCU DEV_ID (chip model, e.g. 0x423 = F401xB/C, 0x431 = F411) |
+| 9–10 | REV_ID |
+| 11–12 | Flash size, KB |
+| 13–24 | 96-bit unique chip ID |
+| 25–26 | CRC16 |
+
 Total bandwidth ≈ 550 kB/s, half of what USB FS delivered in the test. With the port closed on the PC (DTR off), the firmware discards the data and does not hang.
 
 ## Commands (PC → STM32)
@@ -147,5 +179,12 @@ ASCII text terminated by `\n` (`\r` is ignored). Up to 23 characters. Invalid co
 |---|---|---|
 | `F<hz>` | `0` or `0.1`–`5000` | Modulation frequency. `F0` = continuous. Restarts the square wave and sends a new marker. |
 | `P<pct>` | `0`–`100` | Power (PWM duty), 0.1 % resolution. |
+
+| `B<0\|1>` | `0`, `1` | `B0`: PA8 stays at the power `P` and only PB0, bit 15 of the ADC words and the marker follow `F` (a 1 Hz "beacon" in Chopper and External modes). `B1` (default): PA8 is chopped by the modulation. |
+| `V<pct>` | `0`–`100` | Chopper fan duty, open loop (25 kHz PWM on PA2, 0.1 % steps). The first `V` or `R` starts the fan status packet. |
+| `R<rpm>` | `0`–`20000` | Fan target speed, closed loop (PID from the tachometer on PA1, 250 ms steps; duty floor 5 %). `R0` stops the fan. |
+| `I0` | — | Asks for the identification packet. Older firmware ignores it. |
+
+**Laser watchdog (2.6.0):** if no valid command arrives for 5 s the laser power goes to 0 (modulation and PB0 continue); the interface resends `P` every second, and the next `P` restores the power.
 
 Examples: `F5\n`, `F137.5\n`, `P40\n`. The interface sends `F` and `P` every time it connects.
