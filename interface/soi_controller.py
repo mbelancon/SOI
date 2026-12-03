@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.5.1'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.10.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -52,10 +52,11 @@ from soi_win_dual_fit import DualPanelsMixin
 from soi_win_opt import OptMixin
 from soi_win_opt_sweep import OptSweepMixin
 from soi_win_series import SeriesMixin
+from soi_win_chopper import ChopperMixin
 from soi_win_audio import AudioMixin
 
 
-class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, CommonMixin, DualPanelsMixin, OptMixin, OptSweepMixin, SeriesMixin, AudioMixin,
+class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, CommonMixin, DualPanelsMixin, OptMixin, OptSweepMixin, SeriesMixin, AudioMixin,
                    QtWidgets.QMainWindow):
     version = __version__
     def __init__(self):
@@ -79,7 +80,14 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
         self.rx_pos = 0                       # índice no fluxo óptico da primeira palavra de rx_bytes
         self.dsp_lock = threading.Lock()      # protege dsp e rx_bytes (thread do OPT101)
         # Modulação óptica (chopper): PLL no próprio OPT101 e alinhamento ADC↔I2S pelo farol do bit 15
-        self.ext_mode = False
+        self.ext_mode = False                 # True nos modos Chopper e Externo (referência = PLL no OPT101)
+        self.chopper_mode = False             # True só no modo Chopper (STM32 gira a ventoinha)
+        v = QtCore.QSettings('LCTM', 'SOI Controller').value('chopper_blades')
+        try:
+            self.chopper_blades = max(1, min(32, int(v)))
+        except (TypeError, ValueError):
+            self.chopper_blades = 7           # ventoinha atual: 7 pás
+        self.load_chopper_range()
         self.ext_ref = ExternalReference()
         self.ext_sync = ExtTimeSync()
         self.audio_ext_pending = deque()      # áudio esperando a fase do OPT101 (thread do INMP441)
@@ -197,6 +205,10 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
         self.timer.timeout.connect(self.tick)
         # Medida em curso (varreduras, Modo Duplo, Medidas em Série): o Windows não suspende por inatividade
         self.keep_awake = False
+        # Watchdog do laser (firmware 2.6.0): o STM32 desliga o laser após 5 s sem comandos; reenvia o P a cada 1 s
+        self.heartbeat_timer = QtCore.QTimer(self)
+        self.heartbeat_timer.timeout.connect(self.link.heartbeat)
+        self.heartbeat_timer.start(1000)
         self.awake_timer = QtCore.QTimer(self)
         self.awake_timer.timeout.connect(self._update_keep_awake)
         self.awake_timer.start(2000)
@@ -260,6 +272,8 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
             self.audio_link_connected = connected
             if self.ext_mode:
                 self._ext_restart()
+            elif connected:
+                self.link.write("B1\n")             # laser com PWM recortado pela modulação (padrão do STM32)
             with self.audio_lock:
                 self.audio_wait_started = now
                 self.audio_last_sequence = None
@@ -523,6 +537,7 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
                  'sp_audio_span', 'sp_audio_snr_alert', 'sp_audio_phase_off',
                  'sp_aud_f0', 'sp_aud_f1', 'sp_aud_df', 'sp_aud_p0', 'sp_aud_p1', 'sp_aud_dp',
                  'sp_dual_p0', 'sp_dual_p1', 'sp_dual_dp',
+                 'sp_dual_f0', 'sp_dual_f1', 'sp_dual_fn', 'sp_dual_blocks', 'sp_dual_tau_m',
                  'sp_dual_m_f0', 'sp_dual_m_f1', 'sp_dual_m_fn',
                  'sp_dual_tau_p', 'sp_dual_flat_tol', 'sp_dual_tau_sensor',
                  'sp_dual_thick', 'sp_dual_model_f0', 'sp_dual_model_f1', 'sp_dual_model_n',
@@ -535,9 +550,10 @@ class LockInWindow(UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, Co
                   'chk_audio_fft_full', 'btn_audio_sweeps',
                   'chk_opt_fft', 'chk_opt_fft_fit', 'chk_opt_fft_full', 'btn_opt_sweeps', 'btn_dual_sweeps_panel', 'btn_dual_pwm_panel', 'btn_dual_p_panel', 'btn_dual_t_panel', 'chk_dual_std_phase',
                   'chk_dual_norm', 'chk_dual_sensors', 'chk_dual_adapt', 'chk_opt_adapt', 'chk_aud_adapt',
-                  'chk_dual_cal_err', 'chk_dual_out_red', 'chk_dual_nb', 'chk_dual_warm_noise')
+                  'chk_dual_cal_err', 'chk_dual_out_red', 'chk_dual_nb', 'chk_dual_warm_noise',
+                  'chk_dual_avoid60', 'chk_dual_adapt40', 'chk_dual_blocks')
         # cmb_cal_ref antes de cmb_cell: a referência escolhe a célula, e a célula salva prevalece
-        combos = ('cmb_osr', 'cmb_dual_mode_p', 'cmb_dual_m_fspace', 'cmb_dual_model', 'cmb_dual_model_target',
+        combos = ('cmb_osr', 'cmb_dual_fspace', 'cmb_dual_mode_f', 'cmb_dual_mode_m', 'cmb_dual_mode_p', 'cmb_dual_m_fspace', 'cmb_dual_model', 'cmb_dual_model_target',
                   'cmb_dual_p_deg', 'cmb_dual_p_target', 'cmb_dual_order', 'cmb_opt_fspace', 'cmb_opt_order', 'cmb_aud_fspace', 'cmb_aud_order',
                   'cmb_cal_ref', 'cmb_cal_a', 'cmb_cal_b')   # cmb_cell fora (2.5.0: só a Câmara)
         return spins, checks, combos
@@ -889,6 +905,7 @@ def main():
         app.setWindowIcon(icon)           # janela principal, diálogos e barra de tarefas
     win = LockInWindow()
     win.show()                            # primeiro normal (geometria já cabe na tela), depois maximiza
+    QtCore.QTimer.singleShot(0, win.restore_mod_kind)   # volta à última modulação usada (Chopper, Externo)
     if win.start_maximized:
         win.showMaximized()
     # Aviso único se o Arduino não estiver ligado na abertura (não bloqueia a GUI).

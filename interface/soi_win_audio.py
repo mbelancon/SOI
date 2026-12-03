@@ -743,8 +743,7 @@ class AudioMixin:
             self._pll_bad_since = None
             if connected and not self.ext_sync.ready() and now - self._ext_resync_t >= 4.0:
                 self._ext_resync_t = now
-                self.link.write(f"P0\n")
-                self.link.write(f"F{EXT_BEACON_HZ:g}\n")
+                self._mod_send()
             return
         f = self.ref_freq
         if not connected or f <= 0 or self.average_mode or self.dsp.pll_locked:

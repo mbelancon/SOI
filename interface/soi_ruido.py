@@ -108,6 +108,58 @@ def find_series(tones, tol=SERIES_TOL, kmax=SERIES_KMAX, nmin=SERIES_MIN):
         out.append({'f0': f0r, 'hits': free, 'rede': abs(f0r - 60.0) <= MAINS_TOL_HZ or
                     (abs(f0r / 60.0 - round(f0r / 60.0)) * 60.0 <= MAINS_TOL_HZ and round(f0r / 60.0) >= 1)})
         used.update(round(h[1], 3) for h in free)
+    return _lower_fundamentals(tones, out, tol, kmax, nmin)
+
+
+def _is_mains_f0(f0):
+    return abs(f0 - 60.0) <= MAINS_TOL_HZ or (abs(f0 / 60.0 - round(f0 / 60.0)) * 60.0 <= MAINS_TOL_HZ and
+                                                 round(f0 / 60.0) >= 1)
+
+
+def _lower_fundamentals(tones, series, tol, kmax, nmin):
+    """Erro de oitava: se existe um tom em f0/2 ou f0/3 de uma série, a fundamental verdadeira é essa (ex.: 87 Hz com os
+    pares fortes dava f0 = 174 Hz, e os ímpares viravam uma 2ª "série" de 87 Hz). A série é refeita com o f0 menor
+    (k até 2·kmax) e as que caem na mesma fundamental são fundidas; um pico nunca é de duas séries."""
+    def has_tone(c):
+        return c >= FMIN_HZ and any(abs(t[0] - c) <= tol * c for t in tones)
+    lowered = []
+    for sr in series:
+        f0 = sr['f0']
+        changed = True
+        while changed:
+            changed = False
+            for m in (2, 3):
+                if has_tone(f0 / m):
+                    f0 /= m
+                    changed = True
+                    break
+        lowered.append((f0, sr))
+    lowered.sort(key=lambda x: (-len(x[1]['hits']), x[0]))
+    groups = []                                    # f0 final, na ordem de importância
+    for f0, sr in lowered:
+        for g in groups:
+            r = max(f0, g) / min(f0, g)
+            if abs(r - round(r)) * min(f0, g) <= 2 * tol * max(f0, g) / max(1, round(r)) and round(r) in (1, 2, 3):
+                break
+        else:
+            groups.append(f0)
+    out, used = [], set()
+    for f0 in groups:
+        hits = {}
+        for t in tones:
+            if round(t[0], 3) in used:
+                continue
+            k = int(round(t[0] / f0))
+            if 1 <= k <= 2 * kmax and abs(t[0] - k * f0) <= tol * k * f0:
+                if k not in hits or t[1] > hits[k][2]:
+                    hits[k] = (k, t[0], t[1])
+        if len(hits) < nmin:
+            continue
+        hl = sorted(hits.values())
+        f0r = float(np.average([h[1] / h[0] for h in hl], weights=[max(h[2], 0.1) for h in hl]))
+        out.append({'f0': f0r, 'hits': hl, 'rede': _is_mains_f0(f0r)})
+        used.update(round(h[1], 3) for h in hl)
+    out.sort(key=lambda x: -len(x['hits']))
     return out
 
 
@@ -155,26 +207,37 @@ def opt_mains(x, fs, thr=TONE_DB, exclude=()):
 
 
 def rows(res):
-    """Linhas da tabela: (f, dB acima do fundo, f0 ou None, k ou None, tipo); tipo 'rede OPT101' = tom da rede
-    visto só no OPT101."""
-    where = {}
-    for s in res['series']:
-        for k, fk, _ in s['hits']:
-            where[round(fk, 3)] = (s['f0'], k, s['rede'])
+    """Linhas da tabela: (f, dB acima do fundo, f0 ou None, k ou None, tipo). Cada série harmônica vira UMA linha:
+    f = a fundamental (f0), dB = o harmônico mais forte, k = todos os harmônicos achados ("1, 2, 3"), tipo 'série'
+    (ou 'rede' se for a rede de 60 Hz). Tons soltos: um por linha. Tipo 'rede OPT101' = tom da rede visto só no
+    OPT101."""
+    in_series = {round(h[1], 3) for s in res['series'] for h in s['hits']}
     out = []
-    for fx, db, _p in sorted(res['tones'], key=lambda t: t[0]):
-        f0, k, rede = where.get(round(fx, 3), (None, None, False))
-        kind = 'rede' if (rede or is_mains(fx)) else ('série' if f0 else 'tom')
-        out.append((fx, db, f0, k, kind))
+    for s in res['series']:
+        out.append((s['f0'], max(h[2] for h in s['hits']), s['f0'], ', '.join(str(h[0]) for h in s['hits']),
+                    'rede' if s['rede'] else 'série'))
+    for fx, db, _p in res['tones']:
+        if round(fx, 3) not in in_series:
+            out.append((fx, db, None, None, 'rede' if is_mains(fx) else 'tom'))
     for fx, db in res.get('opt_mains', []):
         if all(abs(fx - r[0]) > 1.0 for r in out):
             out.append((fx, db, None, None, 'rede OPT101'))
     return sorted(out, key=lambda r: r[0])
 
 
+def row_freqs(res, row):
+    """Frequências dos picos que a linha representa (os harmônicos achados, se for uma série)."""
+    if row[2]:
+        for s in res['series']:
+            if abs(s['f0'] - row[2]) < 1e-6:
+                return [h[1] for h in s['hits']]
+    return [row[0]]
+
+
 def avoid_list_for(res, selected, whole_series=True, fmax=FMAX_HZ):
     """Frequências a excluir da varredura: os tons escolhidos e, com whole_series, todos os k·f0 (k <= 10, até
-    fmax) das séries deles. Tons da rede (INMP441 ou OPT101) entram só eles mesmos (os múltiplos de 60 Hz achados)."""
+    fmax) das séries deles (sem whole_series, só os harmônicos achados). Tons da rede (INMP441 ou OPT101) entram só
+    eles mesmos (os múltiplos de 60 Hz achados)."""
     out = []
     by_f = {round(r[0], 3): r for r in rows(res)}
     for fx in selected:
@@ -182,11 +245,11 @@ def avoid_list_for(res, selected, whole_series=True, fmax=FMAX_HZ):
         if r is None:
             continue
         if r[4].startswith('rede'):
-            out.append(round(60.0 * round(fx / 60.0), 1))
-        elif whole_series and r[2]:
+            out += [round(60.0 * round(x / 60.0), 1) for x in row_freqs(res, r)]
+        elif r[2] and whole_series:
             out += [round(k * r[2], 1) for k in range(1, SERIES_KMAX + 1) if k * r[2] <= fmax]
         else:
-            out.append(round(fx, 1))
+            out += [round(x, 1) for x in row_freqs(res, r)]
     res_out = []
     for v in sorted(out):
         if all(abs(v - o) > 1.0 for o in res_out):
@@ -216,8 +279,9 @@ def save_csv(path, res, header=()):
         for fx, db, f0, k, kind in rows(res):
             fh.write(f'# Tom {fx:.2f} Hz: +{db:.1f} dB' + (f', serie f0 = {f0:.2f} Hz, k = {k}' if f0 else '')
                      + (f' ({kind})' if kind.startswith('rede') else '')
-                     + (f", +{res['delta'][round(fx, 3)]:.1f} dB com a fonte" if 'delta' in res and
-                        round(fx, 3) in res['delta'] else '') + '\n')
+                     + (f", +{max(res['delta'][round(x, 3)] for x in row_freqs(res, (fx, db, f0, k, kind))):.1f} dB com a fonte"
+                        if 'delta' in res and any(round(x, 3) in res['delta'] for x in row_freqs(res, (fx, db, f0, k, kind)))
+                        else '') + '\n')
         cmp_ = 'p_off' in res
         fh.write('Frequencia_Hz,PSD_dB,Fundo_dB' + (',PSD_sem_fonte_dB' if cmp_ else '') + '\n')
         f, p, bg = res['f'], res['p'], res['bg']
@@ -549,13 +613,13 @@ def make_dialog(win):
             else:
                 self.c_off.setData([], [])
             tr = rows(res)
-            tm = [r for r in tr if r[4] != 'rede OPT101']          # no espectro do INMP441, só os tons dele
-            self.c_t.setData([r[0] for r in tm], [res['p'][int(round((r[0] - f[0]) / (f[1] - f[0])))] for r in tm])
+            tm = [x for r in tr if r[4] != 'rede OPT101' for x in row_freqs(res, r)]   # no espectro do INMP441, só os dele
+            self.c_t.setData(tm, [res['p'][int(round((x - f[0]) / (f[1] - f[0])))] for x in tm])
             self.c_sel.setData([], [])
             self.tbl.setRowCount(len(tr))
-            names = {'rede': 'rede (60 Hz)', 'rede OPT101': 'rede (OPT101)', 'série': 'série', 'tom': 'tom'}
+            names = {'rede': 'rede (60 Hz)', 'rede OPT101': 'rede (OPT101)', 'série': 'série (fundamental)', 'tom': 'tom'}
             for i, (fx, db, f0, k, kind) in enumerate(tr):
-                vals = (f'{fx:.2f}', f'{db:.1f}', f'{f0:.2f}' if f0 else '', str(k) if k else '', _tr(names[kind]))
+                vals = (f'{fx:.2f}', f'{db:.1f}', f'{f0:.2f}' if f0 else '', k or '', _tr(names[kind]))
                 for j, v in enumerate(vals):
                     it = QtWidgets.QTableWidgetItem(v)
                     if kind.startswith('rede'):
@@ -573,7 +637,9 @@ def make_dialog(win):
             if not self.res:
                 return
             f = self.res['f']
-            fs_ = self._selected_f()
+            tr = rows(self.res)
+            idx = sorted({i.row() for i in self.tbl.selectedIndexes()})
+            fs_ = [x for i in idx if i < len(tr) for x in row_freqs(self.res, tr[i])]
             self.c_sel.setData(fs_, [self.res['p'][int(round((x - f[0]) / (f[1] - f[0])))] for x in fs_])
 
         def _send(self):

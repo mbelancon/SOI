@@ -19,9 +19,21 @@ class DualSweepMixin:
                 self._end_dual_sweep()
                 self.flash('Varredura do Modo Duplo cancelada pelo usuário.')
             return
-        if self.ext_mode:
-            self.flash('Modulação óptica: use a varredura manual (o STM32 não muda a frequência do chopper).')
+        if self.ext_mode and not self.chopper_mode:
+            self.flash('Modulação externa: use a varredura manual (o STM32 não muda a frequência do chopper).')
             return
+        if self.chopper_mode:
+            if kind != 'F':
+                self.flash('No modo Chopper o laser fica a 100 %: só a varredura em frequência está disponível.')
+                return
+            if self.fan_cal is not None:
+                self.flash('Termine a calibração da ventoinha antes de varrer.')
+                return
+            if self.chopper_rpm_range is None:
+                self.flash('Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.', 6.0)
+                return
+            if not _rep and not self._chopper_pwm_check():
+                return
         if self.average_mode:
             self.flash('As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.')
             return
@@ -39,6 +51,10 @@ class DualSweepMixin:
             self.dual_noise_lock = True
         values = list(refine[0]) if refine else self._dual_planned(kind)
         if not values:
+            if self.chopper_mode:
+                r = self.chopper_range_hz()
+                self.flash('Nenhuma frequência da varredura cai na faixa da ventoinha'
+                           + (f' ({r[0]:.1f} a {r[1]:.1f} Hz): ajuste Início e Fim.' if r else '.'), 6.0)
             return
         prechecked = getattr(self, 'dual_prechecked', None) == kind      # já confirmado antes do warm-up
         self.dual_prechecked = None
@@ -137,7 +153,12 @@ class DualSweepMixin:
                 self.dual_params['blocks'] = self._adapt_blocks_max()
         elif not refine:
             self.dual_params.pop('adapt', None)
+        try:
+            self.save_settings()                # guarda as opções da varredura antes de começar (Marcos, 02/12)
+        except Exception as e:
+            print(f'Preferências não salvas ({e})')
         self.dual_active = True
+        self._chop_timeout_warned = False
         btn = self.dual_btns[kind]
         btn.setText('⏹ Cancelar')
         btn.setStyleSheet('background:#f8d7da;')
@@ -177,6 +198,7 @@ class DualSweepMixin:
         self.adapt_blocks, self.adapt_block_len = 1, None
         self.nb_redo = 0
         self.point_t0 = now
+        self._chop_timeout_warned = False
         self.dual_opt = []
         with self.audio_lock:
             self.dual_aud = []
@@ -223,6 +245,8 @@ class DualSweepMixin:
         if self.dual_src == 'T':
             self._time_step(now)
             return
+        if getattr(self, '_chop_prompt', False):
+            return                      # modo Chopper: perguntando o que fazer com um ponto que não chegou
         elapsed = now - self.dual_timer
         n = len(self.dual_values)
         v = self.dual_values[self.dual_idx]
@@ -239,12 +263,16 @@ class DualSweepMixin:
             tau_txt = (f' | τ = {self._fmt_tau(self._adapt_tau_at(self.dual_src, v))}'
                        if self._dual_adaptive(self.dual_src) and self.adapt_tau_cur else '')
             self._dual_bar(f'{head}{tau_txt} | estabilizando os lock-ins ({elapsed:.1f}/{self.dual_settle:.1f} s)')
+            if elapsed >= self.dual_settle and self.chopper_mode and not self._chopper_ready():
+                waited = now - getattr(self, 'point_t0', now)
+                if waited < self.CHOPPER_READY_TIMEOUT:
+                    self._dual_bar(f'{head} | esperando a ventoinha e o OPT101 chegarem a {v:g} Hz ({waited:.0f} s)')
+                    return
+                if not getattr(self, '_chop_timeout_warned', False):
+                    self._chopper_point_timeout(v, now, head)
+                    return
             if elapsed >= self.dual_settle:
-                self.dual_state = 'MEASURING'
-                self.dual_timer = now
-                self.dual_opt = []
-                with self.audio_lock:
-                    self.dual_aud = []
+                self._dual_start_measuring(now)
             return
         adaptive = self._dual_adaptive(self.dual_src)
         tau_txt = (f' | τ = {self._fmt_tau(self._adapt_tau_at(self.dual_src, v))}' if adaptive and
@@ -321,6 +349,12 @@ class DualSweepMixin:
                 print(f'{head}: S = {s_pt:.4g}, Δφ = {wrap_deg(row[5] - row[7]):.2f}°, '
                       f'τ = {pinfo[0]:g} s, {pinfo[1]:.0f} s, flutuação S {pinfo[3]:.2g} %, Δφ {pinfo[4]:.2g}°',
                       flush=True)
+            lost_ms = (self._usb_lost() - getattr(self, '_usb_lost0', 0)) / RAW_FS * 1000.0
+            if lost_ms > 0:
+                self.dual_params.setdefault('usb_loss', []).append((float(v), lost_ms))
+                if lost_ms > self.USB_LOSS_FLAG_MS:
+                    print(f'⚠ {head}: {lost_ms:.0f} ms de dados do OPT101 perdidos na USB durante a medida.', flush=True)
+                    self.flash(f'⚠ {head}: {lost_ms:.0f} ms de dados perdidos na USB durante a medida (ver o cabeçalho do CSV).', 8.0)
             self._show_dual_results()
         else:
             n_o = sum(len(c[0]) for c in self.dual_opt)
@@ -338,6 +372,25 @@ class DualSweepMixin:
                   f'{DUAL_NODATA_RETRIES} tentativas; ponto pulado.', flush=True)
             self.flash(f'Modo Duplo: sem dados em {head} (OPT101 e INMP441 conectados?); ponto pulado.')
             self.dual_params.setdefault('skipped', []).append(float(v))
+        self.dual_nodata_try = 0
+        self._dual_next(now)
+
+    USB_LOSS_FLAG_MS = 20.0       # perda de dados do OPT101 numa medida acima disso é destacada
+
+    def _usb_lost(self):
+        return self.link.opt_lost_samples if self.link.connected else 0
+
+    def _dual_start_measuring(self, now):
+        self.dual_state = 'MEASURING'
+        self.dual_timer = now
+        self._usb_lost0 = self._usb_lost()
+        self.dual_opt = []
+        with self.audio_lock:
+            self.dual_aud = []
+
+    def _dual_next(self, now):
+        '''Próximo ponto da varredura (ou fim dela, com exportação e repetições).'''
+        n = len(self.dual_values)
         self.dual_nodata_try = 0
         self.dual_idx += 1
         if self.dual_idx < n:
@@ -694,18 +747,6 @@ class DualSweepMixin:
         lbl.setText(f'⚠ {len(lines)} aviso(s) da medida (passe o mouse)' if lines else '')
         lbl.setToolTip('\n\n'.join(lines))
 
-    def _set_res_shift(self, why):
-        """Mostra/esconde o aviso "Ressonância deslocada" (why = motivo, ou None)."""
-        lbl = getattr(self, 'lbl_dual_res_shift', None)
-        if lbl is None:
-            return
-        was = lbl.isVisible()
-        lbl.setVisible(why is not None)
-        lbl.setText(f'⚠ {RES_SHIFT_MSG}' if why else '')
-        lbl.setToolTip(why or '')
-        if why and not was:
-            self.flash(f'⚠ {RES_SHIFT_MSG}', 6.0)
-
     def _update_model_nocal(self):
         """Aviso laranja no quadro Ajuste enquanto a calibração não está aplicada."""
         lbl = getattr(self, 'lbl_dual_model_nocal', None)
@@ -823,7 +864,6 @@ class DualSweepMixin:
 
     def _show_dual_results(self):
         if not getattr(self, 'dual_results', None):     # o seletor de calibração existe antes da aba
-            self._set_res_shift(None)
             if hasattr(self, 'rg_dual_out'):
                 self._dual_cal_regions(self._applied_cal() if getattr(self, 'dual_kind', 'F') == 'F' else None)
             return
@@ -939,7 +979,6 @@ class DualSweepMixin:
             dphi[order] = np.degrees(np.unwrap(np.radians(wrap_deg(pa)[order])))
             dphi_e = np.asarray(pa_e, dtype=float)
         cal_txt = ''
-        res_shift = None
         cal_rel = cal_ph_e = None        # incerteza da calibração em cada ponto (relativa em S; graus em Δφ)
         out_cal = np.zeros(x.size, dtype=bool)
         if self.chk_mic_cal.isChecked() and not norm:
@@ -986,19 +1025,10 @@ class DualSweepMixin:
                                 + ('com' if self.dual_tau_sensor > 0 else 'sem')
                                 + ' ela: S e a fase do sistema ficam inconsistentes.</span>')
                 # 2.5.0: sem aviso de célula diferente da calibração (só existe a Câmara desde a remoção do modo OPC)
-                # Ressonância da célula: muda com o volume livre (altura da amostra). Longe da f0 da calibração,
-                # a correção perto do pico não vale
-                sh = resonance_shift(x[ok & inside & keep], s_raw[ok & inside & keep], c)
-                if sh is not None:
-                    res_shift = (f'{sh[0]}. Perto da ressonância a correção não vale. A montagem mudou (amostra de '
-                                 'outra altura, célula mal fechada ou vazando)? Refaça a montagem ou gere uma '
-                                 'calibração nesta montagem; também dá para ignorar a região da ressonância.')
-                    cal_txt += (f'<br><span style="color:#d00000;">⚠ {RES_SHIFT_MSG}: {res_shift}</span>')
                 if c['verified'] is False:
                     cal_txt += ('<br><span style="color:#d00000;">⚠ Calibração ainda não verificada experimentalmente: '
                                 'confira com uma segunda referência ("Verificar com esta medida", no painel Calibração).</span>')
         self.lbl_dual_cal.setText(cal_txt)
-        self._set_res_shift(res_shift)
         self._dual_cal_regions(self.dual_cal)
         red = self.chk_dual_out_red.isChecked()
         self.c_dual_a_out.setSymbolPen(pg.mkPen(DUAL_OUT_CAL_COLOR if red else 'royalblue', width=1.5))
@@ -1283,6 +1313,13 @@ class DualSweepMixin:
                            f"áudio de {an['dur']:.0f} s do warm-up, laser em {an['fref']:.4g} Hz e harmônicos ignorados")
                     f.write(f"# Ruidos detectados = {an['summary']} ({src}); excluídos: "
                             + (', '.join(f'{v:g}' for v in an['vals']) or 'nenhum') + ' Hz\n')
+                if q.get('usb_loss') and med is None:
+                    f.write('# Perdas USB do OPT101 durante a medida de cada ponto (ms): '
+                            + '; '.join(f'{fv:g} Hz = {ms:.1f}' for fv, ms in q['usb_loss']) + '\n')
+                    bad = [fv for fv, ms in q['usb_loss'] if ms > self.USB_LOSS_FLAG_MS]
+                    if bad:
+                        f.write(f'# Pontos com perda USB acima de {self.USB_LOSS_FLAG_MS:g} ms (suspeitos): '
+                                + ', '.join(f'{fv:g}' for fv in bad) + ' Hz\n')
                 if q.get('skipped') and med is None:
                     f.write('# Pontos pulados (sem dados de um sensor, mesmo medindo de novo): '
                             + ', '.join(f'{v:g}' for v in q['skipped']) + ' Hz\n')

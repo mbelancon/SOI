@@ -115,6 +115,14 @@ AUDIO_PACKET_MAGIC = b'\xA5\x5A\x49\x32'
 # (borda de subida). Dá ao lock-in do INMP441 a mesma origem de fase do OPT101 (PLL na borda).
 MOD_MARKER_MAGIC = b'\xA5\x5A\x4D\x4B'
 MOD_MARKER_SIZE = 10
+# Estado da ventoinha (firmware 2.6.0, só depois do primeiro V/R): A5 5A 46 4E | rpm (uint16) | duty em décimos
+# de % (uint16) | alvo rpm (uint16) | modo (uint8: 0 aberta, 1 fechada) | CRC16 (dos 7 bytes do meio).
+FAN_STATUS_MAGIC = b'\xA5\x5A\x46\x4E'
+FAN_STATUS_SIZE = 13
+INFO_MAGIC = b'\xA5\x5A\x49\x44'               # identificação do firmware (resposta ao comando I0), firmware 2.7.1+
+INFO_SIZE = 27
+FAN_MAX_RPM = 20000
+CHOPPER_FREQ_TOL = 0.02      # modo Chopper: OPT101 dentro de 2 % da frequência pedida = ✓
 AUDIO_PACKET_HEADER_SIZE = 10
 AUDIO_PACKET_MAX_SAMPLES = 256
 AUDIO_QUEUE_MAX_SAMPLES = AUDIO_FS * 2

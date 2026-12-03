@@ -1055,24 +1055,6 @@ EN = {
         'OPT: needs Lock-In Mode in the OPT101 tab. INMP: needs the INMP441 lock-in on.',
     'ℹ Resultados (passe o mouse)':
         'ℹ Results (hover to read)',
-    'Ressonância deslocada: cheque a montagem da célula':
-        'Resonance shifted: check the cell assembly',
-    'a ressonância desta medida (':
-        'the resonance of this measurement (',
-    '% da calibração (':
-        '% from the calibration (',
-    ') difere ':
-        ') differs by ',
-    'há ressonância nesta medida (':
-        'there is a resonance in this measurement (',
-    ') e não na calibração':
-        ') but not in the calibration',
-    'a ressonância da calibração (':
-        'the calibration resonance (',
-    ') não aparece nesta medida':
-        ') does not appear in this measurement',
-    '. Perto da ressonância a correção não vale. A montagem mudou (amostra de outra altura, célula mal fechada ou vazando)? Refaça a montagem ou gere uma calibração nesta montagem; também dá para ignorar a região da ressonância.':
-        '. Near the resonance the correction does not hold. Did the assembly change (sample of another height, cell badly closed or leaking)? Redo the assembly or generate a calibration in this assembly; you can also ignore the resonance region.',
     '<br><span style="color:#d00000;">⚠ Calibração ainda não verificada experimentalmente: confira com uma segunda referência ("Verificar com esta medida", no painel Calibração).</span>':
         '<br><span style="color:#d00000;">⚠ Calibration not yet verified experimentally: check it with a second reference ("Verify with this measurement", in the Calibration panel).</span>',
     'Calibração: marque "Normalizar pelo OPT101" (a referência é comparada com o sinal normalizado).':
@@ -2086,7 +2068,35 @@ EN = {
     'tom(ns) acima do fundo:': 'tone(s) above the background:',
     'Nenhum tom acima do fundo.': 'No tone above the background.',
     'rede (60 Hz)': 'mains (60 Hz)',
+    'PWM fora de 100%': 'PWM not at 100%',
+    'Executar assim': 'Run as is',
+    'Executar com 100%': 'Run at 100%',
+    'O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?': 'The laser is at %g %%: the signal is lower. Run the sweep as is or at 100 %%?',
+    'Modo Chopper: laser a 100 % (pode mudar para 0 ou 10 % no alinhamento); a frequência de excitação controla a ventoinha (f = pás × rpm / 60) e o OPT101 confere a frequência real.': 'Chopper mode: laser at 100 % (you can switch to 0 or 10 % for alignment); the excitation frequency controls the fan (f = blades × rpm / 60) and the OPT101 checks the real frequency.',
+    'rotação desconhecida': 'unknown speed',
+    'Varredura no modo Chopper': 'Sweep in Chopper mode',
+    'Sem resposta em 30 s: pula o ponto e ajusta a faixa.': 'No answer in 30 s: skips the point and adjusts the range.',
+    'Pular e ajustar a faixa': 'Skip and adjust the range',
+    'Pular só o ponto': 'Skip the point only',
+    'Medir assim': 'Measure anyway',
+    'Parar e recalibrar': 'Stop and recalibrate',
+    'A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a ventoinha aquecida.': 'The fan did not get close to %g Hz in %.0f s (it reached %s). The calibrated range may have changed as the fan warmed up.',
+    'Faixa da ventoinha ajustada para %.1f a %.1f Hz (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
+    'Ponto de %g Hz pulado: a ventoinha não chegou a ele.': 'Point at %g Hz skipped: the fan did not reach it.',
+    'Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).': 'Chopper mode: point at %g Hz skipped (the fan did not reach it in %.0f s).',
+    'STM32': 'STM32',
+    'STM32 não conectado.': 'STM32 not connected.',
+    '(modo simulado)': '(simulated mode)',
+    'STM32 conectado em %s. Lendo a versão do firmware…': 'STM32 connected on %s. Reading the firmware version…',
+    'STM32 conectado em %s. Firmware: versão desconhecida (anterior à 2.7.1, não informa a versão); modelo não informado.': 'STM32 connected on %s. Firmware: unknown version (older than 2.7.1, does not report it); model not reported.',
+    'Firmware <b>%s</b> · <b>%s</b> (flash %d KB, rev. 0x%04X) · porta %s': 'Firmware <b>%s</b> · <b>%s</b> (flash %d KB, rev. 0x%04X) · port %s',
+    'Número de série do chip': 'Chip serial number',
+    'Versão do firmware e modelo do STM32 em execução (lidos do próprio chip: DBGMCU IDCODE, tamanho da\nflash e número de série de 96 bits). Firmware anterior à 2.7.1 não informa a versão.': 'Firmware version and STM32 model running (read from the chip itself: DBGMCU IDCODE, flash size\nand 96-bit serial number). Firmware older than 2.7.1 does not report its version.',
+    'Calibrando: marcha lenta (duty 0 %)…': 'Calibrating: idle speed (duty 0 %)…',
+    'Marcha lenta: %.1f Hz.': 'Idle: %.1f Hz.',
+    'Laser desligado (PWM 0): o OPT101 não vê luz modulada e não trava, e o microfone usa a fase do OPT101 como referência. A varredura não mediria nada.': 'Laser off (PWM 0): the OPT101 sees no modulated light and does not lock, and the microphone uses the OPT101 phase as its reference. The sweep would measure nothing.',
     'série': 'series',
+    'série (fundamental)': 'series (fundamental)',
     'tom': 'tone',
     'nenhum': 'none',
     'Nada para enviar (a rede já é evitada pela caixa "Evitar múltiplos de 60 Hz").': 'Nothing to send (the mains is already avoided by the "Avoid multiples of 60 Hz" box).',
@@ -2221,3 +2231,157 @@ EN.update({
         '⚠ With 5 V, PA0 <b>needs protection</b>: 1 kΩ in series + BAT54 Schottky to 3.3 V. Without it the STM32 may burn out.',
     '5 V': '5 V',
 })
+
+EN.update({
+    'Ventoinha (PWM em PA2, tacômetro em PA1)':
+        'Fan (PWM on PA2, tachometer on PA1)',
+    'Parada':
+        'Stopped',
+    'Duty (%)':
+        'Duty (%)',
+    'Velocidade (rpm)':
+        'Speed (rpm)',
+    'Aplicar':
+        'Apply',
+    'Parada: duty 0 %.\nDuty (%): PWM da ventoinha em malha aberta (0 a 100 %).\nVelocidade (rpm): malha fechada; o STM32 ajusta o duty para manter a velocidade pedida,\nmedida pelo tacômetro (2 pulsos por volta). A frequência do chopper é pás × rpm / 60.':
+        'Stopped: duty 0 %.\nDuty (%): fan PWM in open loop (0 to 100 %).\nSpeed (rpm): closed loop; the STM32 adjusts the duty to hold the requested speed,\nmeasured by the tachometer (2 pulses per revolution). The chopper frequency is blades × rpm / 60.',
+    'Envia o pedido ao STM32 (firmware 2.6.0 ou mais novo). Só depois do primeiro pedido o STM32\npassa a informar a velocidade medida.':
+        'Sends the request to the STM32 (firmware 2.6.0 or newer). The STM32 only reports the measured\nspeed after the first request.',
+    'Velocidade medida pelo tacômetro e duty atual. "--" = sem informação do STM32 ainda.':
+        'Speed measured by the tachometer and current duty. "--" = no information from the STM32 yet.',
+    'Tacômetro: coletor aberto, pull-up de 10 kΩ para 3,3 V (nunca 12 V). PWM: ~330 Ω em série e GND comum com os 12 V da ventoinha.':
+        'Tachometer: open collector, 10 kΩ pull-up to 3.3 V (never 12 V). PWM: ~330 Ω in series and common GND with the fan 12 V.',
+    'Medido: -- rpm':
+        'Measured: -- rpm',
+    'Medido: ':
+        'Measured: ',
+    ' rpm · duty ':
+        ' rpm · duty ',
+    ' · alvo ':
+        ' · target ',
+    ' rpm':
+        ' rpm',
+})
+
+EN.update({
+    'Modulação da luz':
+        'Light modulation',
+    'Laser (PWM direta)':
+        'Laser (direct PWM)',
+    'Chopper (PWM mecânico)':
+        'Chopper (mechanical PWM)',
+    'Externo (aferido pelo OPT101)':
+        'External (measured by the OPT101)',
+    'Pás do chopper:':
+        'Chopper blades:',
+    'Número de pás da ventoinha usada como chopper (a atual tem 7): f = pás × rpm / 60.':
+        'Number of blades of the fan used as chopper (the current one has 7): f = blades × rpm / 60.',
+    '<i>Termine ou cancele a varredura para trocar a modulação.</i>':
+        '<i>Finish or cancel the sweep to change the modulation.</i>',
+    'Use o Modo Duplo (varredura manual) nos modos Chopper e Externo.':
+        'Use Dual Mode (manual sweep) in Chopper and External modes.',
+    'No modo Chopper a ventoinha é controlada pelo campo Freq (rpm = f × 60 / pás).':
+        'In Chopper mode the fan is controlled by the Freq field (rpm = f × 60 / blades).',
+    'Modo Chopper: frequência da modulação da luz. O STM32 ajusta a ventoinha para ela (rpm = f × 60 / pás); o OPT101 mostra a frequência real.':
+        'Chopper mode: light modulation frequency. The STM32 sets the fan for it (rpm = f × 60 / blades); the OPT101 shows the real frequency.',
+    'Modo Chopper: laser a 100 %; a frequência de excitação controla a ventoinha (f = pás × rpm / 60) e o OPT101 confere a frequência real.':
+        'Chopper mode: laser at 100 %; the excitation frequency controls the fan (f = blades × rpm / 60) and the OPT101 checks the real frequency.',
+    'Modulação externa: procurando a frequência no sinal do OPT101. O STM32 fica com PWM 0 (farol de 1 Hz só no bit de referência).':
+        'External modulation: looking for the frequency in the OPT101 signal. The STM32 stays at PWM 0 (1 Hz beacon only on the reference bit).',
+    '⚠ alvo ':
+        '⚠ target ',
+    '✓ alvo ':
+        '✓ target ',
+    '\nVentoinha: ':
+        '\nFan: ',
+    ' rpm medidos pelo tacômetro = ':
+        ' rpm measured by the tachometer = ',
+    ' pás (duty ':
+        ' blades (duty ',
+    ' Hz)</span>':
+        ' Hz)</span>',
+    ' <span style="color:#707070;">(alvo ':
+        ' <span style="color:#707070;">(target ',
+    'O STM32 modula o laser pelo PWM em PA8 na frequência do campo Freq, e o instante de cada borda\nvai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI. A ventoinha\n(abaixo) fica por sua conta: desligue-a se não for usar.':
+        'The STM32 modulates the laser through the PWM on PA8 at the Freq field frequency, and the instant of each edge\ntravels with the samples. This is the normal mode, with the laser connected to the SOI driver. The fan\n(below) is up to you: turn it off if you will not use it.',
+    'O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\no campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\nbit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\nno sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\nfrequência é manual (Modo Duplo): você muda o campo Freq.':
+        'The laser stays at 100 % (PA8) and the 4-wire fan (PA2, 25 kHz PWM; tachometer on PA1) modulates the light:\nthe Freq field now controls the fan (rpm = f × 60 / blades). The STM32 only generates a 1 Hz "beacon" on the\nreference bit to align the microphone with the OPT101, without gating the laser. The real frequency is measured\nin the OPT101 signal (which must see the modulated light) and compared with the requested one. The frequency\nsweep is manual (Dual Mode): you change the Freq field.',
+    'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.':
+        'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in Dual Mode the frequency sweep becomes manual in Chopper and External modes.',
+})
+
+EN.update({
+    'Calibrar ventoinha':
+        'Calibrate fan',
+    '⏹ Cancelar calibração':
+        '⏹ Cancel calibration',
+    'Faixa da ventoinha: <b>%.1f a %.1f Hz</b> (%.0f a %.0f rpm)':
+        'Fan range: <b>%.1f to %.1f Hz</b> (%.0f to %.0f rpm)',
+    'Faixa da ventoinha: não calibrada':
+        'Fan range: not calibrated',
+    '<span style="color:#b05000;">Faixa da ventoinha: não calibrada</span>':
+        '<span style="color:#b05000;">Fan range: not calibrated</span>',
+    'Faixa da ventoinha: não definida':
+        'Fan range: not set',
+    'Faixa: %.1f a %.1f Hz com %d pás':
+        'Range: %.1f to %.1f Hz with %d blades',
+    'Faixa manual:':
+        'Manual range:',
+    'livre':
+        'free',
+    'Calibrando: ventoinha a 100 % (máximo)…':
+        'Calibrating: fan at 100 % (maximum)…',
+    'Calibrando: procurando a rotação mínima estável (%.0f %%)…':
+        'Calibrating: looking for the minimum stable speed (%.0f %%)…',
+    'Calibrando: mínimo estável (%.0f %%)…':
+        'Calibrating: minimum stable speed (%.0f %%)…',
+    'Calibrando: máximo (%.0f %%)…':
+        'Calibrating: maximum (%.0f %%)…',
+    'Calibrando: rotação alta instável, tentando %.0f %%…':
+        'Calibrating: unstable high speed, trying %.0f %%…',
+    'Calibrando a ventoinha: máximo, mínimo estável e as duas pontas da faixa (~1 a 2 min).':
+        'Calibrating the fan: maximum, minimum stable speed and the two ends of the range (~1 to 2 min).',
+    'Calibração da ventoinha cancelada.':
+        'Fan calibration cancelled.',
+    'Calibração da ventoinha: o STM32 não informa a rotação (firmware 2.7.0 ou mais novo, tacômetro ligado em PA1?).':
+        'Fan calibration: the STM32 does not report the speed (firmware 2.7.0 or newer, tachometer connected to PA1?).',
+    'Calibração da ventoinha: sem rotação a 100 % (ventoinha desligada ou tacômetro desconectado).':
+        'Fan calibration: no rotation at 100 % (fan off or tachometer disconnected).',
+    'Calibração da ventoinha: rotação instável já com %.0f %% (desvio %.0f %%). Defina a faixa manualmente.':
+        'Fan calibration: unstable speed already at %.0f %% (deviation %.0f %%). Set the range manually.',
+    'Calibração da ventoinha: faixa estreita demais (%.0f a %.0f rpm). Defina a faixa manualmente.':
+        'Fan calibration: range too narrow (%.0f to %.0f rpm). Set the range manually.',
+    'Ventoinha calibrada: %.1f a %.1f Hz (%.0f a %.0f rpm; duty %.0f a %.0f %%). Os limites da varredura passaram para essa faixa.':
+        'Fan calibrated: %.1f to %.1f Hz (%.0f to %.0f rpm; duty %.0f to %.0f %%). The sweep limits were set to this range.',
+    'Escolha o modo Chopper em Configurações para calibrar a ventoinha.':
+        'Choose Chopper mode in Settings to calibrate the fan.',
+    'Termine ou cancele a varredura antes de calibrar a ventoinha.':
+        'Finish or cancel the sweep before calibrating the fan.',
+    'Sem STM32 conectado.':
+        'No STM32 connected.',
+    'Termine a calibração da ventoinha antes de varrer.':
+        'Finish the fan calibration before sweeping.',
+    'Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.':
+        'Calibrate the fan (button in Excitation or in Settings) before the sweep.',
+    'No modo Chopper o laser fica a 100 %: só a varredura em frequência está disponível.':
+        'In Chopper mode the laser stays at 100 %: only the frequency sweep is available.',
+    'Nenhuma frequência da varredura cai na faixa da ventoinha':
+        'No sweep frequency falls inside the fan range',
+    ' | esperando a ventoinha e o OPT101 chegarem a ':
+        ' | waiting for the fan and the OPT101 to reach ',
+    ' s: o ponto é medido assim mesmo (confira a ventoinha).':
+        ' s: the point is measured anyway (check the fan).',
+    ' Hz fora da faixa da ventoinha (':
+        ' Hz outside the fan range (',
+    'Use o Modo Duplo (varredura automática no Chopper, manual no Externo).':
+        'Use Dual Mode (automatic sweep in Chopper, manual in External).',
+    'Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; a faixa vai do\nduty mínimo estável (tacômetro) ao máximo, e limita a frequência e as varreduras.\nA faixa também pode ser digitada em Configurações.':
+        'Holds the fan at maximum and then lowers the duty to find the minimum stable speed; the range goes\nfrom the minimum stable duty (tachometer) to the maximum, and limits the frequency and the sweeps.\nThe range can also be typed in Settings.',
+    'Faixa de rotação "boa" da ventoinha no modo Chopper (a calibração preenche; também pode ser digitada).\nFora dela a frequência é limitada e as varreduras ficam dentro. "livre" nos dois = sem limite.':
+        '"Good" fan speed range in Chopper mode (the calibration fills it; it can also be typed).\nOutside it the frequency is limited and the sweeps stay inside. "free" in both = no limit.',
+})
+
+EN.update({'%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f Hz.': '%g Hz outside the fan range (%.1f to %.1f Hz): limited to %.1f Hz.'})
+
+EN.update({'Tacômetro: --': 'Tachometer: --', 'Tacômetro: %.2f Hz · %d rpm (%.0f %%)': 'Tachometer: %.2f Hz · %d rpm (%.0f %%)',
+    'Tacômetro da ventoinha (PA1): frequência = rpm × pás / 60, rpm medido e, entre parênteses, o\nduty do PWM da ventoinha. É independente do OPT101 (frequência em negrito acima).': 'Fan tachometer (PA1): frequency = rpm × blades / 60, measured rpm and, in parentheses, the\nfan PWM duty. It is independent of the OPT101 (frequency in bold above).'})

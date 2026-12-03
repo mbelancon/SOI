@@ -9,7 +9,11 @@ STM32 como "osciloscópio com funções extras" para técnicas fototérmicas e f
 diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e portátil.
 
 ## Hardware
-- WeAct Black Pill STM32F401CCU6 (cristal 25 MHz), USB-C CDC (VID 0483 / PID 5740).
+- WeAct Black Pill STM32F401CCU6 (cristal 25 MHz), USB-C CDC (VID 0483 / PID 5740). A placa do Ideapad identificou
+  DEV_ID 0x431 (STM32F411xC): tratar como F401/F411 e conferir cada placa em Configurações → STM32 (fw ≥ 2.7.1).
+- Ventoinha Intel 4 fios (chopper mecânico, 7 pás): PWM 25 kHz em PA2 via 330 Ω, tacômetro em PA1 com pull-up 10 kΩ a
+  3,3 V (nunca a 12 V), 12 V próprio com GND comum; ligar o STM32 antes dos 12 V. Figura: docs/images/system_wiring_*.
+  Pull-down 5 kΩ e capacitor no PA8→laser ainda NÃO instalados (02/12); laser com PWM que não desliga em diagnóstico.
 - OPT101 → PA0 (ADC, 0–3,3 V). Saída de ~7,5 mV a Vs − 1,3 V: com Vs = 3,3 V, máx. ~2,0 V.
 - INMP441 (I2S): SCK PB13, WS PB12, SD PB15.
 - Modulação do laser: PWM em PA8 (via driver); sincronismo em PB0. Laser 532 nm.
@@ -45,11 +49,11 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- `main`: interface 2.4.0 (PR #8, 25/11), firmware 2.0.0. Releases publicadas: v1.0.0 (27/10) e v2.3.0 (17/11).
-  A 2.4.0 e a 2.5.0 não terão release própria.
-- Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
-  1366×768, simulado automático, remoções; e a 2.5.1: varreduras da aba OPT101/INMP441 no padrão do Modo Duplo,
-  warm-up 600 s, Configurações enxuta). PR para main; tag v2.5.1 e executável Windows só depois do OK do Marcos.
+- `main` (após a PR #10): interface 2.10.0, firmware 2.7.1 (gravado e rodando no Ideapad; bateria de 140 min em
+  02-03/12). Releases anteriores: v1.0.0, v2.3.0, v2.5.1. Modos de modulação (Laser PWM / Chopper / Externo), calibração
+  da faixa da ventoinha, timeout por ponto (20 s), piso 1,1 × marcha lenta, perdas USB por ponto no CSV, opções
+  persistentes, ruído com séries harmônicas, comando I0, PID da ventoinha, `estabilidade_chopper.py`, disco de chopper
+  (`hardware/chopper_disc/`), figura de conexões. Release 2.10.0 (tag + executável Windows) só depois do merge da PR #10.
 - Versões de firmware e interface são independentes (ver CLAUDE.md).
 
 ## Descobertas principais (detalhes em NOTAS_MEDIDAS.md)
@@ -62,11 +66,13 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - SNR do ponto: verde ≥ 25 dB (erro ≲ 10 %), amarelo 15–25, vermelho < 15 dB.
 - Calibração por duas amostras (Al + Inox, sempre a mesma face); conferir f0 da célula antes de aplicar.
   Trocar a amostra altera o alinhamento: não comparar intensidades entre amostras, só forma e fase.
+- Chopper com Inox (02/12): fundo da ventoinha (laser bloqueado só para a célula) = 26–34 % do sinal no INMP441, muito
+  reprodutível (~3 %), fase ~oposta (|S| subestimado 26–34 %, Δφ quase igual). Medir o bloqueado no mesmo bloco e
+  subtrair vetorialmente; testar distância/isolamento da ventoinha.
 
 ## Planos próximos
-- Próximo passo: chopper mecânico com cooler PC de 4 fios controlado pelo STM32 (PWM do cooler no firmware,
-  varredura automática; referência óptica pelo OPT101 já existe em Config → Trigger → Óptico). Cuidado com o ruído do
-  cooler coerente com a modulação. Entra no mesmo firmware (2.1.0) que o desligamento automático do laser.
+- Chopper implementado (2.6–2.9, junto com watchdog de 5 s do laser): falta rodar a bateria completa e escolher a
+  subtração do fundo da ventoinha.
 - Obter medidas experimentais válidas nos próximos dias para um artigo (Marcos pedirá ajuda com dados e gráficos).
 - Laptop do lab (Windows 10, 1366×768): validar a 2.5.1. Medir o trimpot de ganho do OPT101 (500k // 1M interno).
 - PCB do SOI em standby.

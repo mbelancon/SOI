@@ -6,9 +6,207 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **MINOR:** new feature that does not break what already existed.
 - **PATCH:** bug fix.
 
-The interface and the firmware share the same version number. It appears in `__version__` (interface, window title) and in `FIRMWARE_VERSION` (firmware). Each published version gets a `vX.Y.Z` tag on GitHub.
+The interface and the firmware started from the same version (2.6.0); after that each one advances only when it changes, so the firmware stays at 2.6.0 until the firmware is modified. The numbers appear in `__version__` (interface, window title) and in `FIRMWARE_VERSION` (firmware). Each published version gets a `vX.Y.Z` tag on GitHub.
 
 ## [Unreleased]
+
+## [2.10.0] - 2026-12-02
+
+Interface only (firmware stays 2.7.1).
+
+### Added
+- The interface remembers the last modulation mode (Laser, Chopper, External) and reopens in it.
+- The frequency-sweep options are now saved too: start/end/points, spacing, 60 Hz avoidance, adaptive options, blocks,
+  max tau and the other filter modes. They are also saved when a sweep starts, not only when the window closes.
+- Chopper calibration measures the idle speed (duty 0) and raises the lower limit to 1.1 x idle when the range allows it.
+- Sweep file header lists the USB loss of the OPT101 during each point (ms) and flags points above 20 ms.
+- With PWM 0 the Chopper warning explains that the sweep would measure nothing (the microphone lock-in needs the laser
+  to lock the OPT101 reference) and only offers "Executar com 100%".
+- `estabilidade_chopper.py` block 7: acoustic noise of the blades with the laser off, per fan frequency.
+
+### Changed
+- Chopper point timeout reduced from 40 s to 20 s.
+
+### Documentation (no version change)
+- `docs/images/system_wiring_{en,pt}.{svg,pdf,png}` (+ `system_wiring.py`): figure of the Black Pill, INMP441, OPT101, laser
+  driver, fan, supplies and USB, pins checked against `main.c` 2.7.1. Used in README and docs/02.
+- docs/03: commands `B`, `V`, `R`, `I0`, laser watchdog, fan section, fan status and identification packets.
+- docs/04: light modulation modes (Laser PWM / Chopper / External), fan calibration, sweep timeout, STM32 group.
+
+### Hardware (no version change)
+- Multi-ring chopper disc: `hardware/chopper_disc/`, parametric generator (SVG + DXF in mm, PNG preview) for a laser-cut disc with concentric
+  rings of 2, 4, 8 and 16 apertures (50 % duty). Hub/fixing dimensions are placeholders until measured on the fan.
+
+## [2.9.2] - 2026-12-02
+
+Interface only (firmware stays 2.7.1).
+
+### Fixed: serial reader thread died when the audio queue overflowed
+- When the audio queue filled up and the discarded item was a modulation marker (`None`), counting the dropped samples raised
+  `TypeError` and stopped the serial reading thread. Found when the Ideapad test script, which does not consume audio,
+  ran for a few seconds.
+
+## [2.9.1] - 2026-12-02
+
+Interface 2.9.1 and firmware 2.7.1. Requested by Marcos on 2026-12-02. The firmware change was not compiled in the cloud
+session: it must be built and flashed from PlatformIO before use.
+
+### Changed (firmware 2.7.1): fan speed loop tuned (PI → PID)
+- Gains tuned on a model of the fan fitted to the 2026-12-02 battery (open-loop time constant 0.5-1 s, speed saturating
+  at ~3090 rpm from 85 % duty). New: KI 0.010, KP 0.040, KD 0.020 (derivative on the measurement, no kick on a set-point
+  step). In the model the worst-case 2 % settling time over steps of 1700-3100 rpm and three plant variants goes from
+  9.4 s to 4.5 s and the worst overshoot from 38 % to 4 %; steady-state jitter is unchanged. Real result to be confirmed with
+  the stability battery. The USB protocol is unchanged.
+
+### Added: stability battery for the article
+- `estabilidade_chopper.py` (+ `.bat`, figures in `estabilidade_graficos.py`): configured frequency × tachometer × OPT101
+  in steady state (closed and open loop), frequency steps (settling to 5/2/1 %, overshoot, rise time), simulated sweep,
+  1 h drift, cold start and the noise block; instantaneous OPT101 frequency every 0.1 s. About 2 h 20 min.
+
+### Added (firmware 2.7.1 + interface): firmware version and STM32 model in Settings
+- New command `I0`: the STM32 answers with an identification packet (`A5 5A 49 44`, 27 bytes, CRC16): firmware version,
+  DBGMCU DEV_ID/REV_ID (model), flash size and the 96-bit chip UID. The interface asks after connecting (up to 4 times,
+  once a second) and Settings has a new **STM32** group with "Firmware 2.7.1 · STM32F401xB/C (flash 256 KB, rev. …) · port …".
+  Older firmware ignores the command: it shows "unknown version (older than 2.7.1)". Not compiled in the cloud session.
+
+### Changed: fan range and sweep limits
+- A fan calibration (or a range typed in Settings) now sets the start and end of the frequency sweep to the calibrated range.
+- In a Chopper sweep, if the fan does not get close to a point's frequency within 40 s (the range can shrink as the fan
+  warms up), the sweep pauses and asks: skip and adjust the range (default after 30 s, and always in unattended runs),
+  skip only the point, measure anyway, or stop and recalibrate. Adjusting moves the range edge to what the fan reached
+  and drops the remaining points outside it.
+
+## [2.8.5] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Reported by Marcos on 2026-12-02.
+
+### Fixed: octave error in "Detect background noise"
+- A series whose strong harmonics were the even ones was declared with f0 = 174 Hz instead of 87 Hz, and the odd
+  harmonics showed up as a second "fundamental". Now, if there is a tone at f0/2 or f0/3, that is the fundamental; the
+  series is rebuilt with it (k up to 20) and series sharing a fundamental are merged, so a peak never belongs to two series.
+  If there is no tone at the sub-harmonic (only even harmonics), the lowest visible frequency is kept.
+
+## [2.8.4] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
+
+### Changed: laser PWM selectable in Chopper mode
+- The PWM field and its 0 / 10 / 100 buttons are now enabled in Chopper mode (useful for alignment); entering the mode
+  still starts at 100 %. The chosen value is sent to the STM32 (also on reconnection).
+- Starting a Dual Mode frequency sweep in Chopper mode with the laser not at 100 % shows "PWM not at 100%" with the buttons
+  "Run as is" and "Run at 100%" (plus Cancel).
+
+## [2.8.3] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
+
+### Changed: "Detect background noise" groups harmonics
+- A harmonic series is now **one row**: the frequency column shows only the fundamental (f0), the type reads "series
+  (fundamental)" and the **k** column lists every harmonic found (e.g. "1, 2, 3"). The dB column is the strongest harmonic.
+  Selecting the row highlights all its peaks in the plot; "Send to excluded ranges" still sends the whole series (or only the
+  harmonics found, with the option off). The saved CSV header lists the series the same way.
+
+### Added: noise block in the fan battery
+- `bateria_ventoinha.py` block E: background noise with the fan (OPT101 rms 20-1000 Hz, 25 kHz PWM line, microphone rms and
+  tones at blade frequency, its 2nd harmonic and rotation frequency) for background, laser only, fan at three duties, laser
+  off. `--sem-ruido`, `--ruido-dur`, `--ruido-acomoda`.
+
+## [2.8.2] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-02.
+
+### Changed: fan calibration without the 5 % margin
+- The calibrated range is now the **minimum stable duty** and the **maximum (100 %)** themselves, with no ±5 % margin: in the first
+  bench test the calibration gave 102–360 Hz while the fan had been stable down to ~83 Hz by hand. The duty step of the search
+  went from 5 % to 2.5 % (6 s each) so the minimum is found more finely. The range can still be typed in Settings.
+
+### Added: fan stability test battery (no change to the interface or firmware)
+- `interface/bateria_ventoinha.py` (+ `bateria_ventoinha.bat`): windowless battery for the chopper fan (firmware 2.7.0). Laser at
+  100 %, fan probed from 100 % down to the chosen duties, then per speed: open loop (`V`) and closed loop (`R`, firmware PI),
+  with settling time, plus up/down steps in both modes. Records tachometer rpm (4 Hz) and the OPT101 frequency (FFT of 2 s
+  windows, every 1 s); writes `bruto.csv`, `tacometro.csv`, `resumo.csv/.txt` (SD, drift, Allan deviation, settling,
+  overshoot, OPT101/tachometer ratio), `bateria.png`. About 26 min (`--rapido` ~10 min, `--simulado` without a board).
+
+## [2.8.1] - 2026-12-02
+
+Interface only (firmware stays 2.7.0). Requested by Marcos on 2026-12-01.
+
+### Added: tachometer readout in Chopper mode
+- Under the OPT101 frequency (bold), a compact line shows the **tachometer** frequency (rpm × blades / 60), the measured rpm
+  and, in parentheses, the fan PWM duty: `Tachometer: 150.00 Hz · 1286 rpm (57 %)`. It is independent of the OPT101 value.
+
+## [2.8.0] - 2026-12-01
+
+Interface only (firmware stays 2.7.0, same USB protocol). Requested by Marcos on 2026-12-01 for Chopper mode.
+
+### Added: fan calibration and automatic frequency sweep in Chopper mode
+- (2.8.2: the ±5 % margin below was removed, see above.)
+- **Calibrate fan** button in the Excitation section (visible in Chopper mode) and in Settings → Light modulation. It runs
+  open-loop on the tachometer: 100 % for 10 s (maximum), then steps the duty down from 40 % in 5 % steps (7 s each) until the
+  speed becomes unstable (relative SD > 5 %) or stops; the last stable duty is the minimum. The usable range is measured at
+  **minimum stable duty + 5 %** and **maximum − 5 %** (95 %; lowered in 5 % steps if the high speed is unstable) and stored as an
+  rpm range (blade independent; shown in Hz for the current number of blades, saved between sessions). Cancel at any time.
+- The range can also be typed in Settings (**Manual range**, rpm; both "free" = no limit).
+- Outside the range the Freq field is limited (with a message) and the sweep points are restricted to it.
+- **Dual Mode frequency sweep now works in Chopper mode** (the PWM sweep is not available: the laser stays at 100 %). Each point
+  sets the fan speed and waits for the fan and the OPT101 to reach the requested frequency (locked, within 2 %; up to 40 s,
+  then the point is measured anyway with a warning) before the usual settling and measurement. A sweep needs a calibrated
+  range. The manual sweep box is only used in External mode.
+- Simulated mode: the simulated fan stops below ~15 % duty and fluctuates more at low speed, so the calibration works offline.
+
+## [2.7.0] - 2026-12-01
+
+Minor on top of 2.6.0 (firmware and interface both change, so both move to 2.7.0; a board already flashed with 2.6.0 needs
+the new firmware for Chopper mode). The USB protocol only gains a command, MAJOR stays 2.
+
+### Changed: three modulation modes (Settings → Light modulation, replaces Trigger)
+- **Laser (direct PWM):** as before (PA8 PWM chopped by the modulation). The fan is independent: leave it stopped if unused.
+- **Chopper (mechanical PWM):** the laser stays at **100 %** and the **Freq field controls the fan** (rpm = f × 60 / blades,
+  `R<rpm>`). **Blades** is configurable (default 7, the current fan; saved between sessions). The frequency is
+  measured on the OPT101 (search band 0.7–1.3 × f) and compared with the requested one: `✓ target f Hz` within 2 %,
+  `⚠ target f Hz (x %)` otherwise; the tooltip also shows the tachometer rpm converted to Hz. The 1 Hz beacon that aligns the
+  microphone with the OPT101 still runs, but without cutting the laser (new firmware command `B0`). The frequency sweeps
+  are manual (Dual Mode manual box), as in External mode; an automatic chopper sweep is not included yet.
+- **External (measured by the OPT101):** the former "Optical" trigger: nothing controls the light, the OPT101 finds the
+  frequency; the STM32 stays at PWM 0 with the 1 Hz beacon.
+- Leaving Chopper mode stops the fan and restores the previous PWM. The simulated mode works in the three modes.
+- Firmware 2.7.0: new command `B<0|1>` (`B1` default = PA8 PWM gated by the modulation; `B0` = PA8 stays at P and only PB0, bit 15
+  and the marker follow the modulation). The interface sends `B1` on connection and in the other modes.
+
+## [2.6.0] - 2026-12-01
+
+Minor: firmware **and** interface go to 2.6.0 together (Marcos, 2026-12-01: the two changes are coupled, so for this
+update both use the same number; the USB protocol only gains a command and a packet, MAJOR stays 2).
+
+### Added: chopper fan control by the STM32 (firmware 2.6.0)
+- Why the old attempt failed: PB0 is a plain GPIO that repeats the laser state (the modulation square wave, or a constant
+  level with F = 0). A 4-wire fan expects a ~25 kHz PWM, so a fan wired to PB0 saw a slow on/off signal and its speed
+  oscillated. There was no fan code in 2.0.0.
+- **PA2 = fan PWM**, TIM9_CH1 at exactly 25 kHz (Intel 4-wire standard), 0.03 % resolution. TIM9 and TIM5 are used by nothing
+  else, so the laser PWM (PA8, TIM1, 5 kHz), the ADC (TIM3), the modulation (TIM4) and the I2S are unchanged.
+- **PA1 = tachometer**, TIM5_CH2 input capture (32 bit, 84 MHz, 8-sample filter), 2 pulses per revolution; rpm is computed
+  every 250 ms from the pulses between two readings (0 rpm when no pulse arrives in the window).
+- New commands: `V<%>` fan duty in open loop (0 to 100 %, 0.1 % step); `R<rpm>` target speed in closed loop (PI on the
+  tachometer, duty floor 5 %, anti-windup; `R0` stops). Both are ignored by older firmware.
+- New packet `A5 5A 46 4E | rpm | duty (tenths of %) | target rpm | mode | CRC16`, 4 times per second, sent only after the
+  first `V`/`R` command, so older interfaces never see it.
+- Interface: **Settings → Chopper fan** (Stopped / Duty % / Speed rpm, Apply, live measured rpm and duty). In simulated
+  mode the fan is simulated (30 rpm per % of duty, 1 s lag).
+- Hardware (docs/02): PA2 → fan PWM through ~330 Ω; tachometer is open collector, so a 10 kΩ pull-up to 3.3 V (PA1 is
+  5 V tolerant but **never 12 V**); common GND with the fan supply; power the STM32 before the fan 12 V.
+- Not compiled in the cloud session (no ARM toolchain/network): build with `pio run` and test on the bench before the release.
+
+### Added: laser watchdog (firmware 2.6.0)
+- If the STM32 receives no valid command for **5 s** (interface frozen, PC suspended, USB cable pulled, program closed) it
+  sets the laser power to 0. Modulation and PB0 keep running. The interface re-sends the current `P<%>` every 1 s
+  (heartbeat); the next `P` from a live interface restores the requested power. The heartbeat is just a repeated `P`, so it also
+  works (as a no-op) with older firmware. The power-up default is now P0 (laser off; it was 0.4 %).
+- The fan is not affected by the watchdog.
+
+### Removed: cell resonance check (interface)
+- The red "Resonance shifted: check the cell assembly" warning (and its banner/flash) is gone from the Dual Mode sweep
+  (Marcos, 2026-12-01): the cell is now non-resonant and the warning appeared for no reason in some sweeps.
+  `# Ressonancia_f0_Hz` is still written in calibration files so old files keep opening.
 
 ## [2.5.1] - 2026-11-27
 
