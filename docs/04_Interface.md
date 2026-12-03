@@ -124,7 +124,7 @@ The STM32 (firmware 2.0.0) sends every ADC sample, 12 bits at 200 kS/s, and the 
 - *Signal vs PWM (%)*: start (any value 0–100 %, default 40 %), end and step, at the current frequency.
 - *Signal vs t (s)*: fixed frequency and PWM, τ, point interval and duration (0 = until Stop); CSV and a plot with an optional exponential fit.
 - Each box has **Wait for warm-up** (default 600 s, since the OPT101 alone takes 600–1200 s to settle).
-- With adaptive τ, each point waits 7τ and averages for max(1 s, 3τ) (τ never below ~3 periods); with it off, it waits 9τ and averages for 1τ. The PWM sweep uses 7τ + max(1 s, 3τ). It shows the estimated time, the remaining time and a progress bar. The same button cancels.
+- With adaptive τ, each point waits 7τ and averages for max(0.5 s, 2τ) (τ never below ~3 periods); with it off, it waits 9τ and averages for 1τ. The PWM sweep uses 7τ + max(0.5 s, 2τ). It shows the estimated time, the remaining time and a progress bar. The same button cancels.
 - When it finishes or is cancelled, a frequency sweep (OPT101, INMP441 or Dual Mode) returns to the previous frequency, resending `F` to the STM32, and to the previous filter settings, including hand-tuned ones.
 - At the end a window opens with magnitude ± standard deviation and phase versus the swept variable. The axes can be switched to log scale, with a **power-law fit (A·xⁿ)** or a **linear** fit.
 
@@ -199,7 +199,7 @@ and Fit start open; the state of each section is saved between sessions. **Doubl
 - Fluctuation well below **Precision** (default 2 % for S; the same fraction in radians for Δφ, 2 % = 1.15°): the next point uses a smaller τ, chosen for the fluctuation to sit at 70 % of Precision (it scales as 1/√τ). The estimate is the median of the last 3 points (scaled to the current τ), so one bad point does not raise τ for the following ones; τ rises at most 2× and falls at most 3× per point, down to about 3 modulation periods (minimum 100 ms).
 - Fluctuation above 2× Precision: the point is measured again with a larger τ (2–4×, up to τ max, at most twice).
 - (*Allow averages × N* was removed in 2.5.0: repeat separate sweeps with **Repetitions** instead; `--medias` is ignored with a notice.)
-- Each point waits 7τ + 0.3 s and averages for max(1 s, 3τ). At high frequency with a clean signal τ drops to ~0.1 s and a point takes ~2 s; at low frequency it stays at τ max (40 s per point with 4 s).
+- Each point waits 7τ + 0.3 s and averages for max(0.5 s, 2τ). At high frequency with a clean signal τ drops to ~0.1 s and a point takes ~2 s; at low frequency it stays at τ max (40 s per point with 4 s).
 - The status shows the τ in use and, after each point, its fluctuation. The CSV header records `tau adaptativo (precisão …, tau max … s; tau usado de … a … s; …)` (older files say `tau inicial`); the `_DP` columns keep their meaning (standard deviation during the measurement).
 - **Per point in the CSV** (all automatic sweeps): `Tau_s`, `Tempo_ponto_s` (wait + average, with redos), `Refeito` (redos), `Flutuacao_S_Pct`, `Flutuacao_Fase_Graus`; the header has `# Inicio = …; Fim = …; Duracao = … s`.
 - **Measure A/B** of the calibration uses it too (the calibration preset sets τ max to 4 s with adaptive τ on, τ to 2 s with it off). With adaptive τ off the sweep uses a fixed τ over the whole range (9τ wait, 1τ average; until 2.4, τ was at least 4 s below 40 Hz). The manual sweep (optical modulation) and the matched PWM sweep do not use it.

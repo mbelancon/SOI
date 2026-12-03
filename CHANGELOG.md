@@ -10,6 +10,13 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-03
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-03.
+
+### Changed
+- Shorter sweeps with adaptive τ (and PWM sweeps): each point now averages for max(0.5 s, 2τ) instead of max(1 s, 3τ). The 7τ + 0.3 s settling wait and the ~3-period τ floor are unchanged. Expected saving is about 15 % per frequency sweep, with somewhat more scatter per point.
+
 ## [2.10.1] - 2026-12-03
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-03.

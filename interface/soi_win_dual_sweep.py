@@ -1259,7 +1259,7 @@ class DualSweepMixin:
             low = (f"; abaixo de {LOWF_FMAX:g} Hz tau fixo = tau max" if q.get('adapt40') else '')
             blk = (f", permitir médias: até {q['blocks']} medidas com o mesmo tau" if q.get('blocks', 1) > 1 else '')
             tau = (f"tau adaptativo (precisão {q['adapt'][0]:g} %, tau max {q['adapt'][1]:g} s{rng}; "
-                   f"espera 7tau, média por max(1 s, 3tau){low}{blk})")
+                   f"espera 7tau, média por max(0.5 s, 2tau){low}{blk})")
         try:
             with open(csv_path, 'w', newline='', encoding='utf-8') as f:
                 f.write(f"# Modo Duplo - {now_dt.strftime('%Y-%m-%d %H:%M:%S')}\n# {what}\n"

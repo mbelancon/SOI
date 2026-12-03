@@ -104,7 +104,7 @@ class DualUiMixin:
             'Em cada ponto o SOI mede a flutuação da saída dos lock-ins (desvio-padrão de S e de Δφ durante\n'
             'a medida e a diferença entre a 1ª e a 2ª metade). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a\n'
             'flutuação cai com 1/√τ), até ~3 períodos (mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ\n'
-            'maior (até o τ max). Cada ponto espera 7τ e faz a média por max(1 s, 3τ). Em alta frequência, com\n'
+            'maior (até o τ max). Cada ponto espera 7τ e faz a média por max(0.5 s, 2τ). Em alta frequência, com\n'
             'sinal limpo, o τ cai para ~0,1 s e o ponto leva ~2 s.\n'
             'Desligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ (como antes).')
         self.chk_dual_adapt40 = QtWidgets.QCheckBox(f'só f > {LOWF_FMAX:g} Hz')
@@ -114,7 +114,7 @@ class DualUiMixin:
         self.chk_dual_adapt40.setVisible(False)
         self.chk_dual_adapt40.setToolTip(
             f'Ligado (padrão): o τ adaptativo só vale acima de {LOWF_FMAX:g} Hz. Abaixo, o τ é pré-definido\n'
-            f'(o τ max do quadro; espera 7τ e média por 3τ), e acima de {LOWF_FMAX:g} Hz o\n'
+            f'(o τ max do quadro; espera 7τ e média por 2τ), e acima de {LOWF_FMAX:g} Hz o\n'
             f'adaptativo recomeça de {LOWF_TAU_ABOVE:g} s. Motivo: abaixo de ~{LOWF_FMAX:g} Hz o ruído é acústico, do\n'
             'ambiente, lento; a flutuação medida no ponto subestima o erro e o τ adaptativo não converge.\n'
             'Desligado: τ adaptativo em todas as frequências.')
