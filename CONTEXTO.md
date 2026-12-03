@@ -49,15 +49,11 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- `main`: interface 2.4.0 (PR #8, 25/11), firmware 2.0.0. Releases publicadas: v1.0.0 (27/10) e v2.3.0 (17/11).
-  A 2.4.0 e a 2.5.0 não terão release própria.
-- Em desenvolvimento (branch `claude/project-thread-gvb7as`, a partir da 3h7ona): interface 2.9.2, firmware 2.7.1 (não
-  compilado na nuvem: compilar e gravar pelo PlatformIO). Modos de modulação (Laser PWM / Chopper / Externo), calibração
-  da faixa da ventoinha, timeout por ponto, laser 0/10/100 % no chopper, ruído com séries harmônicas, comando I0, PID da
-  ventoinha, `estabilidade_chopper.py`. Documentação e figura de conexões aprovadas (02/12); o resto aguarda aprovação/PR.
-- Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
-  1366×768, simulado automático, remoções; e a 2.5.1: varreduras da aba OPT101/INMP441 no padrão do Modo Duplo,
-  warm-up 600 s, Configurações enxuta). PR para main; tag v2.5.1 e executável Windows só depois do OK do Marcos.
+- `main` (após a PR #10): interface 2.10.0, firmware 2.7.1 (gravado e rodando no Ideapad; bateria de 140 min em
+  02-03/12). Releases anteriores: v1.0.0, v2.3.0, v2.5.1. Modos de modulação (Laser PWM / Chopper / Externo), calibração
+  da faixa da ventoinha, timeout por ponto (20 s), piso 1,1 × marcha lenta, perdas USB por ponto no CSV, opções
+  persistentes, ruído com séries harmônicas, comando I0, PID da ventoinha, `estabilidade_chopper.py`, disco de chopper
+  (`hardware/chopper_disc/`), figura de conexões. Release 2.10.0 (tag + executável Windows) só depois do merge da PR #10.
 - Versões de firmware e interface são independentes (ver CLAUDE.md).
 
 ## Descobertas principais (detalhes em NOTAS_MEDIDAS.md)
