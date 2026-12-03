@@ -41,6 +41,13 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
   apagadas voltariam ao GitHub): empurrar só branches ou tags específicas.
 - No Ideapad, a pasta SOI só é atualizada com a interface fechada e fora de medidas.
 
+## Transferência de dados (Ideapad → Google Drive)
+- Autorização permanente do Marcos (03/12): dados de medida (CSVs e arquivos de texto, até alguns MB) podem ser enviados
+  do Ideapad pelo conector do Google Drive para a pasta `Claude/SOI_transferencias`
+  (ID 1qeiGKl5FSc02LonJ54jWldd8r2eTF48F) sem pedir confirmação a cada envio. Manter os nomes originais, conferir os
+  tamanhos e responder com nomes e links. Outras pastas, arquivos fora de `Medidas/` e qualquer outra ação continuam
+  pedindo a palavra dele. Sem instalar cliente de sincronização (Ideapad é um PC antigo).
+
 ## Medidas
 - Grade de frequências: evitar múltiplos de 60 Hz e a série da ventoinha do laser (170 Hz × k).
 - Recurso novo de análise (descarte, correções) é avaliado offline com dados reais antes de propor na interface.
