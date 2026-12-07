@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.12.0'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.13.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -89,6 +89,7 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             self.chopper_blades = 7           # ventoinha atual: 7 pás
         self.load_chopper_range()
         self.init_blade_detect()            # 2.12.0: pás do disco (2/4/8/16) e detecção automática
+        self.init_fan_transition()          # 2.13.0: troca de rotação em duas fases + tabela rpm→duty
         self.ext_ref = ExternalReference()
         self.ext_sync = ExtTimeSync()
         self.audio_ext_pending = deque()      # áudio esperando a fase do OPT101 (thread do INMP441)

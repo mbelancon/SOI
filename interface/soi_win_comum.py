@@ -887,7 +887,7 @@ class CommonMixin:
             f = f_new
             self._set_spin(self.sp_freq, f)
         rpm = self._chopper_rpm(f)
-        self.set_fan(2, round(rpm))
+        self.fan_goto(rpm)                    # 2.13.0: troca em duas fases (descida sem freio do disco)
         with self.dsp_lock:
             if f > 0:
                 self.ext_ref.set_range(max(1.0, 0.7 * f), min(5000.0, 1.3 * f))

@@ -10,6 +10,28 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: the disc without the fan blades has much more
+inertia and no braking, and speed decreases were slow with overshoot.
+
+### Changed
+- Chopper speed changes are done in two phases by the interface. Going down: duty 0 until the predicted speed (0.3 s ahead)
+  reaches the target. Going up: the table duty for the target in open loop until 98 % of it. Then `V<table duty>` + `R<rpm>`, so
+  the firmware PID starts its integrator at the right duty. Steps up to 5 % go straight to closed loop (with the table duty).
+  The loop is closed anyway after 1.5 s without progress or 20 s.
+- The rpm→duty table starts from the 2026-12-07 measurement (16-hole disc, no blades) and is corrected from the steady duty in
+  closed loop (3 s within ±0.3 %); it is saved between sessions.
+- Automatic blade detection only runs with the fan settled in closed loop (within 2 % of the target), not during speed changes.
+
+### Measured on the board (2026-12-07, 16-hole ring, laser 100 %)
+- Time to ±0.5 % of the target, before → after: 5000→2000 rpm 8.7 → 5.7 s; 3000→1500 8.0 → 5.1 s; 2000→1000 15.3 → 5.8 s;
+  1000→2000 4.5 → 3.3 s; 2000→5000 4.8 → 2.9 s; 2000→3000 3.7 → 2.7 s. Peak error: up to −14 % / +10 % before, below 1 % after.
+  The OPT101 frequency follows within ~0.3 s. Going down is limited by the coast-down (6000 rpm to idle in ~11 s).
+- Lowest modulation with the 16-hole ring: ~248 Hz at the fan's own idle (930-940 rpm, duty below ~15 % does not slow it
+  further; 0.05 % deviation); 267 Hz (1000 rpm) is the lowest comfortable closed-loop point. Lower frequencies need the
+  8-, 4- or 2-hole rings.
+
 ## [2.12.0] - 2026-12-07
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07, for the new chopper disc with rings of 2, 4, 8 and 16 holes.

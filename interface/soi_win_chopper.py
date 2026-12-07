@@ -439,6 +439,11 @@ class ChopperMixin:
         if not (self.blades_auto and self.chopper_mode) or busy:
             self._blade_votes = []
             return
+        st = self.fan_state()
+        if (getattr(self, '_fan_trans', None) is not None or st is None or not st[3] or not st[2]
+                or abs(st[0] - st[2]) > 0.02 * st[2]):
+            self._blade_votes = []                     # só com a rotação parada no alvo (malha fechada)
+            return
         n, msg = self.detect_blades()
         self.blade_detect_msg = msg
         if n is None or n == self.chopper_blades:
@@ -514,3 +519,119 @@ class ChopperMixin:
                 chk.blockSignals(True)
                 chk.setChecked(self.blades_auto)
                 chk.blockSignals(False)
+
+    # ------------------------------------------------------------ Troca de rotação em duas fases (2.13.0)
+    # Disco sem as pás da ventoinha (07/12): muita inércia e nenhum freio. Com o R<rpm> direto o PID do firmware 2.7.1
+    # integra o erro durante a desaceleração e, ao chegar, o duty está baixo demais: descidas passavam 12-14 % abaixo
+    # do alvo e levavam 8-15 s. Agora a interface faz a troca em duas fases, sem mudar o firmware:
+    #   descida: duty 0 até a rotação prevista (0,3 s à frente) chegar ao alvo; subida: duty da tabela rpm→duty em
+    #   malha aberta até 98 % do alvo; então "V<duty da tabela>" + "R<rpm>" (o firmware começa o integrador no duty
+    #   atual, então a malha fecha já no duty certo). Na placa: 1,5-6 s até ±0,5 %, pico < 2 %.
+    # A tabela começa com a medida de 07/12 (anel de 16, sem pás) e é corrigida pelo duty de regime da malha fechada.
+    FAN_FF_DEFAULT = ((940, 12.0), (1000, 19.3), (1100, 23.8), (1200, 26.6), (1500, 32.2), (2000, 40.3), (2700, 50.5),
+                      (3000, 54.8), (4000, 68.4), (5000, 82.0), (5800, 93.0), (6050, 100.0))
+    FAN_DIRECT_REL = 0.05         # passo até 5 % do alvo: malha fechada direto (com o duty da tabela)
+    FAN_LEAD_S = 0.3              # descida: antecipa a entrega da malha pela inclinação medida
+    FAN_UP_REL = 0.98             # subida: entrega a malha a 98 % do alvo
+    FAN_TRANS_MAX_S = 20.0        # entrega a malha de qualquer jeito depois disso
+    FAN_STALL_S = 1.5             # ou se a rotação parar de andar (< 0,5 % do alvo por s) por 1,5 s
+
+    def init_fan_transition(self):
+        self._fan_trans = None
+        self._fan_learn = []
+        self._fan_ff = [tuple(p) for p in self.FAN_FF_DEFAULT]
+        v = QtCore.QSettings('LCTM', 'SOI Controller').value('fan_ff_table')
+        try:
+            pts = sorted((float(a), float(b)) for a, b in (p.split(':') for p in str(v).split(';') if p))
+            if len(pts) >= 2:
+                self._fan_ff = pts
+        except (ValueError, TypeError):
+            pass
+        self._fan_trans_timer = QtCore.QTimer(self)
+        self._fan_trans_timer.timeout.connect(self._fan_trans_tick)
+        self._fan_trans_timer.start(100)
+
+    def fan_ff_duty(self, rpm):
+        pts = self._fan_ff
+        return float(np.clip(np.interp(rpm, [p[0] for p in pts], [p[1] for p in pts]), 0.0, 100.0))
+
+    def fan_goto(self, rpm):
+        '''Leva a ventoinha a rpm (modo Chopper): duas fases para passos grandes, malha fechada direto nos pequenos.'''
+        rpm = int(round(rpm))
+        self._fan_trans = None
+        self._fan_learn = []
+        st = self.fan_state()
+        cur = float(st[0]) if st is not None else 0.0
+        if rpm <= 0 or cur <= 0 or abs(rpm - cur) <= self.FAN_DIRECT_REL * rpm:
+            self._fan_close_loop(rpm)
+            return
+        up = rpm > cur
+        self.set_fan(1, round(self.fan_ff_duty(rpm), 1) if up else 0.0)
+        self._fan_trans = {'target': rpm, 'up': up, 't0': time.monotonic(), 'hist': [], 'moved': time.monotonic()}
+
+    def _fan_close_loop(self, rpm):
+        if rpm > 0:
+            self.set_fan(1, round(self.fan_ff_duty(rpm), 1))     # o firmware começa o integrador neste duty
+        self.set_fan(2, rpm)
+
+    def _fan_sample(self):
+        '''(instante, rpm) da última medida do tacômetro, ou None.'''
+        st = self.fan_state()
+        if st is None:
+            return None
+        fs = getattr(self.link, 'fan_status', None) if self.link.connected else None
+        return (fs[4] if fs is not None else time.monotonic()), float(st[0]), float(st[1]), int(st[3])
+
+    def _fan_trans_tick(self):
+        if not hasattr(self, '_fan_trans'):
+            return
+        tr_ = self._fan_trans
+        if tr_ is not None and (not self.chopper_mode or self.fan_cal is not None or self.fan_mode != 1):
+            self._fan_trans = tr_ = None                         # saiu do Chopper, calibração ou outro comando
+        s = self._fan_sample()
+        if s is None:
+            return
+        if tr_ is None:
+            self._fan_learn_tick(s)
+            return
+        h = tr_['hist']
+        if not h or s[0] != h[-1][0]:
+            h.append(s[:2])
+            del h[:-6]
+        now = time.monotonic()
+        target, rpm = tr_['target'], s[1]
+        slope = (h[-1][1] - h[-2][1]) / max(h[-1][0] - h[-2][0], 1e-3) if len(h) >= 2 else 0.0
+        prog = rpm if tr_['up'] else -rpm                       # progresso em direção ao alvo (ruído não conta)
+        if 'best' not in tr_ or prog > tr_['best'] + 0.005 * target:
+            tr_['best'], tr_['moved'] = prog, now
+        if tr_['up']:
+            done = rpm >= self.FAN_UP_REL * target
+        else:
+            done = rpm + slope * self.FAN_LEAD_S <= target * 1.01
+        if done or now - tr_['moved'] > self.FAN_STALL_S or now - tr_['t0'] > self.FAN_TRANS_MAX_S:
+            self._fan_trans = None
+            self._fan_close_loop(target)
+
+    def _fan_learn_tick(self, s):
+        '''Malha fechada em regime (3 s com rpm a ±0,3 % do alvo): corrige a tabela rpm→duty com o duty medido.'''
+        if not (self.chopper_mode and self.fan_mode == 2 and s[3] and self.link.connected) or self.fan_value <= 0:
+            self._fan_learn = []
+            return
+        L = self._fan_learn
+        if not L or s[0] != L[-1][0]:
+            L.append(s[:3])
+        while L and L[-1][0] - L[0][0] > 3.0:
+            L.pop(0)
+        target = self.fan_value
+        if len(L) < 10 or L[-1][0] - L[0][0] < 2.9 or any(abs(x[1] - target) > 0.003 * target for x in L):
+            return
+        duty = float(np.mean([x[2] for x in L]))
+        self._fan_learn = []
+        pts = [p for p in self._fan_ff if abs(p[0] - target) > 0.04 * target]
+        old = self.fan_ff_duty(target)
+        if abs(duty - old) < 0.3:
+            return
+        pts.append((float(target), round(duty, 1)))
+        self._fan_ff = sorted(pts)
+        QtCore.QSettings('LCTM', 'SOI Controller').setValue(
+            'fan_ff_table', ';'.join(f'{a:.0f}:{b:.1f}' for a, b in self._fan_ff))
