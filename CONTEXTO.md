@@ -27,7 +27,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   chegam ao INMP441 também pela bancada.
 - 2º SOI montado (em uso desde 24/11); o 1º foi para teste de um amigo.
 - PC do lab (fica com o SOI): laptop Windows 10, tela 1366×768 (Ubuntu descartado em 23/11). PC oficial de
-  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `C:\Users\marco\Desktop\Claude\SOI`.
+  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12, local, sem ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
 
 ## Estrutura
 - `firmware/` — STM32Cube (HAL + USB Device da ST em `src/usb`), PlatformIO com `framework = stm32cube`.
@@ -39,12 +39,13 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   `soi_serie.py` (aba Medidas em Série), `soi_ruido.py` (detectar ruídos de fundo), `soi_layout.py` (2.5.0:
   painel lateral com seções recolhíveis, ajuste à tela). `docs/tests/check_window_size.py` confere 1366×768 a 125 %.
 - `rodar_interface.bat`, `varredura.bat`, `campanha_deriva.bat` — atalhos (miniconda).
-- Pasta local do PC oficial (Ideapad, `Desktop\Claude\SOI`) é um clone git e se atualiza só por git (checkout da
+- Pasta local do PC oficial (Ideapad, `/srv/claude/SOI`) é um clone git e se atualiza só por git (checkout da
   branch em teste ou `git pull`), sem cópias de arquivos. Medidas e dados ficam fora do git.
 - `docs/01..08` (inglês; 07 = calibração, 08 = exemplos com medidas reais), `examples/` (CSVs + script das
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
+- Branch claude/project-thread-3h7ona: interface 2.12.0, firmware 2.7.1.
 - `main`: interface 2.4.0 (PR #8, 25/11), firmware 2.0.0. Releases publicadas: v1.0.0 (27/10) e v2.3.0 (17/11).
   A 2.4.0 e a 2.5.0 não terão release própria.
 - Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
@@ -64,9 +65,8 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   Trocar a amostra altera o alinhamento: não comparar intensidades entre amostras, só forma e fase.
 
 ## Planos próximos
-- Próximo passo: chopper mecânico com cooler PC de 4 fios controlado pelo STM32 (PWM do cooler no firmware,
-  varredura automática; referência óptica pelo OPT101 já existe em Config → Trigger → Óptico). Cuidado com o ruído do
-  cooler coerente com a modulação. Entra no mesmo firmware (2.1.0) que o desligamento automático do laser.
+- Chopper: cooler de 4 fios + disco com anéis de 2/4/8/16 furos; malha fechada de 1000 a 5800 rpm (07/12);
+  pás detectadas pelo OPT101 + tacômetro (2.12.0).
 - Obter medidas experimentais válidas nos próximos dias para um artigo (Marcos pedirá ajuda com dados e gráficos).
 - Laptop do lab (Windows 10, 1366×768): validar a 2.5.1. Medir o trimpot de ganho do OPT101 (500k // 1M interno).
 - PCB do SOI em standby.
