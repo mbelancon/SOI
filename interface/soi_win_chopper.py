@@ -436,7 +436,7 @@ class ChopperMixin:
             return
         busy = (self.sweep_active or self.dual_active or self.fan_cal is not None
                 or getattr(self, 'series_active', False))
-        if not (self.blades_auto and self.chopper_mode) or busy:
+        if not self.chopper_mode or busy:
             self._blade_votes = []
             return
         st = self.fan_state()
@@ -448,10 +448,21 @@ class ChopperMixin:
         self.blade_detect_msg = msg
         if n is None or n == self.chopper_blades:
             self._blade_votes = []
+            self._blade_warned = None
             return
         self._blade_votes = (self._blade_votes + [n])[-2:]
         if len(self._blade_votes) == 2 and self._blade_votes[0] == n:
             self._blade_votes = []
+            if not self.blades_auto:
+                # 2.15.0: com o automático desligado só avisa (uma vez por anel detectado) que o tacômetro e o OPT101
+                # discordam: o feixe provavelmente passou para outro anel
+                if getattr(self, '_blade_warned', None) != n:
+                    self._blade_warned = n
+                    txt = _t('O OPT101 indica o anel de %d furos, mas a interface está com %d: troque o número de pás '
+                             '(ou ligue o Automático).', n, self.chopper_blades)
+                    self.flash(txt, 15.0)
+                    print(txt + ' ' + msg, flush=True)
+                return
             old = self.chopper_blades
             self.set_chopper_blades(n)
             txt = _t('Pás do chopper: %d → %d (detectado pelo OPT101 e pelo tacômetro).', old, n)
@@ -558,6 +569,8 @@ class ChopperMixin:
     def fan_goto(self, rpm):
         '''Leva a ventoinha a rpm (modo Chopper): duas fases para passos grandes, malha fechada direto nos pequenos.'''
         rpm = int(round(rpm))
+        if rpm > 0 and self._fan_trans is None and self.fan_mode == 2 and int(round(self.fan_value)) == rpm:
+            return                                     # mesmo alvo em malha fechada (ex.: troca de anel): nada a fazer
         self._fan_trans = None
         self._fan_learn = []
         st = self.fan_state()

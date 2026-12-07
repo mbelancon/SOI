@@ -10,6 +10,19 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: moving the beam to another ring of the disc must not
+need a new calibration.
+
+### Changed
+- The fan range is a speed range (rpm), valid for every ring (it was already stored in rpm; now everything follows it).
+  Changing the number of blades keeps the fan speed and moves the Freq field to the new modulation frequency
+  (f = blades × rpm / 60); the sweep start and end follow the new ring.
+- With "Automatic" off, a ring change seen by the OPT101 (two detections in a row that disagree with the chosen number)
+  shows a warning to change the number of blades, once per detected ring. With it on, the number changes by itself as before.
+- Asking for the speed the fan is already holding in closed loop sends nothing (no bump when only the ring changes).
+
 ## [2.14.0] - 2026-12-07
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: the chopper disc is PVC and can burn if it stops

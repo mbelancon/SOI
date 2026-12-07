@@ -902,11 +902,17 @@ class CommonMixin:
         if n == self.chopper_blades:
             self._sync_blade_widgets()
             return
+        old = max(1, self.chopper_blades)
         self.chopper_blades = n
         QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades', self.chopper_blades)
         self._sync_blade_widgets()
         self._update_chopper_range_label()
+        # 2.15.0 (Marcos, 07/12): a faixa calibrada é de rotação e vale para qualquer anel; trocar o anel mantém a rotação
+        # e muda a frequência (f = pás × rpm / 60): o campo Freq e os limites da varredura passam para o anel novo
+        self._chopper_to_sweep_limits()
         if self.chopper_mode:
+            f = self.sp_freq.value() * n / old
+            self._set_spin(self.sp_freq, f)
             self._chopper_apply(self.sp_freq.value())
 
     def _mod_send(self):

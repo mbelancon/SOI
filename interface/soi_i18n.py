@@ -2417,3 +2417,9 @@ EN.update({
     'Varredura interrompida.': 'Sweep stopped.',
     '⚠ laser em 0: ventoinha parada': '⚠ laser at 0: fan stopped',
 })
+
+# 2.15.0: troca de anel com o automático desligado
+EN.update({
+    'O OPT101 indica o anel de %d furos, mas a interface está com %d: troque o número de pás (ou ligue o Automático).':
+        'The OPT101 shows the %d-hole ring, but the interface is set to %d: change the number of blades (or turn on Automatic).',
+})
