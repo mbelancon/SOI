@@ -2409,3 +2409,11 @@ EN.update({
     'Pás do chopper: %d → %d (detectado pelo OPT101 e pelo tacômetro).':
         'Chopper blades: %d → %d (detected by the OPT101 and the tachometer).',
 })
+
+# 2.13.0: proteção do disco de PVC (laser a 0 com a ventoinha parada)
+EN.update({
+    'Ventoinha parada (sem rotação no tacômetro): PWM do laser em 0 para não queimar o disco. Confira a ventoinha e religue o laser.':
+        'Fan stopped (no speed on the tachometer): laser PWM set to 0 so the disc does not burn. Check the fan and turn the laser back on.',
+    'Varredura interrompida.': 'Sweep stopped.',
+    '⚠ laser em 0: ventoinha parada': '⚠ laser at 0: fan stopped',
+})

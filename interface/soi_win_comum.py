@@ -475,12 +475,13 @@ class CommonMixin:
         now = time.monotonic()
         dt, sim['t'] = now - sim['t'], now
         mode, val = sim['mode'], sim['value']
-        target = 0.0 if mode == 0 else (val * 30.0 if mode == 1 else val)       # simulada: 30 rpm por % de duty
-        if target < 450.0:
-            target = 0.0                                # abaixo de ~15 % de duty a ventoinha simulada para
-        sim['rpm'] += (target - sim['rpm']) * min(1.0, dt / 1.0)
-        duty = 0.0 if mode == 0 else (val if mode == 1 else min(100.0, target / 30.0))
-        noise = 0.01 if duty >= 25.0 else 0.08         # a rotação baixa oscila mais
+        # 2.13.0: curva medida em 07/12 (disco de 16 furos, sem pás): marcha lenta de ~935 rpm mesmo com duty 0
+        tab = getattr(self, '_fan_ff', None) or [(940, 12.0), (6050, 100.0)]
+        rpms, duties = [935.0] + [p[0] for p in tab], [0.0] + [p[1] for p in tab]
+        duty = 0.0 if mode == 0 else (val if mode == 1 else float(np.interp(val, rpms, duties)))
+        target = max(935.0, float(np.interp(duty, duties, rpms))) if mode != 2 else max(935.0, min(val, 6050.0))
+        sim['rpm'] += (target - sim['rpm']) * min(1.0, dt / (0.7 if target > sim['rpm'] else 2.0))
+        noise = 0.001                                  # medido: 0,01-0,1 %
         rpm = sim['rpm'] * (1.0 + noise * np.random.randn()) if sim['rpm'] > 1.0 else 0.0
         sim['rpm_out'] = rpm
         return (int(round(rpm)), duty, int(val) if mode == 2 else 0, int(mode == 2))
@@ -1010,6 +1011,8 @@ class CommonMixin:
         else:
             lbl.setText(tr('Tacômetro: %.2f Hz · %d rpm (%.0f %%)')
                         % (st[0] * self.chopper_blades / 60.0, st[0], st[1]))
+        if getattr(self, 'fan_guard_tripped', False) and self.laser_power <= 0:
+            lbl.setText(lbl.text() + ' <span style="color:#c00000;"><b>' + tr('⚠ laser em 0: ventoinha parada') + '</b></span>')
 
     def _update_ext_label(self):
         if not self.ext_mode:

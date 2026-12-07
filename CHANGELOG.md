@@ -10,6 +10,20 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: the chopper disc is PVC and can burn if it stops
+in front of the laser.
+
+### Added
+- Disc protection in Chopper mode: with no rotation on the tachometer (below 300 rpm for 1 s, or no fan packet for 4 s) the
+  laser PWM goes to 0, a warning stays in the status bar and next to the tachometer reading, and a running sweep is stopped.
+  The laser is not turned back on by itself.
+
+### Changed
+- Simulated fan follows the curve measured on 2026-12-07 (idle ~935 rpm even at duty 0, faster rise than coast-down).
+- The tachometer line wraps instead of widening the side panel.
+
 ## [2.13.0] - 2026-12-07
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: the disc without the fan blades has much more

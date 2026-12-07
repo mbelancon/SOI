@@ -589,6 +589,7 @@ class ChopperMixin:
         if tr_ is not None and (not self.chopper_mode or self.fan_cal is not None or self.fan_mode != 1):
             self._fan_trans = tr_ = None                         # saiu do Chopper, calibração ou outro comando
         s = self._fan_sample()
+        self._fan_guard(s)
         if s is None:
             return
         if tr_ is None:
@@ -635,3 +636,40 @@ class ChopperMixin:
         self._fan_ff = sorted(pts)
         QtCore.QSettings('LCTM', 'SOI Controller').setValue(
             'fan_ff_table', ';'.join(f'{a:.0f}:{b:.1f}' for a, b in self._fan_ff))
+
+    # ------------------------------------------------------------ Proteção do disco (2.13.0)
+    # Marcos, 07/12: o disco é de PVC; parado na frente do laser ligado ele pode queimar. No modo Chopper, sem rotação
+    # no tacômetro (abaixo de 300 rpm por 1 s, ou sem pacote da ventoinha por 4 s) o PWM do laser vai a 0.
+    FAN_GUARD_RPM = 300.0
+    FAN_GUARD_S = 1.0
+    FAN_GUARD_NOSTATUS_S = 4.0
+    fan_guard_tripped = False
+
+    def _fan_guard(self, s):
+        if not self.chopper_mode or self.laser_power <= 0 or (not self.link.connected and not self.simulating):
+            self._guard_t0 = None
+            return
+        now = time.monotonic()
+        stopped = s is None or s[1] < self.FAN_GUARD_RPM
+        if not stopped:
+            self._guard_t0 = None
+            self.fan_guard_tripped = False
+            return
+        if getattr(self, '_guard_t0', None) is None:
+            self._guard_t0 = now
+            return
+        if now - self._guard_t0 < (self.FAN_GUARD_NOSTATUS_S if s is None else self.FAN_GUARD_S):
+            return
+        self._guard_t0 = None
+        self.fan_guard_tripped = True
+        self.sp_power.setValue(0.0)
+        self.on_power(0.0)
+        msg = tr('Ventoinha parada (sem rotação no tacômetro): PWM do laser em 0 para não queimar o disco. '
+                 'Confira a ventoinha e religue o laser.')
+        if self.dual_active:
+            self.dual_rep = None
+            self._end_dual_sweep()
+            msg += ' ' + tr('Varredura interrompida.')
+        self.flash(msg, 20.0)
+        print(msg, flush=True)
+        self._update_chop_tach_label()
