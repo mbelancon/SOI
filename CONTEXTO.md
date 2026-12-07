@@ -85,5 +85,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - Abandonadas em 27/11 (a célula nova melhorou muito o sistema): sensor NTC na câmara, célula com espaçador,
   célula de volume mínimo, modelo de duas camadas, correção de deriva entre blocos.
 - Aguardam OK / firmware 2.1.0 (junto com o chopper): desligamento automático do laser.
+- Próxima atualização do firmware (avaliar, decisão do Marcos 07/12): controle do chopper na placa (anti-windup no
+  PID + tabela rpm→duty, hoje feitos pela interface 2.13.0) e leitura dos dois canais do I2S.
 - Separar ruído da sala × vibração por coerência entre dois INMP441 (Marcos testará).
 - Esta interface é a referência de estilo para QuadPV e TipGas.
