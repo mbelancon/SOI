@@ -2385,3 +2385,27 @@ EN.update({'%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f H
 
 EN.update({'Tacômetro: --': 'Tachometer: --', 'Tacômetro: %.2f Hz · %d rpm (%.0f %%)': 'Tachometer: %.2f Hz · %d rpm (%.0f %%)',
     'Tacômetro da ventoinha (PA1): frequência = rpm × pás / 60, rpm medido e, entre parênteses, o\nduty do PWM da ventoinha. É independente do OPT101 (frequência em negrito acima).': 'Fan tachometer (PA1): frequency = rpm × blades / 60, measured rpm and, in parentheses, the\nfan PWM duty. It is independent of the OPT101 (frequency in bold above).'})
+
+# 2.12.0: pás do disco (anéis de 2, 4, 8 e 16 furos) e detecção pelo OPT101 + tacômetro
+EN.update({
+    'Pás:': 'Blades:',
+    'Detectar': 'Detect',
+    'Automático': 'Automatic',
+    'Furos do anel do disco por onde passa o feixe (2, 4, 8 ou 16; outro valor pode ser digitado,\naté 32): f = pás × rpm / 60.':
+        'Holes of the disc ring the beam goes through (2, 4, 8 or 16; another value can be typed,\nup to 32): f = blades × rpm / 60.',
+    'Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel (2, 4, 8 ou 16).\nPrecisa da ventoinha girando e do feixe passando pelo disco até o OPT101.':
+        'Compares the light frequency on the OPT101 with the tachometer speed and picks the ring (2, 4, 8 or 16).\nNeeds the fan spinning and the beam going through the disc to the OPT101.',
+    'No modo Chopper, fora das varreduras, detecta o anel a cada 2 s e troca o número de pás quando\nduas detecções seguidas concordam.':
+        'In Chopper mode, outside sweeps, detects the ring every 2 s and changes the number of blades when\ntwo detections in a row agree.',
+    'Detecção das pás: sem rotação no tacômetro.': 'Blade detection: no speed from the tachometer.',
+    'Detecção das pás: OPT101 sem dados.': 'Blade detection: no OPT101 data.',
+    'Detecção das pás: rotação fora da faixa da FFT.': 'Blade detection: speed outside the FFT range.',
+    'Detecção das pás: o OPT101 não vê luz modulada.': 'Blade detection: the OPT101 sees no modulated light.',
+    'Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe de 2, 4, 8 ou 16.':
+        'Blade detection: light at %.1f Hz and rotation %.1f Hz (ratio %.2f), far from 2, 4, 8 or 16.',
+    'Detecção das pás: luz em %.1f Hz, rotação %.1f Hz (razão %.2f): anel de %d.':
+        'Blade detection: light at %.1f Hz, rotation %.1f Hz (ratio %.2f): ring of %d.',
+    'Pás: %d.': 'Blades: %d.',
+    'Pás do chopper: %d → %d (detectado pelo OPT101 e pelo tacômetro).':
+        'Chopper blades: %d → %d (detected by the OPT101 and the tachometer).',
+})

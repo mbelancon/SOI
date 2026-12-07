@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.11.0'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.12.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -88,6 +88,7 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
         except (TypeError, ValueError):
             self.chopper_blades = 7           # ventoinha atual: 7 pás
         self.load_chopper_range()
+        self.init_blade_detect()            # 2.12.0: pás do disco (2/4/8/16) e detecção automática
         self.ext_ref = ExternalReference()
         self.ext_sync = ExtTimeSync()
         self.audio_ext_pending = deque()      # áudio esperando a fase do OPT101 (thread do INMP441)
@@ -331,7 +332,7 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             if n_raw > 0:
                 adc, ref = res.adc / np.float32(ADC_OVS_FACTOR), res.ref
                 wrapped = self.raw.push(adc, ref)
-                if self.opt_fft_enabled:
+                if self.opt_fft_enabled or self.chopper_mode:      # 2.12.0: a detecção das pás usa o histórico
                     self._store_opt_samples(adc)
                 if getattr(self, 'noise_cap_opt', None) is not None:      # Detectar ruídos: OPT101 junto
                     self.noise_cap_opt.append(np.array(adc, dtype=np.float32))

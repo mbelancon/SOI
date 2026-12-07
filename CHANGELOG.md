@@ -10,6 +10,30 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07, for the new chopper disc with rings of 2, 4, 8 and 16 holes.
+
+### Added
+- Blade (hole) selector in the Chopper panel and in Settings: 2, 4, 8 or 16 (another value up to 32 can be typed), kept in sync.
+- Automatic ring detection: in Chopper mode, outside sweeps and calibration, every 2 s the dominant light frequency in the
+  OPT101 FFT is divided by the tachometer rotation; the nearest of 2, 4, 8 or 16 (within ±20 %) is taken, and the blade count
+  changes when two detections in a row agree. "Detect" runs it once; "Automatic" can be turned off (saved). Checked on the
+  board on 2026-12-07 with the beam in the 2-hole ring: ratio 2.00 ± 0.02 from 930 to 5800 rpm.
+- Simulation: `SOI_SIM_PAS=<n>` makes the simulated disc have n holes regardless of the chosen count (to exercise detection).
+
+### Changed
+- The OPT101 history used by the FFT is also filled in Chopper mode (the detection needs it even with the FFT hidden).
+- Fan calibration waits up to 45 s for the fan to coast down to idle (deviation < 0.5 % over 2 s) instead of 8 s. From
+  6000 rpm the fan takes ~20 s to reach idle (~930 rpm); the 8 s reading gave ~1440 rpm and raised the lower limit of the range.
+
+### Fan loop check (firmware 2.7.1, no change)
+- Board tests on 2026-12-07 (new fan supply and disc, laser off and at 100 %): open loop 928 rpm (duty 0-10 %) to 6089 rpm
+  (100 %), nearly linear above 20 %; closed loop holds 1000-5800 rpm with 0.01-0.25 % rpm deviation; 6000 rpm is at the edge
+  (duty ~96 %, 0.25 %). Steps up settle in ~2-3 s; steps down (5000 → 2000 rpm) coast at the 5 % duty floor and undershoot
+  ~15 % before settling in ~7-9 s. No gain change needed for sweeps (adjacent points are close and the 20 s point timeout
+  covers it).
+
 ## [2.11.0] - 2026-12-03
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-03.

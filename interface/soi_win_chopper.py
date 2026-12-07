@@ -2,6 +2,7 @@
 estabilização da ventoinha nas varreduras. As rotinas básicas (R<rpm>, pás, set_fan) ficam em soi_win_comum.'''
 from soi_comum import *  # noqa: F401,F403
 import math
+import os
 
 from soi_i18n import tr
 
@@ -17,6 +18,8 @@ class ChopperMixin:
     FAN_CAL_STEP_HOLD = 6.0       # cada degrau de duty na busca do mínimo
     FAN_CAL_RANGE_HOLD = 8.0      # medida nos duties finais (mínimo estável e máximo)
     FAN_CAL_STABLE_REL = 0.05     # desvio padrão relativo máximo para considerar a rotação estável
+    FAN_CAL_IDLE_MAX = 45.0       # marcha lenta: espera a desaceleração terminar (desvio < 0,5 % em 2 s), até 45 s
+    FAN_CAL_IDLE_REL = 0.005
     FAN_CAL_START_DUTY = 40.0
     FAN_CAL_STEP = 2.5
     FAN_CAL_MARGIN = 0.0          # sem margem (Marcos, 02/12: com +5 % o mínimo ficou alto demais, 102 Hz contra 83 Hz estáveis)
@@ -158,6 +161,12 @@ class ChopperMixin:
             return
         if now - c['t0'] < self._fan_cal_hold(c['phase']):
             return
+        if c['phase'] == 'idle' and now - c['t0'] < self.FAN_CAL_IDLE_MAX:
+            # 07/12: de 6000 rpm a ventoinha leva ~20 s para chegar à marcha lenta (~930 rpm); com 8 s fixos a calibração
+            # media ~1440 rpm e o piso da faixa (1,1 × marcha lenta) ficava alto demais
+            m_idle, rel_idle = self._rpm_stats(c['samples'], 2.0)
+            if m_idle > 0 and rel_idle > self.FAN_CAL_IDLE_REL:      # parada (rpm 0) também conta como acomodada
+                return
         win = 0.5 * self._fan_cal_hold(c["phase"])
         mean, rel = self._rpm_stats(c['samples'], win)
         ph = c['phase']
@@ -342,3 +351,166 @@ class ChopperMixin:
         print(_t('Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).', v,
                  self.CHOPPER_READY_TIMEOUT), flush=True)
         self._dual_next(now)
+
+    # ------------------------------------------------------------ Pás do disco (2.12.0)
+    # Disco com anéis de 2, 4, 8 e 16 furos (07/12): o número de pás é o do anel por onde passa o feixe. A detecção
+    # compara a frequência dominante da luz no OPT101 com a rotação do tacômetro (f_luz / f_rotação = pás).
+    BLADE_CHOICES = (2, 4, 8, 16)
+    BLADE_DETECT_TOL = 0.2        # razão f_luz/f_rot aceita até ±20 % do número de pás mais próximo
+    BLADE_DETECT_MS = 2000        # período da detecção automática
+    BLADE_DETECT_WIN = 1.0        # s de OPT101 usados na FFT
+
+    def init_blade_detect(self):
+        s = QtCore.QSettings('LCTM', 'SOI Controller')
+        v = s.value('chopper_blades_auto')
+        self.blades_auto = True if v is None else str(v).lower() in ('1', 'true')
+        self._blade_votes = []
+        self.blade_detect_msg = ''
+        self._blade_timer = QtCore.QTimer(self)
+        self._blade_timer.timeout.connect(self._blade_auto_tick)
+        self._blade_timer.start(self.BLADE_DETECT_MS)
+
+    def set_blades_auto(self, on):
+        self.blades_auto = bool(on)
+        self._blade_votes = []
+        QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades_auto', self.blades_auto)
+
+    def _sim_true_blades(self):
+        '''Simulação: furos do anel "verdadeiro" do disco simulado (SOI_SIM_PAS); sem ela, o número escolhido.'''
+        try:
+            return max(1, int(os.environ.get('SOI_SIM_PAS', '')))
+        except ValueError:
+            return max(1, self.chopper_blades)
+
+    def detect_blades(self):
+        '''Pás do anel no feixe: pico dominante da luz (FFT do OPT101) dividido pela rotação do tacômetro.
+        Devolve (pás ou None, mensagem).'''
+        st = self.fan_state()
+        if st is None or not st[0]:
+            return None, tr('Detecção das pás: sem rotação no tacômetro.')
+        f_rot = float(st[0]) / 60.0
+        n = min(int(self.opt_valid_samples), int(RATE.FS * self.BLADE_DETECT_WIN))
+        if n < int(RATE.FS * 0.25):
+            return None, tr('Detecção das pás: OPT101 sem dados.')
+        idx = (self.opt_write_index - n + np.arange(n)) % len(self.opt_history)
+        x = self.opt_history[idx].astype(np.float64)
+        x -= x.mean()
+        w = self._hanning(n)
+        spec = np.abs(np.fft.rfft(x * w))
+        freq = np.fft.rfftfreq(n, 1.0 / RATE.FS)
+        band = (freq >= 0.6 * f_rot) & (freq <= min(1.25 * max(self.BLADE_CHOICES) * f_rot, 0.45 * RATE.FS))
+        if band.sum() < 5:
+            return None, tr('Detecção das pás: rotação fora da faixa da FFT.')
+        sb, fb = spec[band], freq[band]
+        k = int(np.argmax(sb))
+        if sb[k] < 8.0 * float(np.median(sb)) or sb[k] * 2.0 / w.sum() < 2.0:   # pico fraco ou sem luz modulada
+            return None, tr('Detecção das pás: o OPT101 não vê luz modulada.')
+        if 0 < k < sb.size - 1:                                  # interpolação parabólica do pico
+            a, b, c = sb[k - 1], sb[k], sb[k + 1]
+            den = a - 2 * b + c
+            f_pk = fb[k] + (0.5 * (a - c) / den if den else 0.0) * (fb[1] - fb[0])
+        else:
+            f_pk = fb[k]
+        ratio = f_pk / f_rot
+        best = min(self.BLADE_CHOICES, key=lambda m: abs(ratio / m - 1.0))
+        if abs(ratio / best - 1.0) > self.BLADE_DETECT_TOL:
+            return None, _t('Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe de 2, 4, 8 ou 16.',
+                            f_pk, f_rot, ratio)
+        return best, _t('Detecção das pás: luz em %.1f Hz, rotação %.1f Hz (razão %.2f): anel de %d.',
+                        f_pk, f_rot, ratio, best)
+
+    def detect_blades_now(self):
+        '''Botão "Detectar": aplica o resultado na hora.'''
+        n, msg = self.detect_blades()
+        self.blade_detect_msg = msg
+        if n is not None and n != self.chopper_blades:
+            self.set_chopper_blades(n)
+            msg += ' ' + _t('Pás: %d.', n)
+        self.flash(msg, 8.0)
+        print(msg, flush=True)
+
+    def _blade_auto_tick(self):
+        '''Detecção automática no modo Chopper, fora de varreduras e da calibração: troca o número de pás quando duas
+        detecções seguidas concordam num valor diferente do atual.'''
+        if not hasattr(self, 'opt_history'):
+            return
+        busy = (self.sweep_active or self.dual_active or self.fan_cal is not None
+                or getattr(self, 'series_active', False))
+        if not (self.blades_auto and self.chopper_mode) or busy:
+            self._blade_votes = []
+            return
+        n, msg = self.detect_blades()
+        self.blade_detect_msg = msg
+        if n is None or n == self.chopper_blades:
+            self._blade_votes = []
+            return
+        self._blade_votes = (self._blade_votes + [n])[-2:]
+        if len(self._blade_votes) == 2 and self._blade_votes[0] == n:
+            self._blade_votes = []
+            old = self.chopper_blades
+            self.set_chopper_blades(n)
+            txt = _t('Pás do chopper: %d → %d (detectado pelo OPT101 e pelo tacômetro).', old, n)
+            self.flash(txt, 8.0)
+            print(txt + ' ' + msg, flush=True)
+
+    def make_blades_row(self):
+        '''Linha "Pás: [2/4/8/16] [Detectar] [Automático]" (painel do modo Chopper e Configurações).'''
+        row = QtWidgets.QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        cmb = QtWidgets.QComboBox()
+        cmb.setEditable(True)
+        cmb.addItems([str(m) for m in self.BLADE_CHOICES])
+        cmb.setValidator(QtGui.QIntValidator(1, 32, cmb))
+        cmb.setCurrentText(str(self.chopper_blades))
+        cmb.setMinimumContentsLength(3)
+        cmb.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        cmb.setToolTip('Furos do anel do disco por onde passa o feixe (2, 4, 8 ou 16; outro valor pode ser digitado,\n'
+                       'até 32): f = pás × rpm / 60.')
+
+        def edited(*_):
+            try:
+                n = int(cmb.currentText())
+            except ValueError:
+                return
+            if 1 <= n <= 32 and n != self.chopper_blades:
+                self.set_chopper_blades(n)
+        cmb.activated.connect(edited)
+        cmb.lineEdit().editingFinished.connect(edited)
+        btn = QtWidgets.QPushButton('Detectar')
+        btn.setToolTip('Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel (2, 4, 8 ou 16).\n'
+                       'Precisa da ventoinha girando e do feixe passando pelo disco até o OPT101.')
+        btn.clicked.connect(self.detect_blades_now)
+        chk = QtWidgets.QCheckBox('Automático')
+        chk.setChecked(self.blades_auto)
+        chk.setToolTip('No modo Chopper, fora das varreduras, detecta o anel a cada 2 s e troca o número de pás quando\n'
+                       'duas detecções seguidas concordam.')
+        chk.toggled.connect(self.set_blades_auto)
+        lbl = QtWidgets.QLabel('Pás:')
+        row.addWidget(lbl)
+        row.addWidget(cmb)
+        row.addWidget(btn)
+        row.addWidget(chk)
+        row.addStretch(1)
+        self._blade_widgets = [w for w in getattr(self, '_blade_widgets', []) if self._alive(w[0])] + [(cmb, chk)]
+        return row
+
+    @staticmethod
+    def _alive(w):
+        try:
+            w.objectName()
+            return True
+        except RuntimeError:
+            return False
+
+    def _sync_blade_widgets(self):
+        for cmb, chk in getattr(self, '_blade_widgets', []):
+            if not self._alive(cmb):
+                continue
+            if cmb.currentText() != str(self.chopper_blades) and not cmb.lineEdit().hasFocus():
+                cmb.blockSignals(True)
+                cmb.setCurrentText(str(self.chopper_blades))
+                cmb.blockSignals(False)
+            if chk.isChecked() != self.blades_auto:
+                chk.blockSignals(True)
+                chk.setChecked(self.blades_auto)
+                chk.blockSignals(False)

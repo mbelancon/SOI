@@ -551,17 +551,7 @@ class CommonMixin:
                         'OPT101; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).')
         for r in (r_el, r_ch, r_op):
             bl.addWidget(r)
-        row = QtWidgets.QHBoxLayout()
-        lbl_bl = QtWidgets.QLabel('Pás do chopper:')
-        sp_bl = QtWidgets.QSpinBox()
-        sp_bl.setRange(1, 32)
-        sp_bl.setValue(self.chopper_blades)
-        sp_bl.setToolTip('Número de pás da ventoinha usada como chopper (a atual tem 7): f = pás × rpm / 60.')
-        sp_bl.valueChanged.connect(self.set_chopper_blades)
-        row.addWidget(lbl_bl)
-        row.addWidget(sp_bl)
-        row.addStretch(1)
-        bl.addLayout(row)
+        bl.addLayout(self.make_blades_row())
         row = QtWidgets.QHBoxLayout()
         self.btn_chop_cal_cfg = QtWidgets.QPushButton('Calibrar ventoinha')
         self.btn_chop_cal_cfg.setToolTip(self.btn_chop_cal.toolTip())
@@ -902,11 +892,18 @@ class CommonMixin:
             if f > 0:
                 self.ext_ref.set_range(max(1.0, 0.7 * f), min(5000.0, 1.3 * f))
         if self.chopper_sim is not None:
-            self.chopper_sim.set_freq(f, time.perf_counter() - self.sim_epoch)
+            # disco simulado: a luz segue os furos do anel "verdadeiro" (SOI_SIM_PAS), não o número escolhido
+            f_sim = f * self._sim_true_blades() / max(1, self.chopper_blades)
+            self.chopper_sim.set_freq(f_sim, time.perf_counter() - self.sim_epoch)
 
     def set_chopper_blades(self, n):
-        self.chopper_blades = max(1, min(32, int(n)))
+        n = max(1, min(32, int(n)))
+        if n == self.chopper_blades:
+            self._sync_blade_widgets()
+            return
+        self.chopper_blades = n
         QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades', self.chopper_blades)
+        self._sync_blade_widgets()
         self._update_chopper_range_label()
         if self.chopper_mode:
             self._chopper_apply(self.sp_freq.value())

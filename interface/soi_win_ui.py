@@ -88,6 +88,7 @@ class UiMixin:
         self.lbl_chop_tach.setToolTip('Tacômetro da ventoinha (PA1): frequência = rpm × pás / 60, rpm medido e, entre parênteses, o\n'
                                       'duty do PWM da ventoinha. É independente do OPT101 (frequência em negrito acima).')
         cwv.addWidget(self.lbl_chop_tach)
+        cwv.addLayout(self.make_blades_row())          # 2.12.0: anel do disco (2/4/8/16) e detecção
         self.chopper_w.setVisible(False)
         self.lbl_ext = QtWidgets.QLabel('')
         self.lbl_ext.setTextFormat(QtCore.Qt.TextFormat.RichText)
