@@ -23,6 +23,6 @@ centre hole and centre it. Generates `centering_bushing.svg/.dxf` and `centering
 
 ## Hub-mounted 2/10/50 disc (`chopper_disc_50.*`)
 Rotor Ø 37.5 mm (3.7-3.8 cm) fits directly in the hollow centre, no bushing.
-`python chopper_disc.py --diameter 90 --counts 2 10 50 --ring-radii 22 30 38 --hub-hole 37.5 --kerf 0.15 --mount-holes 0 --name chopper_disc_50`
-Apertures in the 50 ring are 2.4-2.6 mm wide (beam ~0.9 mm). Cut `hub_test_piece.svg/.dxf` first (holes 37.2-37.9 mm)
+`python chopper_disc.py --diameter 84 --counts 2 10 50 --ring-radii 22 28.5 35 --hub-hole 37.5 --kerf 0.15 --mount-holes 0 --name chopper_disc_50`
+Apertures in the 50 ring are 2.2-2.45 mm wide (beam ~0.9 mm). Cut `hub_test_piece.svg/.dxf` first (holes 37.2-37.9 mm)
 and pass the best fit to `--hub-hole`. `--kerf` shrinks the drawn hub hole to compensate the laser kerf.
