@@ -15,3 +15,8 @@ Files: `chopper_disc.svg` / `chopper_disc.dxf` (mm, single cut layer `CORTE`, 1:
 - Fixation: glue/screw to the hub after removing the blades, or to a printed adapter. Disc must be centred on the shaft.
 
 Example: `python chopper_disc.py --diameter 85 --hub-hole 6 --mount-holes 3 --mount-circle 8`
+
+## Centering bushing (`centering_bushing.py`)
+Stacked laser-cut rings: the bore grips the fan hub, flange rings carry the disc, pilot rings pass through the disc's
+centre hole and centre it. Generates `centering_bushing.svg/.dxf` and `centering_bushing_assembly.png`, and prints the
+`chopper_disc.py` command with the matching centre hole. Default hub OD 30 mm is a placeholder: measure the hub.
