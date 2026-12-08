@@ -12,7 +12,7 @@ The interface and the firmware share the same version number. It appears in `__v
 
 ### Added: multi-ring chopper disc design (hardware, no version change)
 - `hardware/chopper_disc/`: parametric generator (SVG + DXF in mm, PNG preview) for a laser-cut disc with concentric
-  rings of 2, 4, 8 and 16 apertures (50 % duty). Hub/fixing dimensions are placeholders until measured on the fan.
+  rings of 2, 4, 8 and 16 apertures (50 % duty); `chopper_disc_50.*` variant with 2/10/50 rings, Ø 90 mm, hollow centre for the Ø 37.5 mm rotor, plus a hub-fit test coupon. Hub/fixing dimensions are placeholders until measured on the fan.
 
 ## [2.5.1] - 2026-11-27
 
