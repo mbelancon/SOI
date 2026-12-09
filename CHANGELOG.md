@@ -10,6 +10,11 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+### Changed
+- Hardware only: `hardware/chopper_disc/` now holds just the final disc, `chopper_disc_84` (Ø 84 mm, rings of 2/10/50
+  apertures, solid centre with a Ø 1.5 mm pilot hole and three Ø 3 mm mounting holes). The earlier discs, the centering
+  bushing and the hub test piece were removed (they remain in the git history).
+
 ## [2.16.0] - 2026-12-09
 
 Interface only (firmware stays 2.7.1; chopper control stays in the interface, Marcos' decision of 2026-12-09).

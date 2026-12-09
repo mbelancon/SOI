@@ -38,7 +38,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - PC do lab (fica com o SOI): laptop Windows 10, tela 1366×768 (Ubuntu descartado em 23/11). PC oficial de
   desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12; `/srv/claude` é sincronizado pelo ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
 - Arquivos (regra de 09/12): por padrão tudo vai para o Ideapad (`/srv/claude`); Drive só a pedido do Marcos. Vídeos de divulgação em `/srv/claude/SOI_divulgacao`.
-- Chopper: disco multianel 2/4/8/16 furos em `hardware/chopper_disc/` (branch main); disco de 84 mm já em produção (desenho em `hardware/chopper_disc/chopper_disc_50.*`).
+- Chopper: disco de 84 mm, anéis de 2/10/50 furos, em `hardware/chopper_disc/chopper_disc_84.*`.
 - Microfone: sistema aguardando INMP441 novos (o último morreu após ressolda em 07/12; ICS-43434 do breakout tem SEL–LRCL em curto). Conferir PB12 (WS) ao montar.
 
 ## Estrutura
