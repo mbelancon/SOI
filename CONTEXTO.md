@@ -25,6 +25,11 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   equalização do outro lado, fechado nas medidas), janela de lâmina de 1 mm. Desde 23/11: sem a câmara do
   microfone e com nova fixação do INMP441 (acabou o vazamento que prejudicava a baixa frequência).
   Estado baixo em 19/11 (célula antiga): f0 = 1052 Hz, Q ≈ 4,2.
+- Células: a descrita acima é a **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone mais curto).
+  A **V2** (canal câmara→microfone maior) é a próxima. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
+  `interface/Medidas/celula_V1/` (README lá) e valem só para a V1; a V2 precisa de calibração nova. A interface só lista
+  `CAL_*` de `interface/Medidas/` (sem subpastas): com a V2 não há calibração ativa até medir a nova. Cabeçalho grava só
+  `# Celula = Camara`; sem campo de versão (V1/V2), decisão do Marcos (09/12). Medidas da V2 vão em `interface/Medidas/` (a primeira: DUPLO de 09/12 14:00).
 - Peças de Al (todas termicamente grossas): disco "pequena" ~12–15 × ~5 mm (~2 g, medir exato), 30×20×18 mm
   (~29 g) e 120×20×18 mm (~117 g).
 - A ventoinha do laser gera 170,2 Hz + harmônicos (340, 510, 681, 851, 1021 Hz; f0 varia 169,6–171,8 Hz), que
