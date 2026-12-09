@@ -815,9 +815,9 @@ class DualSweepMixin:
     def _dual_data_items(self, pw):
         """Itens com os pontos medidos de um gráfico do Modo Duplo (base do ajuste dos eixos)."""
         if pw is self.pw_dual_a:
-            items = [self.c_dual_a, self.c_dual_a_out, self.c_dual_a_bad]
+            items = [self.c_dual_a, self.c_dual_a_out, self.c_dual_a_bad, self.c_dual_ref_a]
         elif pw is self.pw_dual_b:
-            items = [self.c_dual_b, self.c_dual_b_out]
+            items = [self.c_dual_b, self.c_dual_b_out, self.c_dual_ref_b]
         else:
             items = list(pw.getPlotItem().listDataItems())
         out = []
@@ -868,6 +868,7 @@ class DualSweepMixin:
         return res.T
 
     def _show_dual_results(self):
+        self._dual_draw_ref()
         if not getattr(self, 'dual_results', None):     # o seletor de calibração existe antes da aba
             if hasattr(self, 'rg_dual_out'):
                 self._dual_cal_regions(self._applied_cal() if getattr(self, 'dual_kind', 'F') == 'F' else None)

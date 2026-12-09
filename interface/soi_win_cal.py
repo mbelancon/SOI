@@ -270,8 +270,6 @@ class CalMixin:
         self.refresh_mic_cal(select_latest=True)
         na, nb = CAL_MATERIALS[a]['name'], CAL_MATERIALS[b]['name']
         extra = ''.join(f'<br>{t}' for t in notes if t.startswith('Aviso') or ' - aviso' in t)
-        if cal['f0_txt']:
-            extra += f'<br>{cal["f0_txt"]}'
         if cal['ok']:
             self.lbl_cal_verify.setText(f'<span style="color:#2e7d32;"><b>✓ Calibração verificada</b> ({na} × {nb}): '
                                         f'{cal["text"]}.</span><span style="color:#b35c00;">{extra}</span>'
@@ -403,7 +401,6 @@ class CalMixin:
         # A verificação vem da segunda referência: toda calibração nova nasce "não verificada".
         verified = False
         m = d['s'][k] * f ** n                         # M(f) = S(f)·fⁿ: a resposta do sistema (sem ajuste de modelo)
-        res_f0 = cell_resonance_f0(f, d['s'][k])
         m_ref = float(np.median(m[valid])) if valid.any() else float(np.median(m))
         tol = self.sp_dual_flat_tol.value()
         flat = find_flat_band(f, m / m_ref, valid, tol)
@@ -471,7 +468,6 @@ class CalMixin:
                          f"# Referencia = {d['ref']['name']}\n# Referencia_ID = {d['key']}\n# Celula = {d['cell']}\n"
                          f"# Expoente_teorico = {n:g}\n"
                          + (f"# L_um = {d['L_um']:g}\n# alpha_cm2_s = {d['alpha']:g}\n" if 'L' in CAL_REFS.get(d['key'], {}).get('params', ()) else '')
-                         + (f"# Ressonancia_f0_Hz = {res_f0:.1f}\n" if res_f0 is not None else '')
                          + f"# Verificada = {'sim' if verified else 'nao'}\n"
                          + f"# Varredura {f.min():g} a {f.max():g} Hz ({f.size} pontos), PWM {q['pwm']:g} %; {q['mode']}\n"
                          f"# Fase_Sistema = Δφ(INMP441 - OPT101) - φ0 (φ0 = fase média na faixa plana); Valido = 0 para SNR baixo ou ponto excluído com clique; Sensibilidade_Fit = Sensibilidade_Rel e No_Ajuste = Faixa_Plana (colunas mantidas pelo formato)\n"

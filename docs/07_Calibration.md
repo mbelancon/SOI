@@ -80,8 +80,7 @@ range of at least **one decade** with:
 - amplitude deviation ≤ 1.5 dB rms,
 - phase deviation ≤ 10° rms.
 
-The interface also compares the cell resonance f₀ found in A and in B. They must agree within ±3 %, or the two
-mountings were not the same. A calibration that fails is saved anyway, marked ⚠ in the list, and warns whenever it is
+A calibration that fails is saved anyway, marked ⚠ in the list, and warns whenever it is
 used. The error bars of the calibration come from how much each point deviates from the constant ratio.
 
 ## Using a calibration
@@ -95,9 +94,6 @@ S/M(f) and Δφ − system phase, and the fits work on the corrected data.
 - **Outside the calibrated range** the points are drawn hollow, corrected with the value at the edge, and left out of
   the fits. **Uncalibrated region in red** (off by default) also shades that range. **Show calibration error bars**
   (off by default) draws the calibration uncertainty in green behind the measurement error bars.
-- **"Resonance shifted: check the cell assembly"**: a red label appears when the resonance of the sweep differs from
-  the calibration's by more than 5 % (or 1.5 sweep steps), or appears in only one of them. Near the resonance the
-  correction does not hold.
 
 ### A calibration is valid only for its mounting
 

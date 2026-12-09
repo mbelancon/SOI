@@ -751,6 +751,32 @@ EN = {
         'Calibration ▸',
     'Calibração do microfone: referência, esquema da montagem, Gerar curva de calibração e\nVerificar com outra referência.':
         'Microphone calibration: reference, setup diagram, Generate calibration curve and\nVerify with another reference.',
+    'Comparar com…':
+        'Compare with…',
+    'Remover comparação':
+        'Remove comparison',
+    'Comparar com varredura salva':
+        'Compare with a saved sweep',
+    'Comparar':
+        'Compare',
+    'A comparação precisa de uma varredura em frequência.':
+        'The comparison needs a frequency sweep.',
+    'Comparando com ':
+        'Comparing with ',
+    ' (cinza).':
+        ' (grey).',
+    'Abre uma varredura em frequência já salva como curva de comparação (cinza). Ela fica no gráfico\nenquanto você mede ou abre outra. Segue "Normalizar pelo OPT101" e "Usar" (calibração) da tela;\nnão leva a correção do τ do sensor nem entra nos ajustes.':
+        'Opens a saved frequency sweep as a comparison curve (grey). It stays on the plot while you\nmeasure or open another one. It follows the screen\'s "Normalize by OPT101" and "Use" (calibration);\nit has no sensor-τ correction and does not enter the fits.',
+    'Comparação aberta: ':
+        'Comparison open: ',
+    ' (curvas cinza, aparecem nos dois gráficos).\nClique para remover.':
+        ' (grey curves, shown in both plots).\nClick to remove.',
+    ', ao vivo)':
+        ', live)',
+    ' (n fixo)':
+        ' (fixed n)',
+    ' (ao vivo)':
+        ' (live)',
     'Abrir varredura…':
         'Open sweep…',
     'Carrega uma varredura do Modo Duplo já salva (CSV da pasta Medidas) para analisar:\ncalibração, ajuste com modelos, exclusão de pontos, Fitar padrão e Salvar de novo.':

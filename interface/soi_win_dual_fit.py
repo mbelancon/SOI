@@ -3,6 +3,7 @@
 
 Métodos da janela principal (LockInWindow em soi_controller.py), separados por assunto.'''
 from soi_comum import *  # noqa: F401,F403
+from soi_i18n import tr
 
 
 class DualPanelsMixin:
@@ -56,6 +57,71 @@ class DualPanelsMixin:
             'Varreduras do Modo Duplo (*DUPLO*.csv);;Todos os CSV (*.csv)')
         if path:
             self.load_dual_sweep(path)
+
+    def open_dual_reference(self):
+        '''Botão "Comparar com…": abre uma varredura salva como curva de comparação (cinza), que fica no gráfico
+        enquanto se mede outra (também durante a varredura). Com a comparação aberta, o botão a remove.'''
+        if getattr(self, 'dual_ref', None) is not None:
+            self.dual_ref = None
+            self._dual_draw_ref()
+            self._dual_sync_ref_button()
+            return
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, 'Comparar com varredura salva', MEDIDAS_DIR,
+            'Varreduras do Modo Duplo (*DUPLO*.csv);;Todos os CSV (*.csv)')
+        if not path:
+            return
+        try:
+            kind, rows, params = load_dual_csv(path)
+        except (OSError, ValueError, IndexError) as e:
+            QtWidgets.QMessageBox.warning(self, 'Comparar', f'Não foi possível abrir {os.path.basename(path)}:\n{e}')
+            return
+        if kind != 'F' or not rows:
+            QtWidgets.QMessageBox.warning(self, 'Comparar', 'A comparação precisa de uma varredura em frequência.')
+            return
+        self.dual_ref = {'path': path, 'rows': rows, 'optica': params.get('mod') == 'optica'}
+        self._dual_draw_ref()
+        self._dual_sync_ref_button()
+        self.flash(f'Comparando com {os.path.basename(path)} (cinza).', 6.0)
+
+    def _dual_sync_ref_button(self):
+        ref = getattr(self, 'dual_ref', None)
+        self.btn_dual_ref.setText('Remover comparação' if ref else 'Comparar com…')
+        self.btn_dual_ref.setToolTip(
+            f'Comparação aberta: {os.path.basename(ref["path"])} (curvas cinza, aparecem nos dois gráficos).\n'
+            'Clique para remover.' if ref else
+            'Abre uma varredura em frequência já salva como curva de comparação (cinza). Ela fica no gráfico\n'
+            'enquanto você mede ou abre outra. Segue "Normalizar pelo OPT101" e "Usar" (calibração) da tela;\n'
+            'não leva a correção do τ do sensor nem entra nos ajustes.')
+
+    def _dual_draw_ref(self):
+        '''Curvas de comparação (S e Δφ da varredura aberta com "Comparar com…"), na mesma escala do gráfico.'''
+        if not hasattr(self, 'c_dual_ref_a'):          # a janela ainda está sendo montada
+            return
+        ref = getattr(self, 'dual_ref', None)
+        ca, cb = self.c_dual_ref_a, self.c_dual_ref_b
+        if ref is None or getattr(self, 'dual_kind', 'F') != 'F':
+            ca.setData([], [])
+            cb.setData([], [])
+            return
+        x, ro, ro_e, ra, ra_e, pa, pa_e, po, po_e = np.array(ref['rows'], dtype=float).reshape(-1, 9).T
+        if not ref['optica']:
+            x = np.array([actual_mod_freq(v) for v in x])
+        ok = (ro > 0) & (ra > 0)
+        norm = self.chk_dual_norm.isChecked()
+        s = np.where(ok, ra / np.where(ok, ro, 1.0), np.nan) if norm else np.where(ok, ra, np.nan)
+        order = np.argsort(x)
+        dphi = np.empty_like(x)
+        dphi[order] = np.degrees(np.unwrap(np.radians(wrap_deg(pa - po if norm else pa)[order])))
+        if norm and self.chk_mic_cal.isChecked():
+            c = load_mic_calibration(self.cmb_mic_cal.currentData())
+            if c is not None:
+                lf, lc = np.log(np.maximum(x, 1e-9)), np.log(c['f'])
+                ok &= (x >= c['f'][0] * 0.999) & (x <= c['f'][-1] * 1.001)
+                s = s / np.exp(np.interp(lf, lc, np.log(c['sens'])))
+                dphi = dphi - np.interp(lf, lc, c['phase'])
+        ca.setData(x[ok][np.argsort(x[ok])], s[ok][np.argsort(x[ok])])
+        cb.setData(x[ok][np.argsort(x[ok])], dphi[ok][np.argsort(x[ok])])
 
     def load_dual_sweep(self, path):
         try:
@@ -130,7 +196,12 @@ class DualPanelsMixin:
         for reg in getattr(self, 'reg_dual', ()):
             reg.setVisible(False)
         self.dual_model_txt = None
+        self.txt_dual_fit.setVisible(False)
         model = self.cmb_dual_model.currentData()
+        # 2.16.0: sem modelo escolhido, a varredura em frequência em andamento mostra o ajuste S ∝ f⁻ⁿ ao vivo
+        live = model is None and self.dual_active and getattr(self, 'dual_kind', 'F') == 'F'
+        if live:
+            model = 'pow'
         if not self.btn_dual_model_panel.isChecked() or model is None:
             self.lbl_dual_model.setText('')
             return
@@ -163,10 +234,12 @@ class DualPanelsMixin:
             pz += 360.0 * np.round(np.mean(dphi - np.interp(np.log(f), np.log(ff), pz)) / 360.0)
             self.c_dual_b_model.setData(ff, pz)
         what = {'phase': 'fase', 'mag': 'magnitude', 'both': 'fase e magnitude'}[target]
-        parts = [f'<b>{FREQ_MODELS[model]}</b> (ajuste da {what}, {r["n"]} pontos, '
+        parts = [f'<b>{FREQ_MODELS[model]}{" (ao vivo)" if live else ""}</b> (ajuste da {what}, {r["n"]} pontos, '
                  f'{f.min():g}–{f.max():g} Hz):']
         if model == 'pow':
             parts.append(f'n = {r["shape"]:.3f} ± {r["shape_err"]:.2g}')
+            self._dual_fit_label(f'S ∝ f<sup>{(-r["shape"]):+.2f}</sup> (n = {r["shape"]:.2f} ± {r["shape_err"]:.2g}'
+                                 + (', ao vivo)' if live else ')'))
         elif model == 'pow2':
             parts.append(f'n1 = {r["n1"]:.3f} ± {r["n1_err"]:.2g} (abaixo da quebra)')
             parts.append(f'n2 = {r["n2"]:.3f} ± {r["n2_err"]:.2g} (acima)')
@@ -175,6 +248,7 @@ class DualPanelsMixin:
             self.ln_dual_break.setVisible(True)
         elif model in FREQ_MODELS_FIXED:
             parts.append(f'expoente fixo n = {FREQ_MODELS_FIXED[model]:g} (sem parâmetro de forma)')
+            self._dual_fit_label(f'S ∝ f<sup>−{FREQ_MODELS_FIXED[model]:g}</sup> (n fixo)')
         else:
             f1, e1 = r['shape'], r['shape_err']
             parts.append(f'f1 = α/(πL²) = {f1:.3g} ± {e1:.2g} Hz')
@@ -199,6 +273,13 @@ class DualPanelsMixin:
         self.lbl_dual_model.setText(f'<span style="color:#2e7d32;">{txt}</span>')
         self.dual_model_txt = self._plain(txt.replace(' &nbsp; ', '; ').replace('<br>', ' '))
 
+    def _dual_fit_label(self, html):
+        '''Texto do ajuste no canto superior direito do gráfico de S (acompanha o redimensionamento).'''
+        self.txt_dual_fit.setHtml(tr(f'<span style="color:#2e7d32;font-size:11pt;"><b>{html}</b></span>'))
+        vb = self.pw_dual_a.getPlotItem().vb
+        self.txt_dual_fit.setPos(vb.width() - 8, 6)
+        self.txt_dual_fit.setVisible(True)
+
     def _fit_dual_band(self, f, s, dphi, lo, hi):
         '''Modelo "Faixa com S ∝ f⁻ⁿ": maior faixa em que a amostra segue o n esperado (find_ref_band).'''
         n_exp = self.sp_dual_model_n.value()
@@ -210,6 +291,7 @@ class DualPanelsMixin:
             return
         ff = np.geomspace(r['f_lo'], r['f_hi'], 100)
         self.c_dual_a_model.setData(ff, np.exp(r['lnA']) * ff ** -n_exp)
+        self._dual_fit_label(f'S ∝ f<sup>−{n_exp:g}</sup>, {r["f_lo"]:.4g}–{r["f_hi"]:.4g} Hz')
         dec = np.log10(r['f_hi'] / r['f_lo'])
         nums = (f'n = {r["n"]:.2f} ± {r["n_err"]:.2f}, desvio de f<sup>−{n_exp:g}</sup> {r["rms_db"]:.1f} dB rms, '
                 f'fase ± {r["rms_deg"]:.0f}° rms ({r["npts"]} pontos)')

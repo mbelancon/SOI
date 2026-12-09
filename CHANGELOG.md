@@ -10,6 +10,24 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-09
+
+Interface only (firmware stays 2.7.1; chopper control stays in the interface, Marcos' decision of 2026-12-09).
+
+### Added
+- **Live S ∝ f⁻ⁿ fit during a frequency sweep.** With "Model: None", a running frequency sweep fits a power law to the
+  points measured so far, draws the dashed curve and prints "S ∝ f^… (n = … ± …, live)" in the top-right corner of the S
+  plot (also shown for the power-law, fixed-exponent and "band" models). The curve disappears when the sweep ends unless
+  a model is chosen.
+- **Compare with…** (button next to Open sweep…): opens a saved frequency sweep as grey curves in the S and phase plots.
+  It stays while a new sweep is measured (or another one is opened) and follows "Normalize by OPT101" and "Use"
+  (calibration); it does not enter the fits and has no sensor-τ correction. The same button removes it.
+
+### Removed
+- The cell-resonance check of the two-sample calibration (f₀ of A and B must agree within ±3 %), its text in the
+  verification label, and the `Ressonancia_f0_Hz` / `Ressonancias` header lines of new calibration files. Old files that
+  have them still open. The "Resonance shifted" paragraphs of docs/04 and docs/07 are gone too (the label no longer existed).
+
 ## [2.15.0] - 2026-12-07
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: moving the beam to another ring of the disc must not

@@ -33,7 +33,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - PC do lab (fica com o SOI): laptop Windows 10, tela 1366×768 (Ubuntu descartado em 23/11). PC oficial de
   desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12; `/srv/claude` é sincronizado pelo ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
 - Arquivos (regra de 09/12): por padrão tudo vai para o Ideapad (`/srv/claude`); Drive só a pedido do Marcos. Vídeos de divulgação em `/srv/claude/SOI_divulgacao`.
-- Chopper: disco multianel 2/4/8/16 furos em `hardware/chopper_disc/` (branch main); disco de 84 mm desenhado, conferir as medidas antes de cortar.
+- Chopper: disco multianel 2/4/8/16 furos em `hardware/chopper_disc/` (branch main); disco de 84 mm já em produção (desenho em `hardware/chopper_disc/chopper_disc_50.*`).
 - Microfone: sistema aguardando INMP441 novos (o último morreu após ressolda em 07/12; ICS-43434 do breakout tem SEL–LRCL em curto). Conferir PB12 (WS) ao montar.
 
 ## Estrutura
@@ -52,7 +52,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- Branch claude/project-thread-3h7ona (main incorporada em 09/12; próxima PR): interface 2.15.0, firmware 2.7.1.
+- Branch claude/project-thread-3h7ona (main incorporada em 09/12; próxima PR): interface 2.16.0, firmware 2.7.1.
 - `main`: interface 2.10.1, firmware 2.7.1 (PR #10 e #11). Tags: v2.5.1 e v2.10.1; release 2.10.0 (executável Windows)
   manual, pendente. Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
   faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,
