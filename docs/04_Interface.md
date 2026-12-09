@@ -326,6 +326,30 @@ field and the file header list them). Headless: `--sem-evitar-rede` turns that s
 
 **Good practice in the chamber:** samples and references at the same height (same free volume, same f₀); the whole beam on the sample, not grazing the edge or the wall; equalization hole closed the same way in every measurement; clean window (dust and grease absorb and add signal, which matters with reflective samples); repeat the reference to know the repeatability before judging the verification.
 
+## Light modulation modes (Settings → Light modulation)
+
+Since 2.6.0 the interface has three ways to modulate the light; the choice applies to the three tabs.
+
+| Mode | What modulates the light | STM32 output | Reference of the lock-ins |
+|---|---|---|---|
+| **Laser PWM** (default) | The STM32 chops the laser PWM (PA8) at the **Freq** field | PA8 PWM 5 kHz, PB0 = state | The STM32 square wave |
+| **Chopper** (mechanical) | A 4-wire PC fan with blades in the beam; the laser stays on | PA2 fan PWM (25 kHz), tachometer on PA1; PA8 at the chosen power (`B0`) | PLL on the OPT101 signal, as in External mode |
+| **External** (measured by the OPT101) | Anything outside SOI (a commercial chopper, a modulated LED) | PA8 at 0 and a 1 Hz beacon | PLL on the OPT101 signal (see [Optical modulation](#optical-modulation-chopper)) |
+
+In the older text below, "Optical" trigger = **External** mode.
+
+**Chopper mode.**
+- **Freq** is the light frequency: the STM32 spins the fan at rpm = f × 60 / blades (default 7 blades) with a PID on the tachometer; the OPT101 measures the real frequency and the status shows the tachometer line (frequency, rpm, duty).
+- **Calibrate fan** (Excitation section and Settings): finds the usable rpm range in open loop (maximum speed and minimum stable duty) and uses it as the sweep range; the range can also be typed (**Manual range**, rpm).
+- The laser PWM field is active (0 / 10 / 100 %, useful for alignment); starting a frequency sweep with the laser below 100 % asks "Run as is" or "Run at 100 %".
+- **Dual Mode frequency sweep** works automatically: each point sets the fan, waits until the fan and the OPT101 reach the frequency (up to 40 s), then settles and measures. If the fan cannot reach a point (the range can shrink as it warms up), the sweep asks: skip and adjust the range (default after 30 s and in unattended runs), skip only the point, measure anyway, or stop and recalibrate.
+- Avoid multiples of 60 Hz and the laser-fan series (170.2 Hz × k). The fan noise is coherent with the modulation: measure it with the beam blocked after the OPT101 and subtract it (see below).
+- Wiring: [docs/02](02_Hardware_and_Wiring.md#chopper-fan-4-wire-pc-fan-firmware-260). Stability tests for the article: `interface/estabilidade_chopper.py` (about 2 h 20 min: frequency × tachometer × OPT101, steps, simulated sweep, 1 h drift, noise) and `interface/bateria_ventoinha.py` (fan battery).
+
+**STM32 group in Settings** (firmware ≥ 2.7.1): shows the firmware version, the chip model read from the DEV_ID register (for example F401xB/C or F411), flash size, revision and port. Older firmware shows "unknown version".
+
+**Detect background noise** groups harmonics in one row per series (fundamental found at f0, f0/2 or f0/3, k up to 20), including the fan series.
+
 ## Optical modulation (chopper)
 
 Choose **Optical** under **Trigger** in the **⚙ Settings** window when the light is modulated outside SOI (a mechanical chopper, a fan) and the source is powered separately (an LED or laser in continuous mode). The OPT101 must see the light **after** the chopper.
