@@ -27,7 +27,10 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   chegam ao INMP441 também pela bancada.
 - 2º SOI montado (em uso desde 24/11); o 1º foi para teste de um amigo.
 - PC do lab (fica com o SOI): laptop Windows 10, tela 1366×768 (Ubuntu descartado em 23/11). PC oficial de
-  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12, local, sem ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
+  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12; `/srv/claude` é sincronizado pelo ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
+- Arquivos (regra de 09/12): por padrão tudo vai para o Ideapad (`/srv/claude`); Drive só a pedido do Marcos. Vídeos de divulgação em `/srv/claude/SOI_divulgacao`.
+- Chopper: disco multianel 2/4/8/16 furos em `hardware/chopper_disc/` (branch main); disco de 84 mm desenhado, conferir as medidas antes de cortar.
+- Microfone: sistema aguardando INMP441 novos (o último morreu após ressolda em 07/12; ICS-43434 do breakout tem SEL–LRCL em curto). Conferir PB12 (WS) ao montar.
 
 ## Estrutura
 - `firmware/` — STM32Cube (HAL + USB Device da ST em `src/usb`), PlatformIO com `framework = stm32cube`.
@@ -45,9 +48,9 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- Branch claude/project-thread-3h7ona: interface 2.12.0, firmware 2.7.1.
-- `main`: interface 2.4.0 (PR #8, 25/11), firmware 2.0.0. Releases publicadas: v1.0.0 (27/10) e v2.3.0 (17/11).
-  A 2.4.0 e a 2.5.0 não terão release própria.
+- Branch claude/project-thread-3h7ona (sem PR; 9 commits à frente e 11 atrás de main): interface 2.15.0, firmware 2.7.1.
+- `main`: interface 2.10.1, firmware 2.7.1 (PR #10 e #11). Tags: v2.5.1 e v2.10.1; release 2.10.0 (executável) manual,
+  pendente. Releases antigas: v1.0.0, v2.3.0.
 - Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
   1366×768, simulado automático, remoções; e a 2.5.1: varreduras da aba OPT101/INMP441 no padrão do Modo Duplo,
   warm-up 600 s, Configurações enxuta). PR para main; tag v2.5.1 e executável Windows só depois do OK do Marcos.
@@ -66,7 +69,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 
 ## Planos próximos
 - Chopper: cooler de 4 fios + disco com anéis de 2/4/8/16 furos; malha fechada de 1000 a 5800 rpm (07/12);
-  pás detectadas pelo OPT101 + tacômetro (2.12.0).
+  pás detectadas pelo OPT101 + tacômetro (2.12.0). Interface 2.13–2.15: duas fases + tabela rpm→duty, proteção do disco PVC, troca de anel mantém a rpm.
 - Obter medidas experimentais válidas nos próximos dias para um artigo (Marcos pedirá ajuda com dados e gráficos).
 - Laptop do lab (Windows 10, 1366×768): validar a 2.5.1. Medir o trimpot de ganho do OPT101 (500k // 1M interno).
 - PCB do SOI em standby.
