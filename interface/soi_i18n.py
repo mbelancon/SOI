@@ -751,6 +751,32 @@ EN = {
         'Calibration ▸',
     'Calibração do microfone: referência, esquema da montagem, Gerar curva de calibração e\nVerificar com outra referência.':
         'Microphone calibration: reference, setup diagram, Generate calibration curve and\nVerify with another reference.',
+    'Comparar com…':
+        'Compare with…',
+    'Remover comparação':
+        'Remove comparison',
+    'Comparar com varredura salva':
+        'Compare with a saved sweep',
+    'Comparar':
+        'Compare',
+    'A comparação precisa de uma varredura em frequência.':
+        'The comparison needs a frequency sweep.',
+    'Comparando com ':
+        'Comparing with ',
+    ' (cinza).':
+        ' (grey).',
+    'Abre uma varredura em frequência já salva como curva de comparação (cinza). Ela fica no gráfico\nenquanto você mede ou abre outra. Segue "Normalizar pelo OPT101" e "Usar" (calibração) da tela;\nnão leva a correção do τ do sensor nem entra nos ajustes.':
+        'Opens a saved frequency sweep as a comparison curve (grey). It stays on the plot while you\nmeasure or open another one. It follows the screen\'s "Normalize by OPT101" and "Use" (calibration);\nit has no sensor-τ correction and does not enter the fits.',
+    'Comparação aberta: ':
+        'Comparison open: ',
+    ' (curvas cinza, aparecem nos dois gráficos).\nClique para remover.':
+        ' (grey curves, shown in both plots).\nClick to remove.',
+    ', ao vivo)':
+        ', live)',
+    ' (n fixo)':
+        ' (fixed n)',
+    ' (ao vivo)':
+        ' (live)',
     'Abrir varredura…':
         'Open sweep…',
     'Carrega uma varredura do Modo Duplo já salva (CSV da pasta Medidas) para analisar:\ncalibração, ajuste com modelos, exclusão de pontos, Fitar padrão e Salvar de novo.':
@@ -1695,7 +1721,7 @@ EN = {
     '(alvo ': '(target ',
     'Flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a medida de cada ponto: desvio-padrão\n(ou, se maior, a diferença entre a 1ª e a 2ª metade). Com τ adaptativo, é o que define o τ.': 'Fluctuation of S = R_INMP441/R_OPT101 and of Δφ during the measurement of each point: standard deviation\n(or, if larger, the difference between the 1st and 2nd half). With adaptive τ, this is what sets τ.',
     'τ adaptativo': 'Adaptive τ',
-    'Ligado (padrão): o campo do quadro vira "τ max" (padrão 1 s): a varredura começa nele e o τ muda ao longo\ndela sem passar desse valor, exceto em baixa frequência: o τ nunca fica abaixo de ~3 períodos, então abaixo\nde ~3 Hz ele passa do τ max (3 s em 1 Hz).\nEm cada ponto o SOI mede a flutuação da saída dos lock-ins (desvio-padrão de S e de Δφ durante\na medida e a diferença entre a 1ª e a 2ª metade). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a\nflutuação cai com 1/√τ), até ~3 períodos (mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ\nmaior (até o τ max). Cada ponto espera 7τ e faz a média por max(1 s, 3τ). Em alta frequência, com\nsinal limpo, o τ cai para ~0,1 s e o ponto leva ~2 s.\nDesligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ (como antes).': 'On (default): the field of the box becomes "τ max" (default 1 s): the sweep starts there and τ changes along\nit without exceeding this value, except at low frequency: τ never goes below ~3 periods, so below\n~3 Hz it exceeds τ max (3 s at 1 Hz).\nAt each point SOI measures the fluctuation of the lock-in output (standard deviation of S and Δφ during\nthe measurement and the difference between the 1st and 2nd half). Well below the Precision, the τ of the next point decreases (the\nfluctuation falls as 1/√τ), down to ~3 periods (minimum 100 ms); above 2× the Precision, the point is measured again with a larger τ\n(up to τ max). Each point waits 7τ and averages for max(1 s, 3τ). At high frequency, with a\nclean signal, τ drops to ~0.1 s and a point takes ~2 s.\nOff: the field is "τ" again, fixed for the whole sweep; 9τ wait and 1τ average (as before).',
+    'Ligado (padrão): o campo do quadro vira "τ max" (padrão 1 s): a varredura começa nele e o τ muda ao longo\ndela sem passar desse valor, exceto em baixa frequência: o τ nunca fica abaixo de ~3 períodos, então abaixo\nde ~3 Hz ele passa do τ max (3 s em 1 Hz).\nEm cada ponto o SOI mede a flutuação da saída dos lock-ins (desvio-padrão de S e de Δφ durante\na medida e a diferença entre a 1ª e a 2ª metade). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a\nflutuação cai com 1/√τ), até ~3 períodos (mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ\nmaior (até o τ max). Cada ponto espera 7τ e faz a média por max(0.5 s, 2τ). Em alta frequência, com\nsinal limpo, o τ cai para ~0,1 s e o ponto leva ~2 s.\nDesligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ (como antes).': 'On (default): the field of the box becomes "τ max" (default 1 s): the sweep starts there and τ changes along\nit without exceeding this value, except at low frequency: τ never goes below ~3 periods, so below\n~3 Hz it exceeds τ max (3 s at 1 Hz).\nAt each point SOI measures the fluctuation of the lock-in output (standard deviation of S and Δφ during\nthe measurement and the difference between the 1st and 2nd half). Well below the Precision, the τ of the next point decreases (the\nfluctuation falls as 1/√τ), down to ~3 periods (minimum 100 ms); above 2× the Precision, the point is measured again with a larger τ\n(up to τ max). Each point waits 7τ and averages for max(0.5 s, 2τ). At high frequency, with a\nclean signal, τ drops to ~0.1 s and a point takes ~2 s.\nOff: the field is "τ" again, fixed for the whole sweep; 9τ wait and 1τ average (as before).',
     'Flutuação aceitável da saída em cada ponto: S em %, Δφ na mesma fração em radianos\n(2 % = 1,15°; padrão 2 %). Menor = τ maior e varredura mais lenta.': 'Acceptable output fluctuation at each point: S in %, Δφ the same fraction in radians\n(2 % = 1.15°; default 2 %). Smaller = larger τ and slower sweep.',
     'τ max da varredura (τ adaptativo ligado): a varredura começa nele e o τ muda conforme a flutuação,\nsem passar desse valor (abaixo de 40 Hz, com "só f > 40 Hz", é o τ usado).\nÉ o mesmo τ do INMP441: mudar aqui muda lá e vice-versa.': 'τ max of the sweep (adaptive τ on): the sweep starts at it and τ changes according to the fluctuation,\nnever above this value (below 40 Hz, with "only f > 40 Hz", it is the τ used).\nIt is the same τ as the INMP441: changing it here changes it there and vice versa.',
     ' | último ponto: τ = ': ' | last point: τ = ',
@@ -1760,7 +1786,7 @@ EN = {
     'só f > 40 Hz': 'only f > 40 Hz',
     'alto SNR em f < 40 Hz': 'high SNR at f < 40 Hz',
     'Varredura abaixo de 40 Hz': 'Sweep below 40 Hz',
-    'Ligado (padrão): o τ adaptativo só vale acima de 40 Hz. Abaixo, o τ é pré-definido\n(o τ max do quadro; espera 7τ e média por 3τ), e acima de 40 Hz o\nadaptativo recomeça de 1 s. Motivo: abaixo de ~40 Hz o ruído é acústico, do\nambiente, lento; a flutuação medida no ponto subestima o erro e o τ adaptativo não converge.\nDesligado: τ adaptativo em todas as frequências.': 'On (default): adaptive τ only above 40 Hz. Below, τ is preset\n(the τ max of the box; wait 7τ and average 3τ), and above 40 Hz the\nadaptive τ restarts from 1 s. Reason: below ~40 Hz the noise is acoustic, from the\nroom, and slow; the fluctuation measured in the point underestimates the error and adaptive τ does not converge.\nOff: adaptive τ at all frequencies.',
+    'Ligado (padrão): o τ adaptativo só vale acima de 40 Hz. Abaixo, o τ é pré-definido\n(o τ max do quadro; espera 7τ e média por 2τ), e acima de 40 Hz o\nadaptativo recomeça de 1 s. Motivo: abaixo de ~40 Hz o ruído é acústico, do\nambiente, lento; a flutuação medida no ponto subestima o erro e o τ adaptativo não converge.\nDesligado: τ adaptativo em todas as frequências.': 'On (default): adaptive τ only above 40 Hz. Below, τ is preset\n(the τ max of the box; wait 7τ and average 2τ), and above 40 Hz the\nadaptive τ restarts from 1 s. Reason: below ~40 Hz the noise is acoustic, from the\nroom, and slow; the fluctuation measured in the point underestimates the error and adaptive τ does not converge.\nOff: adaptive τ at all frequencies.',
     'Abaixo de 40 Hz o ruído acústico do ambiente é alto: cada ponto tem alguns % de\nincerteza (até ~10 % em 5–10 Hz com amostra de pouco sinal, como o alumínio). Use uma amostra\nque dê bastante sinal (ex.: inox) ou comece a varredura acima desse limite.': "Below 40 Hz the room's acoustic noise is high: each point has a few % of\nuncertainty (up to ~10 % at 5–10 Hz with a low-signal sample such as aluminium). Use a sample\nthat gives plenty of signal (e.g. stainless steel) or start the sweep above this limit.",
     'Aguardar warm-up': 'Wait for warm-up',
     'Permitir médias': 'Allow averaging',
@@ -2069,9 +2095,6 @@ EN = {
     'Nenhum tom acima do fundo.': 'No tone above the background.',
     'rede (60 Hz)': 'mains (60 Hz)',
     'PWM fora de 100%': 'PWM not at 100%',
-    'Executar assim': 'Run as is',
-    'Executar com 100%': 'Run at 100%',
-    'O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?': 'The laser is at %g %%: the signal is lower. Run the sweep as is or at 100 %%?',
     'Modo Chopper: laser a 100 % (pode mudar para 0 ou 10 % no alinhamento); a frequência de excitação controla a ventoinha (f = pás × rpm / 60) e o OPT101 confere a frequência real.': 'Chopper mode: laser at 100 % (you can switch to 0 or 10 % for alignment); the excitation frequency controls the fan (f = blades × rpm / 60) and the OPT101 checks the real frequency.',
     'rotação desconhecida': 'unknown speed',
     'Varredura no modo Chopper': 'Sweep in Chopper mode',
@@ -2081,7 +2104,7 @@ EN = {
     'Medir assim': 'Measure anyway',
     'Parar e recalibrar': 'Stop and recalibrate',
     'A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a ventoinha aquecida.': 'The fan did not get close to %g Hz in %.0f s (it reached %s). The calibrated range may have changed as the fan warmed up.',
-    'Faixa da ventoinha ajustada para %.1f a %.1f Hz (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
+    'Faixa da ventoinha reduzida para %.1f a %.1f Hz só nesta varredura (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
     'Ponto de %g Hz pulado: a ventoinha não chegou a ele.': 'Point at %g Hz skipped: the fan did not reach it.',
     'Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).': 'Chopper mode: point at %g Hz skipped (the fan did not reach it in %.0f s).',
     'STM32': 'STM32',
@@ -2176,8 +2199,8 @@ EN.update({'S calibrado': 'Calibrated S'})
 EN.update({
     'Ordem em que as frequências são medidas. Crescente (padrão). Com deriva lenta (aquecimento), crescente ou\ndecrescente a transformam numa inclinação falsa na curva; embaralhada usa uma nova ordem aleatória a cada\nrepetição, e a deriva vira ruído que a mediana das repetições reduz. A semente fica no cabeçalho do CSV.':
         'Order in which the frequencies are measured. Ascending (default). With slow drift (heating), ascending or\ndescending turns it into a false slope in the curve; shuffled uses a new random order at each\nrepetition, and the drift becomes noise that the median of the repetitions reduces. The seed is in the CSV header.',
-    'Ligado (padrão): o campo vira "τ max" (padrão 1 s): a varredura começa nele e o τ muda ao longo dela sem\npassar desse valor, exceto em baixa frequência: o τ nunca fica abaixo de ~3 períodos (3 s em 1 Hz).\nEm cada ponto o SOI mede a flutuação de R do OPT101 (desvio-padrão e diferença entre a 1ª e a 2ª metade da\nmédia). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a flutuação cai com 1/√τ), até ~3 períodos\n(mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ maior (até o τ max). Cada ponto espera 7τ e\nfaz a média por max(1 s, 3τ).\nDesligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ.':
-        'On (default): the field becomes "τ max" (default 1 s): the sweep starts at it and τ changes along the sweep without\nexceeding that value, except at low frequency: τ never goes below ~3 periods (3 s at 1 Hz).\nAt each point the SOI measures the fluctuation of the OPT101 R (standard deviation and the difference between the 1st and 2nd half of the\naverage). Well below the Precision, the τ of the next point decreases (fluctuation falls as 1/√τ), down to ~3 periods\n(minimum 100 ms); above 2× the Precision, the point is redone with a larger τ (up to τ max). Each point waits 7τ and\naverages for max(1 s, 3τ).\nOff: the field goes back to "τ", fixed for the whole sweep; waits 9τ and averages for 1τ.',
+    'Ligado (padrão): o campo vira "τ max" (padrão 1 s): a varredura começa nele e o τ muda ao longo dela sem\npassar desse valor, exceto em baixa frequência: o τ nunca fica abaixo de ~3 períodos (3 s em 1 Hz).\nEm cada ponto o SOI mede a flutuação de R do OPT101 (desvio-padrão e diferença entre a 1ª e a 2ª metade da\nmédia). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a flutuação cai com 1/√τ), até ~3 períodos\n(mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ maior (até o τ max). Cada ponto espera 7τ e\nfaz a média por max(0.5 s, 2τ).\nDesligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ.':
+        'On (default): the field becomes "τ max" (default 1 s): the sweep starts at it and τ changes along the sweep without\nexceeding that value, except at low frequency: τ never goes below ~3 periods (3 s at 1 Hz).\nAt each point the SOI measures the fluctuation of the OPT101 R (standard deviation and the difference between the 1st and 2nd half of the\naverage). Well below the Precision, the τ of the next point decreases (fluctuation falls as 1/√τ), down to ~3 periods\n(minimum 100 ms); above 2× the Precision, the point is redone with a larger τ (up to τ max). Each point waits 7τ and\naverages for max(0.5 s, 2τ).\nOff: the field goes back to "τ", fixed for the whole sweep; waits 9τ and averages for 1τ.',
     'Flutuação aceitável de R do OPT101 em cada ponto (padrão 2 %). Menor = τ maior e\nvarredura mais lenta.':
         'Acceptable fluctuation of the OPT101 R at each point (default 2 %). Smaller = larger τ and\nslower sweep.',
     'Repetições: a varredura é feita N vezes seguidas (laser ligado entre elas; warm-up só antes da 1ª).\nCada repetição grava o CSV normal (_rep1, _rep2...) e no fim um CSV _mediana com a mediana ponto a ponto\ne a incerteza u = 1,25·DP/√N. 1 = uma varredura só.':
@@ -2385,3 +2408,69 @@ EN.update({'%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f H
 
 EN.update({'Tacômetro: --': 'Tachometer: --', 'Tacômetro: %.2f Hz · %d rpm (%.0f %%)': 'Tachometer: %.2f Hz · %d rpm (%.0f %%)',
     'Tacômetro da ventoinha (PA1): frequência = rpm × pás / 60, rpm medido e, entre parênteses, o\nduty do PWM da ventoinha. É independente do OPT101 (frequência em negrito acima).': 'Fan tachometer (PA1): frequency = rpm × blades / 60, measured rpm and, in parentheses, the\nfan PWM duty. It is independent of the OPT101 (frequency in bold above).'})
+
+# 2.12.0: pás do disco (anéis de 2, 4, 8 e 16 furos) e detecção pelo OPT101 + tacômetro
+EN.update({
+    'Pás:': 'Blades:',
+    'Detectar': 'Detect',
+    'Automático': 'Automatic',
+    'Furos do anel do disco por onde passa o feixe (2, 4, 8 ou 16; outro valor pode ser digitado,\naté 32): f = pás × rpm / 60.':
+        'Holes of the disc ring the beam goes through (2, 4, 8 or 16; another value can be typed,\nup to 32): f = blades × rpm / 60.',
+    'Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel (2, 4, 8 ou 16).\nPrecisa da ventoinha girando e do feixe passando pelo disco até o OPT101.':
+        'Compares the light frequency on the OPT101 with the tachometer speed and picks the ring (2, 4, 8 or 16).\nNeeds the fan spinning and the beam going through the disc to the OPT101.',
+    'No modo Chopper, fora das varreduras, detecta o anel a cada 2 s e troca o número de pás quando\nduas detecções seguidas concordam.':
+        'In Chopper mode, outside sweeps, detects the ring every 2 s and changes the number of blades when\ntwo detections in a row agree.',
+    'Detecção das pás: sem rotação no tacômetro.': 'Blade detection: no speed from the tachometer.',
+    'Detecção das pás: OPT101 sem dados.': 'Blade detection: no OPT101 data.',
+    'Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe de 2, 4, 8 ou 16.':
+        'Blade detection: light at %.1f Hz and rotation %.1f Hz (ratio %.2f), far from 2, 4, 8 or 16.',
+    'Detecção das pás: luz em %.1f Hz, rotação %.1f Hz (razão %.2f): anel de %d.':
+        'Blade detection: light at %.1f Hz, rotation %.1f Hz (ratio %.2f): ring of %d.',
+    'Pás: %d.': 'Blades: %d.',
+    'Pás do chopper: %d → %d (detectado pelo OPT101 e pelo tacômetro).':
+        'Chopper blades: %d → %d (detected by the OPT101 and the tachometer).',
+})
+
+# 2.13.0: proteção do disco de PVC (laser a 0 com a ventoinha parada)
+EN.update({
+    'Ventoinha parada (sem rotação no tacômetro): PWM do laser em 0 para não queimar o disco. Confira a ventoinha e religue o laser.':
+        'Fan stopped (no speed on the tachometer): laser PWM set to 0 so the disc does not burn. Check the fan and turn the laser back on.',
+    'Varredura interrompida.': 'Sweep stopped.',
+    '⚠ laser em 0: ventoinha parada': '⚠ laser at 0: fan stopped',
+})
+
+# 2.15.0: troca de anel com o automático desligado
+EN.update({
+    'O OPT101 indica o anel de %d furos, mas a interface está com %d: troque o número de pás (ou ligue o Automático).':
+        'The OPT101 shows the %d-hole ring, but the interface is set to %d: change the number of blades (or turn on Automatic).',
+})
+
+# 2.17.0: disco de anéis 2/10/50 (lista configurável)
+EN.update({
+    'Furos do anel do disco por onde passa o feixe (outro valor pode ser digitado): f = pás × rpm / 60.\nA lista de anéis é editada em Configurações.':
+        'Holes of the disc ring the beam goes through (another value can be typed): f = blades × rpm / 60.\nThe ring list is edited in Settings.',
+    'Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel do disco.\nPrecisa da ventoinha girando e do feixe passando pelo disco até o OPT101.':
+        'Compares the light frequency on the OPT101 with the tachometer speed and picks the disc ring.\nNeeds the fan spinning and the beam going through the disc to the OPT101.',
+    'Sobreamostragem reduzida para %dx: o anel de %d furos chega a %.0f Hz.':
+        'Oversampling reduced to %dx: the %d-hole ring reaches %.0f Hz.',
+    'Anéis do disco:': 'Disc rings:',
+    'Furos de cada anel do disco instalado, separados por vírgula. A detecção automática compara a\nrazão OPT101/tacômetro com esta lista.':
+        'Holes of each ring of the installed disc, comma-separated. Automatic detection compares the\nOPT101/tachometer ratio with this list.',
+})
+
+# 2.18.0: estado da detecção ao lado do número de furos
+EN.update({'✓ detectado': '✓ detected', 'sem leitura': 'no reading'})
+
+EN.update({'Detecção das pás: o OPT101 não vê luz modulada em nenhum anel do disco (%s) a %.1f Hz de rotação.':
+           'Blade detection: the OPT101 sees no modulated light for any disc ring (%s) at %.1f Hz rotation.'})
+EN.update({'Detecção das pás: o anel de %d cai sobre a rede elétrica (%.0f Hz); sem leitura nesta rotação.':
+           'Blade detection: the %d-hole ring falls on the mains frequency (%.0f Hz); no reading at this speed.'})
+EN.update({'Modo Chopper: ponto de %g Hz medido sem a rotação acomodar a ±0,5 %% em %.0f s.':
+           'Chopper mode: %g Hz point measured without the speed settling within ±0.5 %% in %.0f s.'})
+EN.update({'O laser está em %g %%: o sinal fica menor. Continuar com este PWM ou com 100 %%?':
+           'The laser is at %g %%: the signal is smaller. Continue with this PWM or with 100 %%?',
+           'Continuar com o PWM atual': 'Continue with the current PWM',
+           'Continuar com PWM 100 %': 'Continue with PWM 100 %'})
+EN.update({'Modo Chopper: ponto de %g Hz esperou %.0f s; rpm alvo %.0f: média %.0f, mín %.0f, máx %.0f, desvio padrão %.2f %%, %.0f %% das leituras a ±0,5 %%; duty %.1f %%; OPT101 %s.':
+           'Chopper mode: %g Hz point waited %.0f s; target rpm %.0f: mean %.0f, min %.0f, max %.0f, std %.2f %%, %.0f %% of readings within ±0.5 %%; duty %.1f %%; OPT101 %s.',
+           'travado': 'locked', 'sem travar': 'not locked'})

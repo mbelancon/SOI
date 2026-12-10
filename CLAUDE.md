@@ -32,14 +32,26 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
   listado no CONTEXTO.md como "aguardando aprovação".
 - Não manter cópias de versões anteriores ("estrela"): o histórico fica no git (decisão do Marcos, 17/11).
 - PR só quando o Marcos pedir. Release (tag + executável) também só a pedido dele.
-- Pasta local de trabalho e testes: `C:\Users\marco\Desktop\Claude\SOI` (roda o script Python,
-  não o executável; a interface grava em `interface\Medidas`). Mudanças testadas lá voltam ao repositório por
+- Pasta local de trabalho e testes: `/srv/claude/SOI` no Ideapad (Ubuntu; roda o script Python no venv `.venv`,
+  não o executável; a interface grava em `interface/Medidas`). Mudanças testadas lá voltam ao repositório por
   PR antes de cada release.
 - A pasta local se atualiza só por git (`git fetch` + checkout da branch em teste, ou `git pull`), nunca copiando
   arquivos. Antes, anotar o commit anterior (é o backup: voltar = checkout dele). Nunca atualizar durante medidas.
-- PC oficial do projeto: Ideapad (`C:\Users\marco\Desktop\Claude\SOI`). Na pasta SOI dele nunca usar `git push --tags` nem `--mirror` (tags antigas
+- PC oficial do projeto: Ideapad (`/srv/claude/SOI`). Na pasta SOI dele nunca usar `git push --tags` nem `--mirror` (tags antigas
   apagadas voltariam ao GitHub): empurrar só branches ou tags específicas.
 - No Ideapad, a pasta SOI só é atualizada com a interface fechada e fora de medidas.
+
+## Onde ficam os arquivos
+- Regra do Marcos (09/12): por padrão todo arquivo (medidas, vídeos, figuras, relatórios) vai para o Ideapad, em
+  `/srv/claude` (divulgação em `/srv/claude/SOI_divulgacao`). Google Drive só quando ele pedir.
+- `/srv/claude` é sincronizado pelo ownCloud: arquivos novos com `chmod g+rw` (pastas `g+rwX`).
+
+## Transferência de dados (Ideapad → Google Drive, só a pedido)
+- Autorização permanente do Marcos (03/12), válida quando ele pedir o envio ao Drive: dados de medida (CSVs e arquivos de texto, até alguns MB) podem ser enviados
+  do Ideapad pelo conector do Google Drive para a pasta `Claude/SOI_transferencias`
+  (ID 1qeiGKl5FSc02LonJ54jWldd8r2eTF48F) sem pedir confirmação a cada envio. Manter os nomes originais, conferir os
+  tamanhos e responder com nomes e links. Outras pastas, arquivos fora de `Medidas/` e qualquer outra ação continuam
+  pedindo a palavra dele. Sem instalar cliente de sincronização (Ideapad é um PC antigo).
 
 ## Medidas
 - Grade de frequências: evitar múltiplos de 60 Hz e a série da ventoinha do laser (170 Hz × k).

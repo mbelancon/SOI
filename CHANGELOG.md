@@ -10,6 +10,201 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.20.2] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Changed
+- Chopper sweep: when a point waits more than 10 s, the log records the rpm over the last 10 s (target, mean, min, max,
+  standard deviation, share within 0.5 %, duty) and whether the OPT101 was locked.
+- A skipped point still narrows the fan range, but only for that sweep: the saved range is no longer overwritten.
+
+## [2.20.1] - 2026-12-10
+
+Interface only (firmware stays 2.7.1).
+
+### Fixed
+- Chopper sweep: a point whose speed did not settle within 20 s raised an error on every cycle (`_t` not defined, since
+  2.19.0) instead of being measured, and the sweep stayed on it until the OPT101 lost lock and the point was skipped.
+
+## [2.20.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Added
+- Starting a frequency sweep with the laser below 100 % PWM now asks, in every modulation mode with a laser PWM and in the
+  Dual Mode, OPT101 and INMP441 sweeps: continue with the current PWM, continue with 100 %, or cancel. It was already asked
+  in Chopper mode. With warm-up, the question comes before the wait. Series and command-line runs do not ask.
+
+## [2.19.1] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Changed
+- Logarithmic vertical axis with up to 1.5 decades in view: the power of ten goes in the axis name (×10⁻⁷) and the ticks
+  are plain numbers below 10. With more decades the ticks are powers of ten and the name has no factor.
+
+## [2.19.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). From the chopper noise analysis of 2026-12-10; items 1 to 3 approved by Marcos.
+
+### Changed
+- Chopper sweeps: a point is measured only after the tachometer has stayed within 0.5 % of the target for 1 s (and the
+  OPT101 is locked). After 20 s it is measured anyway if the OPT101 is locked, with a log line.
+- Chopper sweeps stop at 95 % of the calibrated maximum rpm; with the 2-hole ring, at 4400 rpm (147 Hz). The manual
+  frequency still uses the whole calibrated range.
+
+### Fixed
+- Blade detection could read the 120 Hz of the room lighting as the 10-hole ring (e.g. 120 Hz at 14.0 Hz rotation, ratio
+  8.57), also with the laser off. It now looks for a peak within 4 % of N × rotation for each ring N, ignoring mains
+  harmonics; when a ring falls on the mains frequency (2 holes at 3600 rpm) it reports no reading instead of guessing.
+- Logarithmic axes no longer add an SI multiplier to the axis name (10⁻⁶ in the name with 10² on the ticks): the ticks
+  carry the actual power of ten, and a narrow vertical range gets several labelled divisions instead of one.
+
+## [2.18.2] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Reported by Marcos on 2026-12-10.
+
+### Fixed
+- A plot title wider than its plot stretched the whole plot past the visible area, so the last high-frequency points of a
+  sweep were off screen (and off the saved PNG) until the view was moved. Titles now shrink to fit.
+- The sweep PNG is saved after the final axis adjustment; it could miss the last point.
+- Frequency axis: a power of ten too close to the edge to be drawn no longer leaves only single digits.
+
+## [2.18.1] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Reported by Marcos on 2026-12-10.
+
+### Fixed
+- Logarithmic frequency axis with less than a decade in view (e.g. 600 to 4600 Hz): the power of ten was gone and the full
+  values overlapped. A visible decade is now shown as 10ˣ with single digits around it; with no decade in view, only the
+  full values that fit are written, and very narrow ranges (1100 to 1900 Hz) get round linear divisions instead of none.
+- Logarithmic y axis: labels that would touch a neighbour are dropped.
+
+## [2.18.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Changed
+- With "Automatic" checked, the manual blade selection and "Detect" are disabled; the field shows the detected ring, with
+  "detected" or "no reading" next to it.
+- Chopper sweep CSV header: the modulation line now says "disco com N furos" and a separate `# Furos_chopper = N` line records
+  the number of holes used.
+
+## [2.17.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10: the installed disc has rings of 2, 10 and 50 holes.
+
+### Changed
+- The ring list is configurable (Settings → "Disc rings", default 2, 10, 50) and replaces the fixed 2/4/8/16: it fills the
+  blade selector, and automatic detection rounds the OPT101/tachometer ratio to the nearest ring (within ±20 %). The number of
+  blades can now go up to 200.
+- In Chopper mode the oversampling is lowered when the ring reaches more than FS/4 (50 holes: up to 5 kHz, OSR 8).
+- Automatic detection also runs when the fan speed is steady but the requested one is out of reach.
+
+### Changed
+- Hardware only: `hardware/chopper_disc/` now holds just the final disc, `chopper_disc_84` (Ø 84 mm, rings of 2/10/50
+  apertures, solid centre with a Ø 1.5 mm pilot hole and three Ø 3 mm mounting holes). The earlier discs, the centering
+  bushing and the hub test piece were removed (they remain in the git history).
+
+## [2.16.0] - 2026-12-09
+
+Interface only (firmware stays 2.7.1; chopper control stays in the interface, Marcos' decision of 2026-12-09).
+
+### Added
+- **Live S ∝ f⁻ⁿ fit during a frequency sweep.** With "Model: None", a running frequency sweep fits a power law to the
+  points measured so far, draws the dashed curve and prints "S ∝ f^… (n = … ± …, live)" in the top-right corner of the S
+  plot (also shown for the power-law, fixed-exponent and "band" models). The curve disappears when the sweep ends unless
+  a model is chosen.
+- **Compare with…** (button next to Open sweep…): opens a saved frequency sweep as grey curves in the S and phase plots.
+  It stays while a new sweep is measured (or another one is opened) and follows "Normalize by OPT101" and "Use"
+  (calibration); it does not enter the fits and has no sensor-τ correction. The same button removes it.
+
+### Removed
+- The cell-resonance check of the two-sample calibration (f₀ of A and B must agree within ±3 %), its text in the
+  verification label, and the `Ressonancia_f0_Hz` / `Ressonancias` header lines of new calibration files. Old files that
+  have them still open. The "Resonance shifted" paragraphs of docs/04 and docs/07 are gone too (the label no longer existed).
+
+## [2.15.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: moving the beam to another ring of the disc must not
+need a new calibration.
+
+### Changed
+- The fan range is a speed range (rpm), valid for every ring (it was already stored in rpm; now everything follows it).
+  Changing the number of blades keeps the fan speed and moves the Freq field to the new modulation frequency
+  (f = blades × rpm / 60); the sweep start and end follow the new ring.
+- With "Automatic" off, a ring change seen by the OPT101 (two detections in a row that disagree with the chosen number)
+  shows a warning to change the number of blades, once per detected ring. With it on, the number changes by itself as before.
+- Asking for the speed the fan is already holding in closed loop sends nothing (no bump when only the ring changes).
+
+## [2.14.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: the chopper disc is PVC and can burn if it stops
+in front of the laser.
+
+### Added
+- Disc protection in Chopper mode: with no rotation on the tachometer (below 300 rpm for 1 s, or no fan packet for 4 s) the
+  laser PWM goes to 0, a warning stays in the status bar and next to the tachometer reading, and a running sweep is stopped.
+  The laser is not turned back on by itself.
+
+### Changed
+- Simulated fan follows the curve measured on 2026-12-07 (idle ~935 rpm even at duty 0, faster rise than coast-down).
+- The tachometer line wraps instead of widening the side panel.
+
+## [2.13.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07: the disc without the fan blades has much more
+inertia and no braking, and speed decreases were slow with overshoot.
+
+### Changed
+- Chopper speed changes are done in two phases by the interface. Going down: duty 0 until the predicted speed (0.3 s ahead)
+  reaches the target. Going up: the table duty for the target in open loop until 98 % of it. Then `V<table duty>` + `R<rpm>`, so
+  the firmware PID starts its integrator at the right duty. Steps up to 5 % go straight to closed loop (with the table duty).
+  The loop is closed anyway after 1.5 s without progress or 20 s.
+- The rpm→duty table starts from the 2026-12-07 measurement (16-hole disc, no blades) and is corrected from the steady duty in
+  closed loop (3 s within ±0.3 %); it is saved between sessions.
+- Automatic blade detection only runs with the fan settled in closed loop (within 2 % of the target), not during speed changes.
+
+### Measured on the board (2026-12-07, 16-hole ring, laser 100 %)
+- Time to ±0.5 % of the target, before → after: 5000→2000 rpm 8.7 → 5.7 s; 3000→1500 8.0 → 5.1 s; 2000→1000 15.3 → 5.8 s;
+  1000→2000 4.5 → 3.3 s; 2000→5000 4.8 → 2.9 s; 2000→3000 3.7 → 2.7 s. Peak error: up to −14 % / +10 % before, below 1 % after.
+  The OPT101 frequency follows within ~0.3 s. Going down is limited by the coast-down (6000 rpm to idle in ~11 s).
+- Lowest modulation with the 16-hole ring: ~248 Hz at the fan's own idle (930-940 rpm, duty below ~15 % does not slow it
+  further; 0.05 % deviation); 267 Hz (1000 rpm) is the lowest comfortable closed-loop point. Lower frequencies need the
+  8-, 4- or 2-hole rings.
+
+## [2.12.0] - 2026-12-07
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-07, for the new chopper disc with rings of 2, 4, 8 and 16 holes.
+
+### Added
+- Blade (hole) selector in the Chopper panel and in Settings: 2, 4, 8 or 16 (another value up to 32 can be typed), kept in sync.
+- Automatic ring detection: in Chopper mode, outside sweeps and calibration, every 2 s the dominant light frequency in the
+  OPT101 FFT is divided by the tachometer rotation; the nearest of 2, 4, 8 or 16 (within ±20 %) is taken, and the blade count
+  changes when two detections in a row agree. "Detect" runs it once; "Automatic" can be turned off (saved). Checked on the
+  board on 2026-12-07 with the beam in the 2-hole ring: ratio 2.00 ± 0.02 from 930 to 5800 rpm.
+- Simulation: `SOI_SIM_PAS=<n>` makes the simulated disc have n holes regardless of the chosen count (to exercise detection).
+
+### Changed
+- The OPT101 history used by the FFT is also filled in Chopper mode (the detection needs it even with the FFT hidden).
+- Fan calibration waits up to 45 s for the fan to coast down to idle (deviation < 0.5 % over 2 s) instead of 8 s. From
+  6000 rpm the fan takes ~20 s to reach idle (~930 rpm); the 8 s reading gave ~1440 rpm and raised the lower limit of the range.
+
+### Fan loop check (firmware 2.7.1, no change)
+- Board tests on 2026-12-07 (new fan supply and disc, laser off and at 100 %): open loop 928 rpm (duty 0-10 %) to 6089 rpm
+  (100 %), nearly linear above 20 %; closed loop holds 1000-5800 rpm with 0.01-0.25 % rpm deviation; 6000 rpm is at the edge
+  (duty ~96 %, 0.25 %). Steps up settle in ~2-3 s; steps down (5000 → 2000 rpm) coast at the 5 % duty floor and undershoot
+  ~15 % before settling in ~7-9 s. No gain change needed for sweeps (adjacent points are close and the 20 s point timeout
+  covers it).
+
+## [2.11.0] - 2026-12-03
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-03.
+
+### Changed
+- Shorter sweeps with adaptive τ (and PWM sweeps): each point now averages for max(0.5 s, 2τ) instead of max(1 s, 3τ). The 7τ + 0.3 s settling wait and the ~3-period τ floor are unchanged. Expected saving is about 15 % per frequency sweep, with somewhat more scatter per point.
+
 ## [2.10.1] - 2026-12-03
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-03.

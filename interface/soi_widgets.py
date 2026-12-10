@@ -14,20 +14,40 @@ _SUP = str.maketrans('0123456789-', '⁰¹²³⁴⁵⁶⁷⁸⁹⁻')
 _pg_log_tick_strings = pg.AxisItem.logTickStrings
 
 
+def _full_value_labels(vals, mant, ppd, lo):
+    """Rótulos por extenso de um eixo log sem década à vista: por prioridade (1, 2, 5, 3, 4, 6, 8, 7, 9), só os que
+    não encostam num já colocado (600 a 4600 Hz sobrepunha tudo)."""
+    rank = {1: 0, 2: 1, 5: 2, 3: 3, 4: 4, 6: 5, 8: 6, 7: 7, 9: 8}
+    labels = [f'{v:.4g}' for v in 10 ** vals]
+    out, used = [''] * len(vals), []
+    for i in sorted(range(len(vals)), key=lambda i: (rank.get(int(round(mant[i])), 9), vals[i])):
+        x, w = (vals[i] - lo) * ppd, 8.0 * len(labels[i]) + 6.0
+        if all(abs(x - x2) >= (w + w2) / 2 for x2, w2 in used):
+            out[i] = labels[i]
+            used.append((x, w))
+    return out
+
+
 def _log_tick_strings(self, values, scale, spacing):
     """Eixo x logarítmico (frequência): décadas como 10ˣ e, entre elas, só o algarismo (2 … 9) em vez de 2·10ˣ,
-    que se sobrepunha em faixas grandes. Com menos de uma década à vista, o valor inteiro (200, 300 …).
-    Se as divisões ficam apertadas, mostra só 2 e 5 (ou só as décadas). O eixo y continua como no pyqtgraph."""
-    if self.orientation not in ('bottom', 'top') or not len(values):
-        return _pg_log_tick_strings(self, values, scale, spacing)
+    que se sobrepunha em faixas grandes. Sem nenhuma década à vista (200 a 800 Hz), o valor inteiro, só nos pontos
+    que cabem sem sobrepor. Se as divisões ficam apertadas, mostra só 2 e 5 (ou só as décadas). O eixo y continua
+    como no pyqtgraph."""
+    if not len(values):
+        return []
+    if self.orientation not in ('bottom', 'top'):
+        return _thin_y_labels(self, values, _y_log_labels(self, values, scale, spacing))
     vals = np.asarray(values, dtype=float) + np.log10(scale)
     lo, hi = self.range if hasattr(self, 'range') else (vals.min(), vals.max())
-    span = max(abs(hi - lo), 1e-9)
+    lo, hi = min(lo, hi) + np.log10(scale), max(lo, hi) + np.log10(scale)
+    span = max(hi - lo, 1e-9)
     exps = np.floor(vals + 1e-6)
     mant = np.round(10 ** (vals - exps), 6)
     decade = np.isclose(mant, 1.0)
-    if not decade.any() or span < 1.0:
-        return [f'{v:.4g}' for v in 10 ** vals]
+    linear = np.any(np.abs(mant - np.round(mant)) > 1e-3)     # divisões lineares (faixa estreita, _log_tick_values)
+    edge = 14.0 * span / max(self.width(), 1.0)               # rótulo de década colado na borda não é desenhado
+    if linear or np.ceil(lo + edge) > np.floor(hi - edge):    # ou nenhuma década com rótulo à vista
+        return _full_value_labels(vals, mant, max(self.width(), 1.0) / span, lo)
     ppd = max(self.width(), 1.0) / span                        # pixels por década
     gap = 16.0                                                 # px entre centros de rótulos vizinhos ("9" e "10¹")
     if ppd * np.log10(10 / 9) >= gap:
@@ -51,7 +71,124 @@ def _log_tick_strings(self, values, scale, spacing):
     return out
 
 
+def _y_log_labels(axis, values, scale, spacing):
+    '''Rótulos do eixo y log. Com o fator no nome do eixo (ou valores perto de 1), números simples; com várias décadas,
+    os do pyqtgraph (potências de 10).'''
+    lo, hi = sorted(axis.range)
+    v = np.asarray(values, dtype=float) + np.log10(scale)
+    if hi - lo <= 1.5 and axis.label.isVisible() and axis.autoSIPrefix:
+        return [f'{x:.4g}' for x in 10 ** v]
+    exps = np.floor(v + 1e-6)
+    mant = 10 ** (v - exps)
+    if not np.any(np.abs(mant - np.round(mant)) > 1e-3):
+        return _pg_log_tick_strings(axis, values, scale, spacing)
+    return [f'{x:.4g}' if -3 <= e <= 3 else f'{m:.3g}·10' + str(int(e)).translate(_SUP)
+            for x, m, e in zip(10 ** v, mant, exps)]
+
+
+def _thin_y_labels(axis, values, labels):
+    '''Eixo y log: apaga os rótulos que encostariam num vizinho (prioridade 1, 2, 5, 3 …).'''
+    lo, hi = axis.range
+    ppd = max(axis.height(), 1.0) / max(abs(hi - lo), 1e-9)
+    rank = {1: 0, 2: 1, 5: 2, 3: 3, 4: 4, 6: 5, 8: 6, 7: 7, 9: 8}
+    v = np.asarray(values, dtype=float)
+    mant = np.round(10 ** (v - np.floor(v + 1e-6))).astype(int)
+    if np.any(np.abs(10 ** (v - np.floor(v + 1e-6)) - mant) > 1e-3):
+        mant = np.zeros(len(v), dtype=int)              # divisões lineares: sem prioridade, de baixo para cima
+    out, used = [''] * len(v), []
+    for i in sorted(range(len(v)), key=lambda i: (rank.get(int(mant[i]), 9), v[i])):
+        if all(abs(v[i] - u) * ppd >= 14.0 for u in used):
+            out[i] = labels[i]
+            used.append(v[i])
+    return out
+
+
+_pg_log_tick_values = pg.AxisItem.logTickValues
+
+
+def _log_tick_values(self, minVal, maxVal, size, stdTicks):
+    '''Faixa estreita num eixo log (1100 a 1900 Hz não tem 1…9×10ˣ suficiente): divisões lineares redondas.'''
+    ticks = _pg_log_tick_values(self, minVal, maxVal, size, stdTicks)
+    if maxVal - minVal < 1.0:
+        n = sum(1 for e in range(int(np.floor(minVal)), int(np.ceil(maxVal)) + 1) for m in range(1, 10)
+                if minVal <= e + np.log10(m) <= maxVal)
+        if n < 3:
+            f0, f1 = 10.0 ** minVal, 10.0 ** maxVal
+            raw = (f1 - f0) / 5.0
+            mag = 10.0 ** np.floor(np.log10(raw))
+            step = mag * min((m for m in (1, 2, 2.5, 5, 10) if m * mag >= raw), default=10)
+            vals = np.arange(np.ceil(f0 / step), np.floor(f1 / step) + 1) * step
+            return [(None, list(np.log10(vals[vals > 0])))]
+    return ticks
+
+
+pg.AxisItem.logTickValues = _log_tick_values
 pg.AxisItem.logTickStrings = _log_tick_strings
+
+
+_pg_update_si_prefix = pg.AxisItem.updateAutoSIPrefix
+
+
+def _update_si_prefix(self):
+    '''Eixo logarítmico sem prefixo SI do pyqtgraph. No eixo y, com até uma década e meia à vista, o fator 10ˣ vai para
+    o nome do eixo e as divisões ficam como números abaixo de 10 (pedido do Marcos, 10/12); com mais décadas, as
+    divisões são as potências (10ⁿ) e o nome não leva fator. O eixo x nunca leva fator.'''
+    if not self.logMode:
+        return _pg_update_si_prefix(self)
+    sc = 1.0
+    if self.orientation in ('left', 'right') and self.label.isVisible():
+        lo, hi = sorted(self.range)
+        if hi - lo <= 1.5:
+            sc = 10.0 ** -int(np.floor(hi + np.log10(self.scale) - 1e-6))
+    self.autoSIPrefixScale = sc
+    self.labelUnitPrefix = ''
+    self._updateLabel()
+
+
+_pg_label_string = pg.AxisItem.labelString
+
+
+def _label_string(self):
+    if not (self.logMode and self.autoSIPrefix and self.autoSIPrefixScale != 1.0 and not self.labelUnits):
+        return _pg_label_string(self)
+    factor = '(×10' + str(int(round(-np.log10(self.autoSIPrefixScale)))).translate(_SUP) + ')'
+    style = ';'.join(f'{k}: {v}' for k, v in self.labelStyle.items())
+    return f"<span style='{style}'>{self.labelText} {factor}</span>"
+
+
+pg.AxisItem.labelString = _label_string
+pg.AxisItem.updateAutoSIPrefix = _update_si_prefix
+
+
+_pg_set_title = pg.PlotItem.setTitle
+_pg_label_update_min = pg.LabelItem.updateMin
+
+
+def _title_update_min(self):
+    '''Título de gráfico sem largura mínima: encolhe a letra para caber. Com a largura mínima do pyqtgraph, um título
+    mais largo que o gráfico alargava o PlotItem inteiro e os últimos pontos (alta frequência) saíam da tela.'''
+    if not getattr(self, 'soi_title', False):
+        return _pg_label_update_min(self)
+    br = self.item.boundingRect()
+    sc = min(1.0, max(self.width() - 4.0, 1.0) / br.width()) if br.width() > 0 and self.width() > 0 else 1.0
+    if abs(sc - self.item.scale()) > 1e-3:
+        self.item.setScale(sc)
+        self.item.setPos((self.width() - br.width() * sc) / 2.0, (self.height() - br.height() * sc) / 2.0)
+    h = br.height()
+    self.setMinimumWidth(0)
+    self.setMinimumHeight(h)
+    self._sizeHint = {QtCore.Qt.SizeHint.MinimumSize: (0, h), QtCore.Qt.SizeHint.PreferredSize: (0, h),
+                      QtCore.Qt.SizeHint.MaximumSize: (-1, -1), QtCore.Qt.SizeHint.MinimumDescent: (0, 0)}
+    self.updateGeometry()
+
+
+def _set_title(self, title=None, **args):
+    self.titleLabel.soi_title = True
+    _pg_set_title(self, title, **args)
+
+
+pg.LabelItem.updateMin = _title_update_min
+pg.PlotItem.setTitle = _set_title
 
 
 class TimeAxis(pg.AxisItem):

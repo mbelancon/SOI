@@ -177,7 +177,6 @@ CAL_MATERIALS = {
 }
 CAL_CELL_N = {'Camara': 1.0, 'OPC': 1.5}     # expoente esperado de cada célula
 CAL_PAIR_MIN_RATIO = 3.0                     # as duas amostras devem diferir pelo menos isso (α ou f_c)
-CAL_F0_TOL = 0.03                            # ressonâncias de A e B devem coincidir em ±3 %
 
 
 def cal_materials(cell):
@@ -301,25 +300,18 @@ def make_two_sample_cal(A, B, n, flat_tol=1.0):
     ph = ph - phi0
     ph -= 360.0 * np.round(np.median(ph[ref_ph]) / 360.0)
     ph_e = np.sqrt((0.5 * np.hypot(eA, eB)) ** 2 + (0.5 * res_p) ** 2)
-    f0a, f0b = cell_resonance_f0(f[vA], sA[vA]), cell_resonance_f0(f[vB], sB[vB])
     probs = []
     if not band['ok']:
         probs.append('a razão A/B não fica constante em nenhuma faixa larga')
     elif dec < CAL_MIN_DECADES:
         probs.append(f'a razão A/B só é constante em {dec:.1f} década(s) (mínimo {CAL_MIN_DECADES:g})')
-    f0_txt = ''
-    if f0a and f0b:
-        df0 = abs(f0a / f0b - 1.0)
-        f0_txt = f'ressonância A {fmt_freq(f0a)}, B {fmt_freq(f0b)}'
-        if df0 > CAL_F0_TOL:
-            f0_txt += f' (diferem {df0 * 100:.0f} %: as amostras têm alturas diferentes?)'
     text = (f'razão A/B constante de {band["f_lo"]:.4g} a {band["f_hi"]:.4g} Hz ({dec:.1f} década(s); mínimo '
             f'{CAL_MIN_DECADES:g}): inclinação {-band["n"]:+.2f} ± {band["n_err"]:.2f}, {band["rms_db"]:.1f} dB rms, '
             f'fase ± {band["rms_deg"]:.0f}° rms; |A/B| = {np.exp(band["lnA"]):.3g}, Δφ = {band["phi0"]:+.1f}°')
     return {'ok': ok, 'f': f, 'sens': sens, 'sens_e': sens_e, 'phase': ph, 'phase_e': ph_e, 'valid': v,
             'in_flat': in_flat, 'agree': agree, 'flat_txt': flat_txt, 'band': band, 'decades': dec,
             'ratio': float(np.exp(band['lnA'])), 'ratio_deg': float(band['phi0']), 'ratio_s': np.exp(lr),
-            'ratio_p': dd, 'f0a': f0a, 'f0b': f0b, 'f0_txt': f0_txt, 'problems': probs, 'text': text, 'n': n}
+            'ratio_p': dd, 'problems': probs, 'text': text, 'n': n}
 
 
 def write_two_sample_cal(path, cal, a, b, cell, file_a='', file_b='', tau_sensor=0.0, sweep_txt='', notes=()):
@@ -343,10 +335,8 @@ def write_two_sample_cal(path, cal, a, b, cell, file_a='', file_b='', tau_sensor
                  f"# Amostra_B = {b} ({os.path.basename(file_b) or 'varredura sem arquivo'})\n"
                  f"# Razao_AB = {cal['ratio']:.4g}, {cal['ratio_deg']:.2f}\n"
                  f"# Faixa_concordancia_Hz = {band['f_lo']:g} a {band['f_hi']:g}\n"
-                 + (f"# Ressonancia_f0_Hz = {cal['f0a']:.1f}\n" if cal['f0a'] else '')
                  + f"# Verificada = {'sim' if cal['ok'] else 'nao'}\n"
                  f"# Verificacao_2a_referencia: {verdict}\n"
-                 + (f"# Ressonancias: {cal['f0_txt']}\n" if cal['f0_txt'] else '')
                  + (f"# {sweep_txt}\n" if sweep_txt else '')
                  + ''.join(f'# {t}\n' for t in notes)
                  + "# Fase_Sistema = média de Δφ(INMP441 - OPT101) das duas amostras - φ0 (φ0 = fase média na faixa plana); "
@@ -826,15 +816,6 @@ def find_ref_band(f, s, dphi, n_exp, valid=None, tol_n=CAL_N_TOL, max_db=CAL_VER
     if best_ok is not None:
         return dict(best_ok, ok=True)
     return dict(best_any, ok=False) if best_any is not None else None
-
-
-def cell_resonance_f0(f, s, f_min=250.0):
-    '''f0 da ressonância da célula (Helmholtz, ~1–2 kHz): procura o pico só acima de f_min, para não confundir
-    com ruído ou interferência em baixa frequência. Devolve f0 ou None.'''
-    f, s = np.asarray(f, dtype=np.float64), np.asarray(s, dtype=np.float64)
-    m = f >= f_min
-    fr = find_resonance(f[m], s[m]) if m.sum() >= 6 else None
-    return None if fr is None else fr[1]
 
 
 def resonance_complex(p, f):

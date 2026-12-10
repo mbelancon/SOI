@@ -133,13 +133,19 @@ class CommonMixin:
         kind = next((k for k, b in getattr(self, 'dual_btns', {}).items() if b is btn), None)
         if kind is not None and not self._dual_prechecks(kind):
             return
+        freq_btns = [d.get(k) for d, k in ((getattr(self, 'dual_btns', {}), 'F'), (getattr(self, 'dual_btns', {}), 'M'),
+                                            (getattr(self, 'btn_sweeps', {}), 'F'),
+                                            (getattr(self, 'btn_sweeps_aud', {}), 'F'))]
+        asked = btn in freq_btns
+        if asked and not self._sweep_pwm_check():     # antes do warm-up, com o usuário ainda na frente do PC
+            return
         pwm = warm_pwm() if warm_pwm else self.sp_power.value()
         if pwm <= 0:
             pwm = 100.0
         self.sp_power.setValue(pwm)
         self.on_power(self.sp_power.value())
         dur = sp_w.value()
-        self.warm_state = {'btn': btn, 'start': start, 'until': time.perf_counter() + dur, 'eta': eta,
+        self.warm_state = {'btn': btn, 'asked': asked, 'start': start, 'until': time.perf_counter() + dur, 'eta': eta,
                            'text': btn.text(), 'style': btn.styleSheet(), 'dur': dur, 'rest': dur}
         if btn in (self.dual_btns.get('F'), self.dual_btns.get('M')):
             self.noise_warm_begin()
@@ -183,7 +189,11 @@ class CommonMixin:
         self.noise_warm_end()
         self._warm_stop()
         print('Warm-up concluído: começando a varredura.')
-        start()
+        self._pwm_asked = warm.get('asked', False)
+        try:
+            start()
+        finally:
+            self._pwm_asked = False
 
     def _warm_stop(self):
         warm = getattr(self, 'warm_state', None)
@@ -475,12 +485,13 @@ class CommonMixin:
         now = time.monotonic()
         dt, sim['t'] = now - sim['t'], now
         mode, val = sim['mode'], sim['value']
-        target = 0.0 if mode == 0 else (val * 30.0 if mode == 1 else val)       # simulada: 30 rpm por % de duty
-        if target < 450.0:
-            target = 0.0                                # abaixo de ~15 % de duty a ventoinha simulada para
-        sim['rpm'] += (target - sim['rpm']) * min(1.0, dt / 1.0)
-        duty = 0.0 if mode == 0 else (val if mode == 1 else min(100.0, target / 30.0))
-        noise = 0.01 if duty >= 25.0 else 0.08         # a rotação baixa oscila mais
+        # 2.13.0: curva medida em 07/12 (disco de 16 furos, sem pás): marcha lenta de ~935 rpm mesmo com duty 0
+        tab = getattr(self, '_fan_ff', None) or [(940, 12.0), (6050, 100.0)]
+        rpms, duties = [935.0] + [p[0] for p in tab], [0.0] + [p[1] for p in tab]
+        duty = 0.0 if mode == 0 else (val if mode == 1 else float(np.interp(val, rpms, duties)))
+        target = max(935.0, float(np.interp(duty, duties, rpms))) if mode != 2 else max(935.0, min(val, 6050.0))
+        sim['rpm'] += (target - sim['rpm']) * min(1.0, dt / (0.7 if target > sim['rpm'] else 2.0))
+        noise = 0.001                                  # medido: 0,01-0,1 %
         rpm = sim['rpm'] * (1.0 + noise * np.random.randn()) if sim['rpm'] > 1.0 else 0.0
         sim['rpm_out'] = rpm
         return (int(round(rpm)), duty, int(val) if mode == 2 else 0, int(mode == 2))
@@ -551,15 +562,15 @@ class CommonMixin:
                         'OPT101; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).')
         for r in (r_el, r_ch, r_op):
             bl.addWidget(r)
+        bl.addLayout(self.make_blades_row())
         row = QtWidgets.QHBoxLayout()
-        lbl_bl = QtWidgets.QLabel('Pás do chopper:')
-        sp_bl = QtWidgets.QSpinBox()
-        sp_bl.setRange(1, 32)
-        sp_bl.setValue(self.chopper_blades)
-        sp_bl.setToolTip('Número de pás da ventoinha usada como chopper (a atual tem 7): f = pás × rpm / 60.')
-        sp_bl.valueChanged.connect(self.set_chopper_blades)
-        row.addWidget(lbl_bl)
-        row.addWidget(sp_bl)
+        ed_rings = QtWidgets.QLineEdit(', '.join(map(str, self.blade_rings)))
+        ed_rings.setMaximumWidth(160)
+        ed_rings.setToolTip('Furos de cada anel do disco instalado, separados por vírgula. A detecção automática compara a\n'
+                            'razão OPT101/tacômetro com esta lista.')
+        ed_rings.editingFinished.connect(lambda: self.set_blade_rings(ed_rings.text()))
+        row.addWidget(QtWidgets.QLabel('Anéis do disco:'))
+        row.addWidget(ed_rings)
         row.addStretch(1)
         bl.addLayout(row)
         row = QtWidgets.QHBoxLayout()
@@ -896,19 +907,33 @@ class CommonMixin:
             self.flash(tr('%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f Hz.') % (f, r[0], r[1], f_new), 5.0)
             f = f_new
             self._set_spin(self.sp_freq, f)
+        self._chopper_osr()                   # 2.17.0: anel de muitos furos precisa de mais amostras por período
         rpm = self._chopper_rpm(f)
-        self.set_fan(2, round(rpm))
+        self.fan_goto(rpm)                    # 2.13.0: troca em duas fases (descida sem freio do disco)
         with self.dsp_lock:
             if f > 0:
                 self.ext_ref.set_range(max(1.0, 0.7 * f), min(5000.0, 1.3 * f))
         if self.chopper_sim is not None:
-            self.chopper_sim.set_freq(f, time.perf_counter() - self.sim_epoch)
+            # disco simulado: a luz segue os furos do anel "verdadeiro" (SOI_SIM_PAS), não o número escolhido
+            f_sim = f * self._sim_true_blades() / max(1, self.chopper_blades)
+            self.chopper_sim.set_freq(f_sim, time.perf_counter() - self.sim_epoch)
 
     def set_chopper_blades(self, n):
-        self.chopper_blades = max(1, min(32, int(n)))
+        n = max(1, min(self.BLADES_MAX, int(n)))
+        if n == self.chopper_blades:
+            self._sync_blade_widgets()
+            return
+        old = max(1, self.chopper_blades)
+        self.chopper_blades = n
         QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades', self.chopper_blades)
+        self._sync_blade_widgets()
         self._update_chopper_range_label()
+        # 2.15.0 (Marcos, 07/12): a faixa calibrada é de rotação e vale para qualquer anel; trocar o anel mantém a rotação
+        # e muda a frequência (f = pás × rpm / 60): o campo Freq e os limites da varredura passam para o anel novo
+        self._chopper_to_sweep_limits()
         if self.chopper_mode:
+            f = self.sp_freq.value() * n / old
+            self._set_spin(self.sp_freq, f)
             self._chopper_apply(self.sp_freq.value())
 
     def _mod_send(self):
@@ -1013,6 +1038,8 @@ class CommonMixin:
         else:
             lbl.setText(tr('Tacômetro: %.2f Hz · %d rpm (%.0f %%)')
                         % (st[0] * self.chopper_blades / 60.0, st[0], st[1]))
+        if getattr(self, 'fan_guard_tripped', False) and self.laser_power <= 0:
+            lbl.setText(lbl.text() + ' <span style="color:#c00000;"><b>' + tr('⚠ laser em 0: ventoinha parada') + '</b></span>')
 
     def _update_ext_label(self):
         if not self.ext_mode:

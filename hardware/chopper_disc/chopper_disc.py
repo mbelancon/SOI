@@ -13,7 +13,7 @@ The ring with the most apertures is outermost (largest arc length per aperture).
 import argparse, math, os
 
 def build(diameter=80.0, ring_width=4.0, margin=3.0, counts=(2, 4, 8, 16), gap=1.5,
-          hub_hole=4.0, mount_holes=4, mount_circle=6.0, mount_d=2.7):
+          hub_hole=4.0, mount_holes=4, mount_circle=6.0, mount_d=2.7, inner_radii=None):
     R = diameter / 2
     n = len(counts)
     rings = []   # (N, r_in, r_out), outermost = last count
@@ -21,8 +21,11 @@ def build(diameter=80.0, ring_width=4.0, margin=3.0, counts=(2, 4, 8, 16), gap=1
     for i, N in enumerate(sorted(counts)):
         r_out = R - margin - (n - 1 - i) * pitch
         rings.append((N, r_out - ring_width, r_out))
+    if inner_radii:   # explicit inner radius per ring (same order as sorted counts)
+        rings = [(N, ri, ri + ring_width) for N, ri in zip(sorted(counts), inner_radii)]
+        assert rings[-1][2] <= R - 1, "outermost ring leaves no rim: raise diameter"
     inner = rings[0][1]
-    assert inner > mount_circle + mount_d / 2 + 2, "hub/mount holes collide with the innermost ring: raise diameter or lower mount circle"
+    assert inner > hub_hole / 2 + 2 and (mount_holes == 0 or inner > mount_circle + mount_d / 2 + 2), "hub/mount holes collide with the innermost ring: raise diameter or lower mount circle"
     circles = [(0, 0, hub_hole / 2)]
     for k in range(mount_holes):
         a = 2 * math.pi * k / mount_holes
@@ -100,11 +103,13 @@ if __name__ == "__main__":
     p.add_argument("--mount-holes", type=int, default=4)
     p.add_argument("--mount-circle", type=float, default=6.0, help="radius of the mounting-hole circle (mm)")
     p.add_argument("--mount-d", type=float, default=2.7, help="mounting hole diameter (mm)")
+    p.add_argument("--ring-radii", type=float, nargs="+", help="inner radius of each ring, ascending counts (mm)")
+    p.add_argument("--kerf", type=float, default=0.0, help="laser kerf (mm): hub/mount holes are drawn this much smaller, outline/slots unchanged")
     p.add_argument("--out", default=os.path.dirname(os.path.abspath(__file__)))
     p.add_argument("--name", default="chopper_disc")
     a = p.parse_args()
     R, rings, circles, slots = build(a.diameter, a.ring_width, a.margin, a.counts, a.gap,
-                                     a.hub_hole, a.mount_holes, a.mount_circle, a.mount_d)
+                                     a.hub_hole - a.kerf, a.mount_holes, a.mount_circle, a.mount_d - a.kerf, a.ring_radii)
     base = os.path.join(a.out, a.name)
     write_dxf(base + ".dxf", R, circles, slots)
     write_svg(base + ".svg", R, circles, slots)

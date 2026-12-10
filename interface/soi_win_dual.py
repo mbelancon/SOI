@@ -2,6 +2,7 @@
 '''Modo Duplo: gráficos, planejamento (τ, tempos, frequências a evitar), varredura manual e Sinal x t.
 
 Métodos da janela principal (LockInWindow em soi_controller.py), separados por assunto.'''
+import math
 from soi_comum import *  # noqa: F401,F403
 
 
@@ -294,6 +295,9 @@ class DualMixin:
     def _dual_planned_f(self, kind, raw=False):
         sp0, sp1, space, spn, _ = self.dual_fw[kind]
         f0, f1 = sorted((sp0.value(), sp1.value()))
+        r = self.chopper_sweep_range_hz() if self.chopper_mode else None
+        if r is not None and max(f0, r[0]) < min(f1, r[1]):      # o número de pontos vale para a faixa possível
+            f0, f1 = max(f0, math.ceil(r[0] * 10 - 1e-6) / 10), min(f1, math.floor(r[1] * 10 + 1e-6) / 10)
         if space.currentIndex() == 0:
             n = max(2, int(round(spn.value())))
             vals = [round(float(v), 3) for v in np.geomspace(f0, f1, n)]
@@ -422,7 +426,7 @@ class DualMixin:
                 return adapt_times(tau)      # só a amplitude muda entre pontos: 7τ basta (resto < 1 % ao dobrar o PWM)
             return 9.0 * tau + 0.3, max(0.5, tau)
         if kind == 'P':
-            # Varredura em PWM (26/11): mesma espera do τ adaptativo, 7τ + média max(1 s, 3τ) (antes 9τ + 4τ)
+            # Varredura em PWM (26/11): mesma espera do τ adaptativo, 7τ + média max(0.5 s, 2τ) (antes 9τ + 4τ)
             return adapt_times(max(lp_tau(self.cutoff_lp, RATE.FS), lp_tau(self.audio_cutoff_lp, AUDIO_FS_REAL)))
         if kind in ('F', 'M'):
             # A troca de frequência aplica os cortes automáticos nos dois lock-ins (apply_frequency)

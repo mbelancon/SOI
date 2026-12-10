@@ -69,7 +69,7 @@ class OptSweepMixin:
             f'Em cada ponto o SOI mede a flutuação de R do {who} (desvio-padrão e diferença entre a 1ª e a 2ª metade da\n'
             'média). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a flutuação cai com 1/√τ), até ~3 períodos\n'
             '(mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ maior (até o τ max). Cada ponto espera 7τ e\n'
-            'faz a média por max(1 s, 3τ).\n'
+            'faz a média por max(0.5 s, 2τ).\n'
             'Desligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ.')
         W.lbl_tau = QtWidgets.QLabel('τ max:')
         W.tau = TauSpinBox(ADAPT_TAU_CAP, None, width=80)
@@ -212,7 +212,7 @@ class OptSweepMixin:
     # ------------------------------------------------------------ Tempos e τ
     def _opt_times(self, kind, value, bound=None, target=None):
         '''(espera, medida) do ponto. τ adaptativo: com o τ atual da varredura ('est'), o τ max (padrão) ou o mínimo
-        da frequência ('min'). Varredura em PWM: o τ do lock-in, 7τ de espera e média max(1 s, 3τ) (só a amplitude
+        da frequência ('min'). Varredura em PWM: o τ do lock-in, 7τ de espera e média max(0.5 s, 2τ) (só a amplitude
         muda entre os pontos).'''
         target = target or self.sweep_target
         W = self._w(target)

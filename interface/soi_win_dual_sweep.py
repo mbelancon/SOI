@@ -3,6 +3,7 @@
 
 Métodos da janela principal (LockInWindow em soi_controller.py), separados por assunto.'''
 from soi_comum import *  # noqa: F401,F403
+from soi_win_chopper import _t
 
 
 class DualSweepMixin:
@@ -32,8 +33,6 @@ class DualSweepMixin:
             if self.chopper_rpm_range is None:
                 self.flash('Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.', 6.0)
                 return
-            if not _rep and not self._chopper_pwm_check():
-                return
         if self.average_mode:
             self.flash('As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.')
             return
@@ -62,6 +61,8 @@ class DualSweepMixin:
                 and not getattr(self, 'series_active', False) and not self._check_cal_conditions()):
             return
         if not refine and not _rep and not prechecked and not self._confirm_lowf(kind, values):
+            return
+        if kind in ('F', 'M') and not refine and not _rep and not self._sweep_pwm_check():
             return
         if not refine and not _rep:
             n_rep = self.sp_dual_reps.value() if (kind in ('F', 'M') and not self.cal_pending) else 1
@@ -203,6 +204,8 @@ class DualSweepMixin:
         self.adapt_blocks, self.adapt_block_len = 1, None
         self.nb_redo = 0
         self.point_t0 = now
+        self._rpm_ok_since = None
+        self._rpm_hist = []
         self._chop_timeout_warned = False
         self.dual_opt = []
         with self.audio_lock:
@@ -212,6 +215,7 @@ class DualSweepMixin:
         self.dual_active = False
         self.dual_noise_lock = False
         self.cal_pending = None
+        self._chopper_range_restore()
         self.audio_sim.sample = None                # simulação volta ao sinal sem amostra
         self.dual_state = 'IDLE'
         self.btn_dual_resave.setEnabled(bool(self.dual_results))
@@ -268,15 +272,25 @@ class DualSweepMixin:
             tau_txt = (f' | τ = {self._fmt_tau(self._adapt_tau_at(self.dual_src, v))}'
                        if self._dual_adaptive(self.dual_src) and self.adapt_tau_cur else '')
             self._dual_bar(f'{head}{tau_txt} | estabilizando os lock-ins ({elapsed:.1f}/{self.dual_settle:.1f} s)')
-            if elapsed >= self.dual_settle and self.chopper_mode and not self._chopper_ready():
+            rpm_ok = self.chopper_mode and self._chopper_rpm_settled(now)
+            if elapsed >= self.dual_settle and self.chopper_mode and not (self._chopper_ready() and rpm_ok):
                 waited = now - getattr(self, 'point_t0', now)
+                if waited >= self.CHOPPER_READY_TIMEOUT and self._chopper_ready():
+                    print(_t('Modo Chopper: ponto de %g Hz medido sem a rotação acomodar a ±0,5 %% em %.0f s.', v,
+                             waited), flush=True)
+                    self._chopper_log_slow(v, waited)
+                    self._dual_start_measuring(now)
+                    return
                 if waited < self.CHOPPER_READY_TIMEOUT:
                     self._dual_bar(f'{head} | esperando a ventoinha e o OPT101 chegarem a {v:g} Hz ({waited:.0f} s)')
                     return
                 if not getattr(self, '_chop_timeout_warned', False):
+                    self._chopper_log_slow(v, waited)
                     self._chopper_point_timeout(v, now, head)
                     return
             if elapsed >= self.dual_settle:
+                if self.chopper_mode:
+                    self._chopper_log_slow(v, now - self.point_t0)
                 self._dual_start_measuring(now)
             return
         adaptive = self._dual_adaptive(self.dual_src)
@@ -815,9 +829,9 @@ class DualSweepMixin:
     def _dual_data_items(self, pw):
         """Itens com os pontos medidos de um gráfico do Modo Duplo (base do ajuste dos eixos)."""
         if pw is self.pw_dual_a:
-            items = [self.c_dual_a, self.c_dual_a_out, self.c_dual_a_bad]
+            items = [self.c_dual_a, self.c_dual_a_out, self.c_dual_a_bad, self.c_dual_ref_a]
         elif pw is self.pw_dual_b:
-            items = [self.c_dual_b, self.c_dual_b_out]
+            items = [self.c_dual_b, self.c_dual_b_out, self.c_dual_ref_b]
         else:
             items = list(pw.getPlotItem().listDataItems())
         out = []
@@ -868,6 +882,7 @@ class DualSweepMixin:
         return res.T
 
     def _show_dual_results(self):
+        self._dual_draw_ref()
         if not getattr(self, 'dual_results', None):     # o seletor de calibração existe antes da aba
             if hasattr(self, 'rg_dual_out'):
                 self._dual_cal_regions(self._applied_cal() if getattr(self, 'dual_kind', 'F') == 'F' else None)
@@ -1259,7 +1274,7 @@ class DualSweepMixin:
             low = (f"; abaixo de {LOWF_FMAX:g} Hz tau fixo = tau max" if q.get('adapt40') else '')
             blk = (f", permitir médias: até {q['blocks']} medidas com o mesmo tau" if q.get('blocks', 1) > 1 else '')
             tau = (f"tau adaptativo (precisão {q['adapt'][0]:g} %, tau max {q['adapt'][1]:g} s{rng}; "
-                   f"espera 7tau, média por max(1 s, 3tau){low}{blk})")
+                   f"espera 7tau, média por max(0.5 s, 2tau){low}{blk})")
         try:
             with open(csv_path, 'w', newline='', encoding='utf-8') as f:
                 f.write(f"# Modo Duplo - {now_dt.strftime('%Y-%m-%d %H:%M:%S')}\n# {what}\n"
@@ -1289,7 +1304,8 @@ class DualSweepMixin:
                 if mm:
                     if mm[0] == 'chopper':
                         rr = (f'; faixa calibrada {mm[2][0]:.0f} a {mm[2][1]:.0f} rpm' if mm[2] else '; sem calibração')
-                        f.write(f'# Modulacao = chopper mecanico (ventoinha de {mm[1]} pás, PWM do laser {q["pwm"]:g} %{rr})\n')
+                        f.write(f'# Modulacao = chopper mecanico (disco com {mm[1]} furos, PWM do laser {q["pwm"]:g} %{rr})\n')
+                        f.write(f'# Furos_chopper = {mm[1]}\n')
                     elif mm[0] == 'externa':
                         f.write('# Modulacao = externa (referência de um chopper ou fonte externa)\n')
                     else:
@@ -1410,6 +1426,7 @@ class DualSweepMixin:
                             + (',{:.3g},{:.3g},{:d}'.format(float(self.dual_nb[i][0]), float(self.dual_nb[i][1]),
                                                               int(self.dual_nb[i][2])) if nbcol else '')
                             + (f',{self.dual_ordpos[i]:d},{self.dual_ptime[i]}' if ocol else '') + '\n')
+            self._dual_refit_after_update()        # o ajuste adiado pode não ter rodado: o PNG saía sem o último ponto
             self._grab_dual_plots().save(os.path.join(self._save_dir(), stem + '.png'))
             self._session_add(csv_path, os.path.join(self._save_dir(), stem + '.png'))
             if self.dual_cal is not None:

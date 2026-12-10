@@ -104,7 +104,7 @@ class DualUiMixin:
             'Em cada ponto o SOI mede a flutuação da saída dos lock-ins (desvio-padrão de S e de Δφ durante\n'
             'a medida e a diferença entre a 1ª e a 2ª metade). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a\n'
             'flutuação cai com 1/√τ), até ~3 períodos (mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ\n'
-            'maior (até o τ max). Cada ponto espera 7τ e faz a média por max(1 s, 3τ). Em alta frequência, com\n'
+            'maior (até o τ max). Cada ponto espera 7τ e faz a média por max(0.5 s, 2τ). Em alta frequência, com\n'
             'sinal limpo, o τ cai para ~0,1 s e o ponto leva ~2 s.\n'
             'Desligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ (como antes).')
         self.chk_dual_adapt40 = QtWidgets.QCheckBox(f'só f > {LOWF_FMAX:g} Hz')
@@ -114,7 +114,7 @@ class DualUiMixin:
         self.chk_dual_adapt40.setVisible(False)
         self.chk_dual_adapt40.setToolTip(
             f'Ligado (padrão): o τ adaptativo só vale acima de {LOWF_FMAX:g} Hz. Abaixo, o τ é pré-definido\n'
-            f'(o τ max do quadro; espera 7τ e média por 3τ), e acima de {LOWF_FMAX:g} Hz o\n'
+            f'(o τ max do quadro; espera 7τ e média por 2τ), e acima de {LOWF_FMAX:g} Hz o\n'
             f'adaptativo recomeça de {LOWF_TAU_ABOVE:g} s. Motivo: abaixo de ~{LOWF_FMAX:g} Hz o ruído é acústico, do\n'
             'ambiente, lento; a flutuação medida no ponto subestima o erro e o τ adaptativo não converge.\n'
             'Desligado: τ adaptativo em todas as frequências.')
@@ -256,6 +256,10 @@ class DualUiMixin:
                                       'calibração, ajuste com modelos, exclusão de pontos, Fitar padrão e Salvar de novo.')
         self.btn_dual_open.clicked.connect(self.open_dual_sweep)
         top_row.addWidget(self.btn_dual_open)
+        self.dual_ref = None
+        self.btn_dual_ref = QtWidgets.QPushButton('Comparar com…')
+        self.btn_dual_ref.clicked.connect(self.open_dual_reference)
+        top_row.addWidget(self.btn_dual_ref)
         top_row.addWidget(self.btn_dual_sweeps_panel)
         # Depois da Calibração: sinal × PWM (linearidade com a potência) e sinal × tempo (deriva)
         self.btn_dual_p_panel = QtWidgets.QPushButton('Sinal x PWM (%) ▸')
@@ -283,6 +287,7 @@ class DualUiMixin:
             b.setParent(page)
             b.setVisible(False)
         tools_bar.addWidget(self.btn_dual_open)
+        tools_bar.addWidget(self.btn_dual_ref)
         tools_bar.addWidget(self.btn_noise_detect2)
         dual_side.addWidget(tools)
         dual_secs = {}
@@ -436,6 +441,15 @@ class DualUiMixin:
         # Curva teórica da referência de calibração (S ∝ f^-n com o passa-altas fc do ajuste), para comparar
         self.c_dual_a_theory = self.pw_dual_a.plot([], [], pen=pg.mkPen('#7f7f7f', width=1.5,
                                                                         style=QtCore.Qt.PenStyle.DotLine))
+        # Varredura salva aberta só para comparar (cinza, atrás dos pontos medidos)
+        ref_pen = pg.mkPen(130, 130, 130, 190, width=1.5)
+        self.c_dual_ref_a = self.pw_dual_a.plot([], [], pen=ref_pen, symbol='d', symbolSize=6, symbolBrush=None,
+                                                symbolPen=pg.mkPen(130, 130, 130, 220, width=1.2))
+        self.c_dual_ref_b = self.pw_dual_b.plot([], [], pen=ref_pen, symbol='d', symbolSize=6, symbolBrush=None,
+                                                symbolPen=pg.mkPen(130, 130, 130, 220, width=1.2))
+        self.c_dual_ref_a.setZValue(-8)
+        self.c_dual_ref_b.setZValue(-8)
+        self._dual_sync_ref_button()
         self.c_dual_a_bad = self.pw_dual_a.plot([], [], pen=None, symbol='x', symbolSize=12,
                                                 symbolBrush='#d00000', symbolPen=pg.mkPen('#d00000', width=2))
         self.c_dual_b = self.pw_dual_b.plot([], [], pen=pg.mkPen('firebrick', width=1.5), symbol='s', symbolSize=6,
@@ -851,6 +865,13 @@ class DualUiMixin:
         pen_model = pg.mkPen('#2e7d32', width=2, style=QtCore.Qt.PenStyle.DashLine)
         self.c_dual_a_model = self.pw_dual_a.plot([], [], pen=pen_model)
         self.c_dual_b_model = self.pw_dual_b.plot([], [], pen=pen_model)
+        # Rótulo do ajuste (S ∝ f⁻ⁿ) preso ao canto superior direito do gráfico de S
+        self.txt_dual_fit = pg.TextItem(anchor=(1, 0))
+        self.txt_dual_fit.setParentItem(self.pw_dual_a.getPlotItem().vb)
+        self.txt_dual_fit.setZValue(50)
+        self.txt_dual_fit.setVisible(False)
+        self.pw_dual_a.getPlotItem().vb.sigResized.connect(
+            lambda *_: self.txt_dual_fit.setPos(self.pw_dual_a.getPlotItem().vb.width() - 8, 6))
         self.reg_dual = []
         for pw in (self.pw_dual_a, self.pw_dual_b):        # faixa encontrada pelo modelo "Faixa com S ∝ f⁻ⁿ"
             reg = pg.LinearRegionItem((0, 1), movable=False, brush=pg.mkBrush(46, 125, 50, 35),

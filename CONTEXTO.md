@@ -25,13 +25,21 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   equalização do outro lado, fechado nas medidas), janela de lâmina de 1 mm. Desde 23/11: sem a câmara do
   microfone e com nova fixação do INMP441 (acabou o vazamento que prejudicava a baixa frequência).
   Estado baixo em 19/11 (célula antiga): f0 = 1052 Hz, Q ≈ 4,2.
+- Células: a descrita acima é a **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone mais curto).
+  A **V2** (canal câmara→microfone maior) é a próxima. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
+  `interface/Medidas/celula_V1/` (README lá) e valem só para a V1; a V2 precisa de calibração nova. A interface só lista
+  `CAL_*` de `interface/Medidas/` (sem subpastas): com a V2 não há calibração ativa até medir a nova. Cabeçalho grava só
+  `# Celula = Camara`; sem campo de versão (V1/V2), decisão do Marcos (09/12). Medidas da V2 vão em `interface/Medidas/` (a primeira: DUPLO de 09/12 14:00).
 - Peças de Al (todas termicamente grossas): disco "pequena" ~12–15 × ~5 mm (~2 g, medir exato), 30×20×18 mm
   (~29 g) e 120×20×18 mm (~117 g).
 - A ventoinha do laser gera 170,2 Hz + harmônicos (340, 510, 681, 851, 1021 Hz; f0 varia 169,6–171,8 Hz), que
   chegam ao INMP441 também pela bancada.
 - 2º SOI montado (em uso desde 24/11); o 1º foi para teste de um amigo.
 - PC do lab (fica com o SOI): laptop Windows 10, tela 1366×768 (Ubuntu descartado em 23/11). PC oficial de
-  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `C:\Users\marco\Desktop\Claude\SOI`.
+  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12; `/srv/claude` é sincronizado pelo ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
+- Arquivos (regra de 09/12): por padrão tudo vai para o Ideapad (`/srv/claude`); Drive só a pedido do Marcos. Vídeos de divulgação em `/srv/claude/SOI_divulgacao`.
+- Chopper: disco de 84 mm, anéis de 2/10/50 furos, em `hardware/chopper_disc/chopper_disc_84.*`.
+- Microfone: sistema aguardando INMP441 novos (o último morreu após ressolda em 07/12; ICS-43434 do breakout tem SEL–LRCL em curto). Conferir PB12 (WS) ao montar.
 
 ## Estrutura
 - `firmware/` — STM32Cube (HAL + USB Device da ST em `src/usb`), PlatformIO com `framework = stm32cube`.
@@ -43,17 +51,19 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   `soi_serie.py` (aba Medidas em Série), `soi_ruido.py` (detectar ruídos de fundo), `soi_layout.py` (2.5.0:
   painel lateral com seções recolhíveis, ajuste à tela). `docs/tests/check_window_size.py` confere 1366×768 a 125 %.
 - `rodar_interface.bat`, `varredura.bat`, `campanha_deriva.bat` — atalhos (miniconda).
-- Pasta local do PC oficial (Ideapad, `Desktop\Claude\SOI`) é um clone git e se atualiza só por git (checkout da
+- Pasta local do PC oficial (Ideapad, `/srv/claude/SOI`) é um clone git e se atualiza só por git (checkout da
   branch em teste ou `git pull`), sem cópias de arquivos. Medidas e dados ficam fora do git.
 - `docs/01..08` (inglês; 07 = calibração, 08 = exemplos com medidas reais), `examples/` (CSVs + script das
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- `main` (após a PR #10): interface 2.10.0, firmware 2.7.1 (gravado e rodando no Ideapad; bateria de 140 min em
-  02-03/12). Releases anteriores: v1.0.0, v2.3.0, v2.5.1. Modos de modulação (Laser PWM / Chopper / Externo), calibração
-  da faixa da ventoinha, timeout por ponto (20 s), piso 1,1 × marcha lenta, perdas USB por ponto no CSV, opções
-  persistentes, ruído com séries harmônicas, comando I0, PID da ventoinha, `estabilidade_chopper.py`, disco de chopper
-  (`hardware/chopper_disc/`), figura de conexões. Release 2.10.0 (tag + executável Windows) só depois do merge da PR #10.
+- `main`: interface 2.20.0 (PR de 10/12), firmware 2.7.1. Tags: v2.5.1 e v2.10.1; release 2.10.0 (executável Windows)
+  manual, pendente. Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
+  faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,
+  PID da ventoinha, `estabilidade_chopper.py`, disco de chopper (`hardware/chopper_disc/`), figura de conexões.
+- Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
+  1366×768, simulado automático, remoções; e a 2.5.1: varreduras da aba OPT101/INMP441 no padrão do Modo Duplo,
+  warm-up 600 s, Configurações enxuta). PR para main; tag v2.5.1 e executável Windows só depois do OK do Marcos.
 - Versões de firmware e interface são independentes (ver CLAUDE.md).
 
 ## Descobertas principais (detalhes em NOTAS_MEDIDAS.md)
@@ -71,8 +81,9 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   subtrair vetorialmente; testar distância/isolamento da ventoinha.
 
 ## Planos próximos
-- Chopper implementado (2.6–2.9, junto com watchdog de 5 s do laser): falta rodar a bateria completa e escolher a
-  subtração do fundo da ventoinha.
+- Chopper: cooler de 4 fios + disco com anéis de 2/4/8/16 furos; malha fechada de 1000 a 5800 rpm (07/12); pás
+  detectadas pelo OPT101 + tacômetro (2.12.0). Interface 2.13–2.15: duas fases + tabela rpm→duty, proteção do disco
+  PVC, troca de anel mantém a rpm. Controle do chopper fica na interface (decisão do Marcos, 09/12), sem mudar o firmware.
 - Obter medidas experimentais válidas nos próximos dias para um artigo (Marcos pedirá ajuda com dados e gráficos).
 - Laptop do lab (Windows 10, 1366×768): validar a 2.5.1. Medir o trimpot de ganho do OPT101 (500k // 1M interno).
 - PCB do SOI em standby.
@@ -91,5 +102,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - Abandonadas em 27/11 (a célula nova melhorou muito o sistema): sensor NTC na câmara, célula com espaçador,
   célula de volume mínimo, modelo de duas camadas, correção de deriva entre blocos.
 - Aguardam OK / firmware 2.1.0 (junto com o chopper): desligamento automático do laser.
+- Próxima atualização do firmware (avaliar, decisão do Marcos 07/12): controle do chopper na placa (anti-windup no
+  PID + tabela rpm→duty, hoje feitos pela interface 2.13.0) e leitura dos dois canais do I2S.
 - Separar ruído da sala × vibração por coerência entre dois INMP441 (Marcos testará).
 - Esta interface é a referência de estilo para QuadPV e TipGas.

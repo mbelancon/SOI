@@ -155,7 +155,7 @@ CAL_SWEEP_TAU = 2.0
 # (τ inicial, alto: o ruído acústico em baixa frequência é lento) e, a cada ponto, mede a flutuação da saída
 # dos lock-ins (desvio-padrão de S e de Δφ durante a medida, e a diferença entre a 1ª e a 2ª metade). Se a
 # flutuação está bem abaixo da Precisão, o τ do ponto seguinte diminui (a flutuação cai com 1/√τ); se passa
-# muito da Precisão, o ponto é refeito com τ maior. Cada ponto: espera 7τ + 0,3 s e média por max(1 s, 3τ).
+# muito da Precisão, o ponto é refeito com τ maior. Cada ponto: espera 7τ + 0,3 s e média por max(0.5 s, 2τ).
 ADAPT_TOL_DEF = 2.0       # precisão alvo da flutuação de S (%); a de Δφ é a mesma em radianos (2 % -> 1,15°)
 ADAPT_TAU0_DEF = 1.0      # τ inicial padrão (s) com o τ adaptativo (4 -> 1 s com a célula nova, bateria de 26/11)
 ADAPT_TAU_CAP = 1.0       # (4 -> 1 s em 26/11) τ max padrão (s) do modo adaptativo; o campo "τ max" do quadro define o teto (Marcos, 17/11)
@@ -232,7 +232,7 @@ def adapt_tau_min(f):
 
 def adapt_times(tau):
     """(espera, medida) de um ponto com o τ adaptativo."""
-    return 7.0 * tau + 0.3, max(1.0, 3.0 * tau)
+    return 7.0 * tau + 0.3, max(0.5, 2.0 * tau)
 
 
 CAL_SWEEP_PWM = 100.0
