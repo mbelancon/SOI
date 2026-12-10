@@ -10,6 +10,23 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). From the chopper noise analysis of 2026-12-10; items 1 to 3 approved by Marcos.
+
+### Changed
+- Chopper sweeps: a point is measured only after the tachometer has stayed within 0.5 % of the target for 1 s (and the
+  OPT101 is locked). After 20 s it is measured anyway if the OPT101 is locked, with a log line.
+- Chopper sweeps stop at 95 % of the calibrated maximum rpm; with the 2-hole ring, at 4400 rpm (147 Hz). The manual
+  frequency still uses the whole calibrated range.
+
+### Fixed
+- Blade detection could read the 120 Hz of the room lighting as the 10-hole ring (e.g. 120 Hz at 14.0 Hz rotation, ratio
+  8.57), also with the laser off. It now looks for a peak within 4 % of N × rotation for each ring N, ignoring mains
+  harmonics; when a ring falls on the mains frequency (2 holes at 3600 rpm) it reports no reading instead of guessing.
+- Logarithmic axes no longer add an SI multiplier to the axis name (10⁻⁶ in the name with 10² on the ticks): the ticks
+  carry the actual power of ten, and a narrow vertical range gets several labelled divisions instead of one.
+
 ## [2.18.2] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Reported by Marcos on 2026-12-10.

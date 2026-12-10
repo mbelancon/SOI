@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.18.2'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.19.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect

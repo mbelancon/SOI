@@ -2425,8 +2425,6 @@ EN.update({
         'In Chopper mode, outside sweeps, detects the ring every 2 s and changes the number of blades when\ntwo detections in a row agree.',
     'Detecção das pás: sem rotação no tacômetro.': 'Blade detection: no speed from the tachometer.',
     'Detecção das pás: OPT101 sem dados.': 'Blade detection: no OPT101 data.',
-    'Detecção das pás: rotação fora da faixa da FFT.': 'Blade detection: speed outside the FFT range.',
-    'Detecção das pás: o OPT101 não vê luz modulada.': 'Blade detection: the OPT101 sees no modulated light.',
     'Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe de 2, 4, 8 ou 16.':
         'Blade detection: light at %.1f Hz and rotation %.1f Hz (ratio %.2f), far from 2, 4, 8 or 16.',
     'Detecção das pás: luz em %.1f Hz, rotação %.1f Hz (razão %.2f): anel de %d.':
@@ -2456,8 +2454,6 @@ EN.update({
         'Holes of the disc ring the beam goes through (another value can be typed): f = blades × rpm / 60.\nThe ring list is edited in Settings.',
     'Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel do disco.\nPrecisa da ventoinha girando e do feixe passando pelo disco até o OPT101.':
         'Compares the light frequency on the OPT101 with the tachometer speed and picks the disc ring.\nNeeds the fan spinning and the beam going through the disc to the OPT101.',
-    'Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe dos anéis do disco (%s).':
-        'Blade detection: light at %.1f Hz and rotation %.1f Hz (ratio %.2f), far from the disc rings (%s).',
     'Sobreamostragem reduzida para %dx: o anel de %d furos chega a %.0f Hz.':
         'Oversampling reduced to %dx: the %d-hole ring reaches %.0f Hz.',
     'Anéis do disco:': 'Disc rings:',
@@ -2467,3 +2463,10 @@ EN.update({
 
 # 2.18.0: estado da detecção ao lado do número de furos
 EN.update({'✓ detectado': '✓ detected', 'sem leitura': 'no reading'})
+
+EN.update({'Detecção das pás: o OPT101 não vê luz modulada em nenhum anel do disco (%s) a %.1f Hz de rotação.':
+           'Blade detection: the OPT101 sees no modulated light for any disc ring (%s) at %.1f Hz rotation.'})
+EN.update({'Detecção das pás: o anel de %d cai sobre a rede elétrica (%.0f Hz); sem leitura nesta rotação.':
+           'Blade detection: the %d-hole ring falls on the mains frequency (%.0f Hz); no reading at this speed.'})
+EN.update({'Modo Chopper: ponto de %g Hz medido sem a rotação acomodar a ±0,5 %% em %.0f s.':
+           'Chopper mode: %g Hz point measured without the speed settling within ±0.5 %% in %.0f s.'})

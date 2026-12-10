@@ -25,6 +25,11 @@ class ChopperMixin:
     FAN_CAL_MARGIN = 0.0          # sem margem (Marcos, 02/12: com +5 % o mínimo ficou alto demais, 102 Hz contra 83 Hz estáveis)
     CHOPPER_READY_TIMEOUT = 20.0  # espera máxima (s) pela ventoinha e pelo OPT101 em cada ponto da varredura (pior caso medido: 5,6 s)
 
+    CHOPPER_SWEEP_FRAC = 0.95     # a varredura vai até 95 % da rpm máxima calibrada: no topo a malha não tem folga (10/12)
+    CHOPPER_RING2_MAX_RPM = 4400.0  # anel de 2 furos: acima disso o disco vibra na 2ª harmônica (10/12; 147 Hz)
+    CHOPPER_RPM_TOL = 0.005       # ponto da varredura: rotação a ±0,5 % do alvo …
+    CHOPPER_RPM_HOLD = 1.0        # … por 1 s antes de medir
+
     CHOPPER_PROMPT_MS = 30000     # sem resposta à pergunta de ponto que não chegou: escolhe "pular e ajustar a faixa"
 
     chopper_rpm_range = None      # (rpm mín, rpm máx) da faixa "boa"; None = não calibrada
@@ -57,7 +62,7 @@ class ChopperMixin:
     def _chopper_to_sweep_limits(self):
         '''A faixa calibrada (ou digitada) passa para o início e o fim da varredura em frequência (Marcos, 02/12):
         arredondados para dentro da faixa (0,1 Hz), para o primeiro e o último ponto serem atingíveis.'''
-        r = self.chopper_range_hz()
+        r = self.chopper_sweep_range_hz()
         if r is None or not hasattr(self, 'sp_dual_f0'):
             return
         f0, f1 = math.ceil(r[0] * 10 - 1e-6) / 10.0, math.floor(r[1] * 10 + 1e-6) / 10.0
@@ -72,11 +77,23 @@ class ChopperMixin:
         k = max(1, self.chopper_blades) / 60.0
         return r[0] * k, r[1] * k
 
+    def chopper_sweep_range_hz(self):
+        '''Faixa das varreduras: a calibrada, com teto de 95 % da rpm máxima e, no anel de 2 furos, de 4400 rpm.'''
+        r = self.chopper_rpm_range
+        if r is None:
+            return None
+        lo, hi = r
+        cap = hi * self.CHOPPER_SWEEP_FRAC
+        if self.chopper_blades == 2:
+            cap = min(cap, self.CHOPPER_RING2_MAX_RPM)
+        k = max(1, self.chopper_blades) / 60.0
+        return lo * k, (cap if cap > lo else hi) * k
+
     def _chopper_filter(self, vals):
         '''Frequências planejadas da varredura limitadas à faixa da ventoinha (só no modo Chopper).'''
         if not self.chopper_mode:
             return vals
-        r = self.chopper_range_hz()
+        r = self.chopper_sweep_range_hz()
         if r is None:
             return vals
         return [v for v in vals if r[0] * 0.999 <= v <= r[1] * 1.001]
@@ -266,6 +283,18 @@ class ChopperMixin:
             return True
         return box.clickedButton() is keep
 
+    def _chopper_rpm_settled(self, now):
+        '''Chamada a cada ciclo enquanto o ponto estabiliza: há quanto tempo o tacômetro está a ±0,5 % do alvo.'''
+        st = self.fan_state()
+        target = self._chopper_rpm(self.sp_freq.value())
+        if (st is None or getattr(self, '_fan_trans', None) is not None or target <= 0
+                or abs(st[0] - target) > self.CHOPPER_RPM_TOL * target):
+            self._rpm_ok_since = None
+            return False
+        if getattr(self, '_rpm_ok_since', None) is None:
+            self._rpm_ok_since = now
+        return now - self._rpm_ok_since >= self.CHOPPER_RPM_HOLD
+
     def _chopper_ready(self):
         '''Modo Chopper na varredura: OPT101 travado na frequência pedida (dentro de CHOPPER_FREQ_TOL).'''
         r = self.ext_ref
@@ -357,7 +386,7 @@ class ChopperMixin:
     # compara a frequência dominante da luz no OPT101 com a rotação do tacômetro (f_luz / f_rotação = pás).
     BLADE_RINGS_DEFAULT = (2, 10, 50)   # anéis do disco instalado; outra lista em Configurações
     BLADES_MAX = 200
-    BLADE_DETECT_TOL = 0.2        # razão f_luz/f_rot aceita até ±20 % do número de pás mais próximo
+    BLADE_DETECT_TOL = 0.04       # pico procurado a ±4 % de N × rotação, para cada anel N (2.18.3)
     BLADE_DETECT_MS = 2000        # período da detecção automática
     BLADE_DETECT_WIN = 1.0        # s de OPT101 usados na FFT
 
@@ -446,24 +475,37 @@ class ChopperMixin:
         w = self._hanning(n)
         spec = np.abs(np.fft.rfft(x * w))
         freq = np.fft.rfftfreq(n, 1.0 / RATE.FS)
-        band = (freq >= 0.6 * f_rot) & (freq <= min(1.25 * max(self.blade_rings) * f_rot, 0.45 * RATE.FS))
-        if band.sum() < 5:
-            return None, tr('Detecção das pás: rotação fora da faixa da FFT.')
-        sb, fb = spec[band], freq[band]
-        k = int(np.argmax(sb))
-        if sb[k] < 8.0 * float(np.median(sb)) or sb[k] * 2.0 / w.sum() < 2.0:   # pico fraco ou sem luz modulada
-            return None, tr('Detecção das pás: o OPT101 não vê luz modulada.')
-        if 0 < k < sb.size - 1:                                  # interpolação parabólica do pico
-            a, b, c = sb[k - 1], sb[k], sb[k + 1]
-            den = a - 2 * b + c
-            f_pk = fb[k] + (0.5 * (a - c) / den if den else 0.0) * (fb[1] - fb[0])
-        else:
-            f_pk = fb[k]
+        mains = np.zeros(freq.size, dtype=bool)                  # iluminação da sala: 60 Hz e harmônicos
+        for m in range(1, 9):
+            mains |= np.abs(freq - 60.0 * m) <= 1.5
+        floor = 8.0 * float(np.median(spec))
+        found = []                                               # (amplitude, anel, índice do pico)
+        for ring in self.blade_rings:
+            fe = ring * f_rot
+            if fe > 0.45 * RATE.FS:
+                continue
+            tol = max(self.BLADE_DETECT_TOL * fe, 1.5 * (freq[1] - freq[0]))
+            idx_ = np.nonzero((np.abs(freq - fe) <= tol) & ~mains)[0]
+            if not idx_.size:
+                continue
+            k = int(idx_[np.argmax(spec[idx_])])
+            if 0 < k < spec.size - 1 and spec[k] >= max(spec[k - 1], spec[k + 1]):   # pico, não a aba de outro
+                found.append((spec[k], ring, k))
+        amp, best, k = max(found, default=(0.0, None, 0))
+        for ring in self.blade_rings:      # anel que cai em cima da rede (2 furos a 3600 rpm = 120 Hz): não dá para separar
+            fe = ring * f_rot
+            if fe <= 0.45 * RATE.FS and any(abs(fe - 60.0 * m) <= 1.5 for m in range(1, 9)):
+                near = spec[np.abs(freq - fe) <= 1.5]
+                if near.size and near.max() >= max(amp, floor):
+                    return None, _t('Detecção das pás: o anel de %d cai sobre a rede elétrica (%.0f Hz); sem leitura '
+                                    'nesta rotação.', ring, fe)
+        if best is None or amp < floor or amp * 2.0 / w.sum() < 2.0:   # pico fraco ou sem luz modulada
+            return None, _t('Detecção das pás: o OPT101 não vê luz modulada em nenhum anel do disco (%s) a %.1f Hz de '
+                            'rotação.', ', '.join(map(str, self.blade_rings)), f_rot)
+        a, b, c = spec[k - 1], spec[k], spec[k + 1]              # interpolação parabólica do pico
+        den = a - 2 * b + c
+        f_pk = freq[k] + (0.5 * (a - c) / den if den else 0.0) * (freq[1] - freq[0])
         ratio = f_pk / f_rot
-        best = min(self.blade_rings, key=lambda m: abs(ratio / m - 1.0))
-        if abs(ratio / best - 1.0) > self.BLADE_DETECT_TOL:
-            return None, _t('Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe dos anéis do disco (%s).',
-                            f_pk, f_rot, ratio, ', '.join(map(str, self.blade_rings)))
         return best, _t('Detecção das pás: luz em %.1f Hz, rotação %.1f Hz (razão %.2f): anel de %d.',
                         f_pk, f_rot, ratio, best)
 

@@ -36,7 +36,7 @@ def _log_tick_strings(self, values, scale, spacing):
     if not len(values):
         return []
     if self.orientation not in ('bottom', 'top'):
-        return _thin_y_labels(self, values, _pg_log_tick_strings(self, values, scale, spacing))
+        return _thin_y_labels(self, values, _y_log_labels(self, values, scale, spacing))
     vals = np.asarray(values, dtype=float) + np.log10(scale)
     lo, hi = self.range if hasattr(self, 'range') else (vals.min(), vals.max())
     lo, hi = min(lo, hi) + np.log10(scale), max(lo, hi) + np.log10(scale)
@@ -71,6 +71,18 @@ def _log_tick_strings(self, values, scale, spacing):
     return out
 
 
+def _y_log_labels(axis, values, scale, spacing):
+    '''Rótulos do eixo y log: os do pyqtgraph nas divisões 1…9×10ˣ; nas lineares (faixa estreita), m·10ˣ com três
+    algarismos (o "%0.1g" do pyqtgraph escreveria 2,4·10⁻⁷ como 2·10⁻⁷).'''
+    v = np.asarray(values, dtype=float) + np.log10(scale)
+    exps = np.floor(v + 1e-6)
+    mant = 10 ** (v - exps)
+    if not np.any(np.abs(mant - np.round(mant)) > 1e-3):
+        return _pg_log_tick_strings(axis, values, scale, spacing)
+    return [f'{x:.4g}' if -3 <= e <= 3 else f'{m:.3g}·10' + str(int(e)).translate(_SUP)
+            for x, m, e in zip(10 ** v, mant, exps)]
+
+
 def _thin_y_labels(axis, values, labels):
     '''Eixo y log: apaga os rótulos que encostariam num vizinho (prioridade 1, 2, 5, 3 …).'''
     lo, hi = axis.range
@@ -78,6 +90,8 @@ def _thin_y_labels(axis, values, labels):
     rank = {1: 0, 2: 1, 5: 2, 3: 3, 4: 4, 6: 5, 8: 6, 7: 7, 9: 8}
     v = np.asarray(values, dtype=float)
     mant = np.round(10 ** (v - np.floor(v + 1e-6))).astype(int)
+    if np.any(np.abs(10 ** (v - np.floor(v + 1e-6)) - mant) > 1e-3):
+        mant = np.zeros(len(v), dtype=int)              # divisões lineares: sem prioridade, de baixo para cima
     out, used = [''] * len(v), []
     for i in sorted(range(len(v)), key=lambda i: (rank.get(int(mant[i]), 9), v[i])):
         if all(abs(v[i] - u) * ppd >= 14.0 for u in used):
@@ -90,9 +104,9 @@ _pg_log_tick_values = pg.AxisItem.logTickValues
 
 
 def _log_tick_values(self, minVal, maxVal, size, stdTicks):
-    '''Faixa estreita no eixo x log (1100 a 1900 Hz não tem 1…9×10ˣ suficiente): divisões lineares redondas.'''
+    '''Faixa estreita num eixo log (1100 a 1900 Hz não tem 1…9×10ˣ suficiente): divisões lineares redondas.'''
     ticks = _pg_log_tick_values(self, minVal, maxVal, size, stdTicks)
-    if self.orientation in ('bottom', 'top') and maxVal - minVal < 1.0:
+    if maxVal - minVal < 1.0:
         n = sum(1 for e in range(int(np.floor(minVal)), int(np.ceil(maxVal)) + 1) for m in range(1, 10)
                 if minVal <= e + np.log10(m) <= maxVal)
         if n < 3:
@@ -107,6 +121,22 @@ def _log_tick_values(self, minVal, maxVal, size, stdTicks):
 
 pg.AxisItem.logTickValues = _log_tick_values
 pg.AxisItem.logTickStrings = _log_tick_strings
+
+
+_pg_update_si_prefix = pg.AxisItem.updateAutoSIPrefix
+
+
+def _update_si_prefix(self):
+    '''Eixo logarítmico sem prefixo SI: os rótulos já são potências de 10, e o multiplicador no nome do eixo ("x1e-06",
+    com 10² nas divisões) era uma segunda notação em cima da primeira.'''
+    if not self.logMode:
+        return _pg_update_si_prefix(self)
+    self.autoSIPrefixScale = 1.0
+    self.labelUnitPrefix = ''
+    self._updateLabel()
+
+
+pg.AxisItem.updateAutoSIPrefix = _update_si_prefix
 
 
 _pg_set_title = pg.PlotItem.setTitle

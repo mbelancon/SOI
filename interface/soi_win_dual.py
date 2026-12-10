@@ -2,6 +2,7 @@
 '''Modo Duplo: gráficos, planejamento (τ, tempos, frequências a evitar), varredura manual e Sinal x t.
 
 Métodos da janela principal (LockInWindow em soi_controller.py), separados por assunto.'''
+import math
 from soi_comum import *  # noqa: F401,F403
 
 
@@ -294,6 +295,9 @@ class DualMixin:
     def _dual_planned_f(self, kind, raw=False):
         sp0, sp1, space, spn, _ = self.dual_fw[kind]
         f0, f1 = sorted((sp0.value(), sp1.value()))
+        r = self.chopper_sweep_range_hz() if self.chopper_mode else None
+        if r is not None and max(f0, r[0]) < min(f1, r[1]):      # o número de pontos vale para a faixa possível
+            f0, f1 = max(f0, math.ceil(r[0] * 10 - 1e-6) / 10), min(f1, math.floor(r[1] * 10 + 1e-6) / 10)
         if space.currentIndex() == 0:
             n = max(2, int(round(spn.value())))
             vals = [round(float(v), 3) for v in np.geomspace(f0, f1, n)]
