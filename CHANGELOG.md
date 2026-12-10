@@ -10,6 +10,14 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.19.1] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Changed
+- Logarithmic vertical axis with up to 1.5 decades in view: the power of ten goes in the axis name (×10⁻⁷) and the ticks
+  are plain numbers below 10. With more decades the ticks are powers of ten and the name has no factor.
+
 ## [2.19.0] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). From the chopper noise analysis of 2026-12-10; items 1 to 3 approved by Marcos.

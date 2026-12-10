@@ -72,9 +72,12 @@ def _log_tick_strings(self, values, scale, spacing):
 
 
 def _y_log_labels(axis, values, scale, spacing):
-    '''Rótulos do eixo y log: os do pyqtgraph nas divisões 1…9×10ˣ; nas lineares (faixa estreita), m·10ˣ com três
-    algarismos (o "%0.1g" do pyqtgraph escreveria 2,4·10⁻⁷ como 2·10⁻⁷).'''
+    '''Rótulos do eixo y log. Com o fator no nome do eixo (ou valores perto de 1), números simples; com várias décadas,
+    os do pyqtgraph (potências de 10).'''
+    lo, hi = sorted(axis.range)
     v = np.asarray(values, dtype=float) + np.log10(scale)
+    if hi - lo <= 1.5 and axis.label.isVisible() and axis.autoSIPrefix:
+        return [f'{x:.4g}' for x in 10 ** v]
     exps = np.floor(v + 1e-6)
     mant = 10 ** (v - exps)
     if not np.any(np.abs(mant - np.round(mant)) > 1e-3):
@@ -127,15 +130,33 @@ _pg_update_si_prefix = pg.AxisItem.updateAutoSIPrefix
 
 
 def _update_si_prefix(self):
-    '''Eixo logarítmico sem prefixo SI: os rótulos já são potências de 10, e o multiplicador no nome do eixo ("x1e-06",
-    com 10² nas divisões) era uma segunda notação em cima da primeira.'''
+    '''Eixo logarítmico sem prefixo SI do pyqtgraph. No eixo y, com até uma década e meia à vista, o fator 10ˣ vai para
+    o nome do eixo e as divisões ficam como números abaixo de 10 (pedido do Marcos, 10/12); com mais décadas, as
+    divisões são as potências (10ⁿ) e o nome não leva fator. O eixo x nunca leva fator.'''
     if not self.logMode:
         return _pg_update_si_prefix(self)
-    self.autoSIPrefixScale = 1.0
+    sc = 1.0
+    if self.orientation in ('left', 'right') and self.label.isVisible():
+        lo, hi = sorted(self.range)
+        if hi - lo <= 1.5:
+            sc = 10.0 ** -int(np.floor(hi + np.log10(self.scale) - 1e-6))
+    self.autoSIPrefixScale = sc
     self.labelUnitPrefix = ''
     self._updateLabel()
 
 
+_pg_label_string = pg.AxisItem.labelString
+
+
+def _label_string(self):
+    if not (self.logMode and self.autoSIPrefix and self.autoSIPrefixScale != 1.0 and not self.labelUnits):
+        return _pg_label_string(self)
+    factor = '(×10' + str(int(round(-np.log10(self.autoSIPrefixScale)))).translate(_SUP) + ')'
+    style = ';'.join(f'{k}: {v}' for k, v in self.labelStyle.items())
+    return f"<span style='{style}'>{self.labelText} {factor}</span>"
+
+
+pg.AxisItem.labelString = _label_string
 pg.AxisItem.updateAutoSIPrefix = _update_si_prefix
 
 
