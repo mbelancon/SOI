@@ -14,20 +14,39 @@ _SUP = str.maketrans('0123456789-', '⁰¹²³⁴⁵⁶⁷⁸⁹⁻')
 _pg_log_tick_strings = pg.AxisItem.logTickStrings
 
 
+def _full_value_labels(vals, mant, ppd, lo):
+    """Rótulos por extenso de um eixo log sem década à vista: por prioridade (1, 2, 5, 3, 4, 6, 8, 7, 9), só os que
+    não encostam num já colocado (600 a 4600 Hz sobrepunha tudo)."""
+    rank = {1: 0, 2: 1, 5: 2, 3: 3, 4: 4, 6: 5, 8: 6, 7: 7, 9: 8}
+    labels = [f'{v:.4g}' for v in 10 ** vals]
+    out, used = [''] * len(vals), []
+    for i in sorted(range(len(vals)), key=lambda i: (rank.get(int(round(mant[i])), 9), vals[i])):
+        x, w = (vals[i] - lo) * ppd, 8.0 * len(labels[i]) + 6.0
+        if all(abs(x - x2) >= (w + w2) / 2 for x2, w2 in used):
+            out[i] = labels[i]
+            used.append((x, w))
+    return out
+
+
 def _log_tick_strings(self, values, scale, spacing):
     """Eixo x logarítmico (frequência): décadas como 10ˣ e, entre elas, só o algarismo (2 … 9) em vez de 2·10ˣ,
-    que se sobrepunha em faixas grandes. Com menos de uma década à vista, o valor inteiro (200, 300 …).
-    Se as divisões ficam apertadas, mostra só 2 e 5 (ou só as décadas). O eixo y continua como no pyqtgraph."""
-    if self.orientation not in ('bottom', 'top') or not len(values):
-        return _pg_log_tick_strings(self, values, scale, spacing)
+    que se sobrepunha em faixas grandes. Sem nenhuma década à vista (200 a 800 Hz), o valor inteiro, só nos pontos
+    que cabem sem sobrepor. Se as divisões ficam apertadas, mostra só 2 e 5 (ou só as décadas). O eixo y continua
+    como no pyqtgraph."""
+    if not len(values):
+        return []
+    if self.orientation not in ('bottom', 'top'):
+        return _thin_y_labels(self, values, _pg_log_tick_strings(self, values, scale, spacing))
     vals = np.asarray(values, dtype=float) + np.log10(scale)
     lo, hi = self.range if hasattr(self, 'range') else (vals.min(), vals.max())
-    span = max(abs(hi - lo), 1e-9)
+    lo, hi = min(lo, hi) + np.log10(scale), max(lo, hi) + np.log10(scale)
+    span = max(hi - lo, 1e-9)
     exps = np.floor(vals + 1e-6)
     mant = np.round(10 ** (vals - exps), 6)
     decade = np.isclose(mant, 1.0)
-    if not decade.any() or span < 1.0:
-        return [f'{v:.4g}' for v in 10 ** vals]
+    linear = np.any(np.abs(mant - np.round(mant)) > 1e-3)     # divisões lineares (faixa estreita, _log_tick_values)
+    if linear or np.ceil(lo - 1e-9) > np.floor(hi + 1e-9):    # ou nenhuma década à vista
+        return _full_value_labels(vals, mant, max(self.width(), 1.0) / span, lo)
     ppd = max(self.width(), 1.0) / span                        # pixels por década
     gap = 16.0                                                 # px entre centros de rótulos vizinhos ("9" e "10¹")
     if ppd * np.log10(10 / 9) >= gap:
@@ -51,6 +70,41 @@ def _log_tick_strings(self, values, scale, spacing):
     return out
 
 
+def _thin_y_labels(axis, values, labels):
+    '''Eixo y log: apaga os rótulos que encostariam num vizinho (prioridade 1, 2, 5, 3 …).'''
+    lo, hi = axis.range
+    ppd = max(axis.height(), 1.0) / max(abs(hi - lo), 1e-9)
+    rank = {1: 0, 2: 1, 5: 2, 3: 3, 4: 4, 6: 5, 8: 6, 7: 7, 9: 8}
+    v = np.asarray(values, dtype=float)
+    mant = np.round(10 ** (v - np.floor(v + 1e-6))).astype(int)
+    out, used = [''] * len(v), []
+    for i in sorted(range(len(v)), key=lambda i: (rank.get(int(mant[i]), 9), v[i])):
+        if all(abs(v[i] - u) * ppd >= 14.0 for u in used):
+            out[i] = labels[i]
+            used.append(v[i])
+    return out
+
+
+_pg_log_tick_values = pg.AxisItem.logTickValues
+
+
+def _log_tick_values(self, minVal, maxVal, size, stdTicks):
+    '''Faixa estreita no eixo x log (1100 a 1900 Hz não tem 1…9×10ˣ suficiente): divisões lineares redondas.'''
+    ticks = _pg_log_tick_values(self, minVal, maxVal, size, stdTicks)
+    if self.orientation in ('bottom', 'top') and maxVal - minVal < 1.0:
+        n = sum(1 for e in range(int(np.floor(minVal)), int(np.ceil(maxVal)) + 1) for m in range(1, 10)
+                if minVal <= e + np.log10(m) <= maxVal)
+        if n < 3:
+            f0, f1 = 10.0 ** minVal, 10.0 ** maxVal
+            raw = (f1 - f0) / 5.0
+            mag = 10.0 ** np.floor(np.log10(raw))
+            step = mag * min((m for m in (1, 2, 2.5, 5, 10) if m * mag >= raw), default=10)
+            vals = np.arange(np.ceil(f0 / step), np.floor(f1 / step) + 1) * step
+            return [(None, list(np.log10(vals[vals > 0])))]
+    return ticks
+
+
+pg.AxisItem.logTickValues = _log_tick_values
 pg.AxisItem.logTickStrings = _log_tick_strings
 
 

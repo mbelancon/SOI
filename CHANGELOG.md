@@ -10,6 +10,16 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.18.1] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Reported by Marcos on 2026-12-10.
+
+### Fixed
+- Logarithmic frequency axis with less than a decade in view (e.g. 600 to 4600 Hz): the power of ten was gone and the full
+  values overlapped. A visible decade is now shown as 10ˣ with single digits around it; with no decade in view, only the
+  full values that fit are written, and very narrow ranges (1100 to 1900 Hz) get round linear divisions instead of none.
+- Logarithmic y axis: labels that would touch a neighbour are dropped.
+
 ## [2.18.0] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
