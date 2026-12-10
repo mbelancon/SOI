@@ -79,19 +79,42 @@ AUDIO_FS = 48000          # = AUDIO_FS_HZ do firmware (nominal)
 I2S_CLK_HZ = 1e6 * 384 / 5
 AUDIO_FS_REAL = I2S_CLK_HZ / 64.0 / round(I2S_CLK_HZ / 64.0 / AUDIO_FS)
 MOD_TIMER_CLK_HZ = 84e6   # TIM4 (APB1 x2), mesmo cristal do I2S
-# Atraso da referência do lock-in do OPT101 em relação à luz (cadeia digital): a fase do PLL vale 0 no
-# centro do bloco em que o REF (maioria das OSR amostras) sobe, em média (OSR-1)/2 amostras do ADC
-# (200 kHz) depois da borda do rótulo (7,5 com OSR 16); o rótulo segue a escrita do DMA, 12 ciclos do ADC
-# (21 MHz) depois do instante amostrado, e o CCR1 do laser muda ~0,2 µs depois do rótulo. Soma
-# +360°·f·opt_ref_delay() à fase do OPT101 (conferido com simulação do firmware: erro < 0,05° até 1,7 kHz).
 def opt_fft_size():
     '''Pontos da FFT da faixa completa do OPT101: 4096 a 12,5 kS/s, proporcional à taxa (mesma resolução).'''
     return int(OPT_FFT_SIZE * max(1, round(RATE.FS / 12500.0))) if RATE.FS >= 12500.0 else OPT_FFT_SIZE
 
 
+# Convenção de fase gravada nos CSVs do Modo Duplo e nas calibrações (chave "# Convencao_fase"). 2 (2.21.0): a fase
+# do OPT101 é medida em relação à própria luz (onda quadrada que liga em θ = 0) nos modos laser PWM e chopper, sem
+# depender do OSR, e Δφ = φ_INMP441 − φ_OPT101 sai igual nos dois modos. 1 (arquivos sem a chave): com laser PWM a
+# fase do OPT101 vinha com +360°·f·opt_ref_delay(OSR) a mais (Δφ atrasado 41,7 µs com OSR 16); com chopper vinha com
+# −360°·f·opt_ref_delay_v1(OSR) (Δφ adiantado 16,7 µs com OSR 8). legacy_opt_phase_shift converte.
+PHASE_CONVENTION = 2
+
+
 def opt_ref_delay(osr=None):
+    '''Atraso médio (s) da referência do PLL do OPT101 (modulação eletrônica) em relação à luz. A fase do PLL vale 0
+    no centro do bloco de OSR amostras em que o REF (maioria estrita das OSR amostras, empate = 0) sobe: em média
+    floor(OSR/2) amostras do ADC (200 kHz) depois da primeira amostra com o rótulo novo, e esta fica, em média, meia
+    amostra depois da troca do rótulo. O rótulo segue a escrita do DMA (12 ciclos do ADC a 21 MHz depois do instante
+    amostrado) e o laser muda ~0,2 µs depois dele. 41,7 µs com OSR 16, 21,7 µs com OSR 8 (conferido com fluxos
+    sintéticos do firmware passados pelo PyLockIn: diferença < 0,3 µs).'''
     osr = int(round(RAW_FS / RATE.FS)) if osr is None else int(osr)
-    return 0.5 * (osr - 1) / RAW_FS - 12.0 / 21e6 - 0.2e-6
+    return (osr // 2 + 0.5) / RAW_FS - 12.0 / 21e6 - 0.2e-6
+
+
+def opt_ref_delay_v1(osr):
+    '''Fórmula usada até a 2.20.2 (só para converter arquivos da convenção 1 feitos com chopper/modulação óptica).'''
+    return 0.5 * (int(osr) - 1) / RAW_FS - 12.0 / 21e6 - 0.2e-6
+
+
+def legacy_opt_phase_shift(f, optical, osr):
+    '''Graus a somar à fase do OPT101 (e a subtrair de Δφ) de um arquivo da convenção 1 para levá-lo à 2. f = frequência
+    real (Hz); optical = modulação óptica (chopper ou externa); osr = sobreamostragem usada na medida.'''
+    f = np.asarray(f, dtype=np.float64)
+    if optical:
+        return 360.0 * f * opt_ref_delay_v1(osr)
+    return -360.0 * f * opt_ref_delay(osr)
 
 
 def boxcar_gain(f, osr, fs_raw=RAW_FS):

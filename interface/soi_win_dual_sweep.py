@@ -159,6 +159,8 @@ class DualSweepMixin:
             self.dual_params['modulacao'] = (
                 ('chopper', int(self.chopper_blades), r) if self.chopper_mode
                 else ('externa', 0, None) if self.ext_mode else ('laser', 0, None))
+            self.dual_params['osr'] = int(self.osr)     # OSR da medida (cabeçalho do CSV; 2.21.0)
+            self.dual_params.pop('phase_note', None)
         try:
             self.save_settings()                # guarda as opções da varredura antes de começar (Marcos, 02/12)
         except Exception as e:
@@ -1203,11 +1205,12 @@ class DualSweepMixin:
         if not path:
             return
         try:
-            with open(path, encoding='utf-8') as fh:
-                rows = [ln.strip().split(',') for ln in fh if ln.strip() and not ln.startswith('#')]
-            head, data = rows[0], np.array([[float(v) for v in r] for r in rows[1:]])
-            col = {name: data[:, head.index(name)] for name in
-                   ('Frequencia_Hz', 'OPT101_R', 'OPT101_Fase_Graus', 'OPT101_Fase_DP')}
+            kind, rows, _ = load_dual_csv(path)       # converte a convenção de fase dos arquivos antigos
+            if kind != 'F':
+                raise ValueError
+            data = np.array(rows, dtype=float)
+            col = {'Frequencia_Hz': data[:, 0], 'OPT101_R': data[:, 1], 'OPT101_Fase_Graus': data[:, 7],
+                   'OPT101_Fase_DP': data[:, 8]}
         except (OSError, ValueError, IndexError):
             self.flash(f'Medir τ do sensor: arquivo inválido ({os.path.basename(path)}).', 6.0)
             return
@@ -1279,6 +1282,14 @@ class DualSweepMixin:
             with open(csv_path, 'w', newline='', encoding='utf-8') as f:
                 f.write(f"# Modo Duplo - {now_dt.strftime('%Y-%m-%d %H:%M:%S')}\n# {what}\n"
                         f"# Medida: {q['mode']}; {tau}\n# Celula = {self.cmb_cell.currentData() or 'Camara'}\n")
+                # Convenção de fase (2.21.0): fase do OPT101 relativa à luz nos dois modos, sem depender do OSR
+                f.write(f'# Convencao_fase = {PHASE_CONVENTION} (fase do OPT101 relativa à luz, igual com laser PWM e '
+                        'chopper e independente do OSR; arquivos sem esta linha são convertidos ao abrir)\n')
+                osr_v = q.get('osr') or (None if resave else int(self.osr))
+                if osr_v:
+                    f.write(f'# OSR = {int(osr_v)}\n')
+                if q.get('phase_note'):
+                    f.write(f"# {q['phase_note']}\n")
                 ext_cols = q.get('mod') == 'optica' and len(getattr(self, 'dual_fstd', [])) == len(self.dual_results)
                 if not resave and q.get('t_start') and not q.get('t_end'):
                     q['t_end'] = now_dt

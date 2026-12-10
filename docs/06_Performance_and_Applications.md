@@ -46,7 +46,7 @@ The result is a system response with a rise time on the order of **0.1 ms** (sma
 
 ## Frequency-domain measurements: lock-in
 
-The OPT101 lock-in gives magnitude and phase at the fundamental modulation frequency, up to **5 kHz**. For a first-order process, tan φ = 2πfτ, so phase versus frequency measures τ without having to resolve the edge in time. The interface already compensates the digital delay of the reference (constant `OPT_REF_DELAY`). The remaining delays (oversampling boxcar and OPT101 bandwidth) are the same for any sample and can be removed by measuring the laser light directly, without a sample.
+The OPT101 lock-in gives magnitude and phase at the fundamental modulation frequency, up to **5 kHz**. For a first-order process, tan φ = 2πfτ, so phase versus frequency measures τ without having to resolve the edge in time. The interface already compensates the digital delay of the reference (`opt_ref_delay`, since 2.21.0 in the lock-in itself). The remaining delays (oversampling boxcar and OPT101 bandwidth) are the same for any sample and can be removed by measuring the laser light directly, without a sample.
 
 In principle, this extends the reach to **τ of a few tens of µs** (at 5 kHz, τ = 30 µs gives φ ≈ 43°). It has not yet been validated on the system. The frequency sweep in the OPT101 tab already performs this measurement, and the model fitting in Modo Duplo is a starting point.
 

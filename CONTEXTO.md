@@ -57,6 +57,8 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
+- Branch `claude/project-thread-3h7ona`: interface 2.21.0 (convenção de fase 2: Δφ igual com laser e chopper e
+  independente do OSR; chave `# Convencao_fase` nos CSVs/CAL), aprovada pelo Marcos em 10/12; falta PR para main.
 - `main`: interface 2.20.2, firmware 2.7.1. Release v2.20.2 publicada em 10/12 (tag `v*` na main gera o executável
   e a release sozinha). Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
   faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,
@@ -80,8 +82,10 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   reprodutível (~3 %), fase ~oposta (|S| subestimado 26–34 %, Δφ quase igual). Medir o bloqueado no mesmo bloco e
   subtrair vetorialmente; testar distância/isolamento da ventoinha.
 - Célula V2 (10/12): chopper anel de 50 = laser direto em forma de S (~1 %) até 2,49 kHz; acima de 3 kHz 74 % dos
-  pontos têm a rotação mudando na média (S ainda ≤ 4,5 %). Fase do chopper adiantada 59 µs em relação ao laser (causa
-  em aberto). R_OPT101 muda ×2,7 entre varreduras: só forma e fase. Artigo passou para os dados V2 (V1 em
+  pontos têm a rotação mudando na média (S ainda ≤ 4,5 %). Fase do chopper adiantada 59 µs em relação ao laser: era a
+  convenção de fase da interface, dependente do OSR (FASE_CHOPPER.md); corrigida na 2.21.0, arquivos antigos convertidos
+  ao abrir. Sobra uma constante de −7 a +2° entre chopper e laser (geometria do feixe). R_OPT101 muda ×2,7 entre
+  varreduras: só forma e fase. Artigo passou para os dados V2 (V1 em
   Artigo/dados/celula_V1_20261203). Relatório em Medidas/analise_celula_V2_20261210.
 
 ## Planos próximos

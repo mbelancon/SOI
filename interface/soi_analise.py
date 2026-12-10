@@ -86,6 +86,12 @@ def load_mic_calibration(path):
             m = re.match(r'#\s*Verificacao_2a_referencia:\s*(.+)$', ln)
             if m:
                 meta['Verificacao2'] = m.group(1).strip()
+            m = re.match(r'#\s*(Convencao_fase|OSR)\s*=\s*(\d+)', ln)
+            if m:
+                meta[m.group(1)] = int(m.group(2))
+            m = re.match(r'#\s*Amostra_[AB]\s*=\s*.*\(([^()]+\.csv)\)\s*$', ln)
+            if m:
+                meta.setdefault('fontes', []).append(m.group(1))
         lines = [ln for ln in raw if not ln.startswith('#')]
         head = lines[0].split(',')
         data = np.array([[float(v) for v in ln.split(',')] for ln in lines[1:]])
@@ -102,6 +108,10 @@ def load_mic_calibration(path):
         return None
     if ok.sum() < 2:
         return None
+    phase_note = None
+    if meta.get('Convencao_fase', 1) < 2:
+        flat = (data[:, head.index('Faixa_Plana')] > 0) if 'Faixa_Plana' in head else np.zeros(f.size, dtype=bool)
+        ph, phase_note = convert_legacy_cal_phase(path, f, ph, ok, flat, meta)
     k = np.argsort(f[ok])
     # Sem as chaves (calibrações até a 2.0.0): folha de Al em OPC, sem verificação registrada
     ver = meta.get('Verificada')
@@ -113,9 +123,40 @@ def load_mic_calibration(path):
             'agree': None if agree is None else agree[ok][k],
             'sens_rel_e': None if sens_e is None else np.abs(sens_e[ok][k]) / sens[ok][k],
             'phase_e': None if ph_e is None else np.abs(ph_e[ok][k]),
-            'method': meta.get('Metodo', ''),
+            'method': meta.get('Metodo', ''), 'phase_note': phase_note,
             'verified': None if ver is None else ver.lower().startswith('s'),
             'verify_txt': meta.get('Verificacao', '').split(' - problemas: ')[-1] if ver and not ver.lower().startswith('s') else ''}
+
+
+def convert_legacy_cal_phase(path, f, ph, ok, flat, meta):
+    '''Fase do sistema de uma calibração da convenção 1 levada à 2: soma o termo de atraso das varreduras de origem e
+    tira de novo φ0 (média na faixa plana), como a calibração faria com as varreduras já na convenção 2. A modulação e
+    o OSR vêm das varreduras de origem (Amostra_A/B na mesma pasta); sem elas, laser PWM com o OSR padrão.'''
+    optical, osr, how = False, meta.get('OSR'), 'registrado'
+    for name in meta.get('fontes', []):
+        src = os.path.join(os.path.dirname(path), name)
+        try:
+            kind, rows, prm = load_dual_csv(src, convert=False)
+        except (OSError, ValueError, IndexError):
+            continue
+        optical = prm.get('optical_hdr', False)
+        if osr is None:
+            osr = prm.get('osr')
+        if osr is None and optical:
+            vals = np.array([r[0] for r in rows], dtype=np.float64)
+            osr, how = guess_legacy_optical_osr(vals, [r[7] for r in rows]), 'estimado pela fase do OPT101'
+        break
+    if osr is None:
+        osr, how = OSR_DEFAULT, 'suposto (padrão)'
+    fa = f if optical else np.array([actual_mod_freq(v) for v in f])
+    new = ph - legacy_opt_phase_shift(fa, optical, osr)      # Δφ = φ_INMP441 − φ_OPT101: sinal oposto ao do OPT101
+    ref = (flat & ok) if (flat & ok).any() else ok
+    phi0 = float(np.degrees(np.angle(np.mean(np.exp(1j * np.radians(new[ref]))))))
+    new = new - phi0
+    new -= 360.0 * np.round(np.median(new[ref]) / 360.0)
+    note = (f'Calibração convertida da convenção de fase 1 ao abrir ({"modulação óptica" if optical else "laser PWM"}, '
+            f'OSR {osr} {how})')
+    return new, note
 
 
 CAL_VER_DB = 1.5        # desvio rms máximo (dB) da 2ª referência corrigida em relação a f^-n
@@ -342,7 +383,8 @@ def write_two_sample_cal(path, cal, a, b, cell, file_a='', file_b='', tau_sensor
                  + "# Fase_Sistema = média de Δφ(INMP441 - OPT101) das duas amostras - φ0 (φ0 = fase média na faixa plana); "
                  "Valido = 0 para SNR baixo ou ponto excluído; Concorda = 1 dentro da faixa em que a razão A/B é constante\n"
                  f"# {cal['flat_txt']}\n"
-                 f"# OPT101_tau_sensor_s = {tau_sensor:.6g}\n")
+                 f"# OPT101_tau_sensor_s = {tau_sensor:.6g}\n"
+                 f"# Convencao_fase = {PHASE_CONVENTION}\n")
         fh.write('Frequencia_Hz,Sensibilidade_Rel,Sensibilidade_Rel_DP,Sensibilidade_Fit,Fase_Sistema_Graus,'
                  'Fase_DP,Valido,Faixa_Plana,No_Ajuste,Concorda\n')
         for i in range(f.size):
@@ -385,7 +427,58 @@ DUAL_POINT_COLUMNS = ('Tau_s', 'Tempo_ponto_s', 'Refeito', 'Flutuacao_S_Pct', 'F
 DUAL_DRIFT_COLUMNS = ('Deriva_S_Pct', 'Deriva_Fase_Graus', 'Deriva_OPT101_Pct', 'Deriva_INMP441_Pct')
 
 
-def load_dual_csv(path):
+OPTICAL_MOD_RE = r'# Modulacao = (optica|externa|chopper)'
+
+
+def header_phase_convention(header):
+    '''Convenção de fase de um cabeçalho (# Convencao_fase = N); 1 sem a chave (arquivos até a 2.20.2).'''
+    m = re.search(r'#\s*Convencao_fase\s*=\s*(\d+)', header)
+    return int(m.group(1)) if m else 1
+
+
+def header_osr(header):
+    m = re.search(r'#\s*OSR\s*=\s*(\d+)', header)
+    return int(m.group(1)) if m else None
+
+
+def guess_legacy_optical_osr(f, opt_phase):
+    '''OSR de uma medida antiga com modulação óptica, pela fase do OPT101: na convenção 1 ela vale
+    −90° − 360°·f·opt_ref_delay_v1(OSR). Escolhe o OSR de OSR_CHOICES mais próximo da mediana do atraso.'''
+    f = np.asarray(f, dtype=np.float64)
+    ph = np.asarray(opt_phase, dtype=np.float64)
+    ok = np.isfinite(f) & np.isfinite(ph) & (f >= 300.0)
+    if not ok.any():
+        return OSR_DEFAULT
+    d = np.median(wrap_deg(-90.0 - ph[ok]) / (360.0 * f[ok]))
+    return min(OSR_CHOICES, key=lambda o: abs(opt_ref_delay_v1(o) - d))
+
+
+def convert_legacy_dual_rows(rows, kind, params, header):
+    '''Leva as linhas de um CSV do Modo Duplo da convenção de fase 1 para a 2 (só a fase do OPT101 muda; Δφ muda
+    junto). Devolve (linhas, texto para o cabeçalho ao salvar de novo).'''
+    optical = bool(re.search(OPTICAL_MOD_RE, header))
+    vals = np.array([r[0] for r in rows], dtype=np.float64)
+    if kind == 'F':
+        f = vals if optical else np.array([actual_mod_freq(v) for v in vals])
+    else:
+        fr = params.get('freq') or 0.0
+        f = np.full(vals.size, fr if optical else actual_mod_freq(fr))
+    osr = header_osr(header)
+    how = 'registrado'
+    if osr is None:
+        if optical:
+            osr, how = guess_legacy_optical_osr(f, [r[7] for r in rows]), 'estimado pela fase do OPT101'
+        else:
+            osr, how = OSR_DEFAULT, 'suposto (padrão)'
+    sh = legacy_opt_phase_shift(f, optical, osr)
+    out = [r[:7] + (float(wrap_deg(r[7] + d)),) + r[8:] for r, d in zip(rows, sh)]
+    note = (f'Convertido da convenção de fase 1 ao abrir ({"modulação óptica" if optical else "laser PWM"}, '
+            f'OSR {osr} {how}): fase do OPT101 {"+" if optical else "−"}360°·f·'
+            f'{abs(sh[-1]) / (360.0 * f[-1]) * 1e6 if f[-1] > 0 else 0.0:.1f} µs')
+    return out, note
+
+
+def load_dual_csv(path, convert=True):
     '''Lê um CSV do Modo Duplo (varredura em frequência ou casada em PWM, inclusive os formatos antigos).
     Devolve (tipo 'F' ou 'P', linhas (valor, 8 colunas de DUAL_COLUMNS), parâmetros da varredura).
     Levanta ValueError se o arquivo não for do Modo Duplo.'''
@@ -443,6 +536,13 @@ def load_dual_csv(path):
         params['pwm'] = num(r'PWM\s*([\d.]+)\s*%', header) or 0.0
     if kind == 'P' and params['freq'] is None:
         params['freq'] = num(r'modulação\s*([\d.]+)\s*Hz', header) or 0.0
+    params['osr'] = header_osr(header)
+    params['phase_conv'] = header_phase_convention(header)
+    params['optical_hdr'] = bool(re.search(OPTICAL_MOD_RE, header))
+    if params['phase_conv'] < 2 and convert:
+        rows, params['phase_note'] = convert_legacy_dual_rows(rows, kind, params, header)
+    else:
+        params['phase_note'] = next(iter(re.findall(r'# (Convertido da convenção de fase 1[^\n]+)', header)), None)
     return kind, rows, params
 
 
@@ -925,8 +1025,8 @@ def fit_resonance(f, s, s_rel, dphi, dphi_e, target='both', window=None):
 
 
 def opt_digital_phase(f, hp_cutoff, mains=False, fs=None):
-    '''Fase (graus) que a cadeia digital soma à fundamental do OPT101 em f (frequência real): atraso da
-    referência (opt_ref_delay(), depende do OSR), passa-altas de remoção do DC e, onde ligados, os notches de rede.
+    '''Fase (graus) que a cadeia digital soma à fundamental do OPT101 em f (frequência real): passa-altas de remoção
+    do DC e, onde ligados, os notches de rede. O atraso da referência (opt_ref_delay) já é descontado no PyLockIn (2.21.0).
     hp_cutoff e mains podem ser escalares ou um valor por frequência.'''
     from soi_dsp import mains_notch_sos           # soi_dsp importa este módulo: import aqui evita o ciclo
     fs = RATE.FS if fs is None else fs
@@ -940,7 +1040,7 @@ def opt_digital_phase(f, hp_cutoff, mains=False, fs=None):
         z = zinv[i]
         for b0, b1, b2, _, a1, a2 in mains_notch_sos(fs, f[i]).values():
             h[i] *= (b0 + b1 * z + b2 * z * z) / (1.0 + a1 * z + a2 * z * z)
-    return 360.0 * f * opt_ref_delay(int(round(RAW_FS / fs))) + np.degrees(np.angle(h))
+    return np.degrees(np.angle(h))
 
 
 def fit_opt_tau(f, phase, phase_e, digital, r=None):

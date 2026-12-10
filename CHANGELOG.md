@@ -15,6 +15,28 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.21.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Fixed
+- Dual Mode phase: Δφ = φ_INMP441 − φ_OPT101 depended on the modulation mode and on OSR. In chopper/external mode the
+  OPT101 reference got +2π·f·opt_ref_delay that the INMP441 reference did not get (Δφ advanced by 16.7 µs with OSR 8,
+  36.7 µs with OSR 16); with laser PWM the delay of the OPT101 PLL reference (centre of the OSR block) was not removed
+  (Δφ delayed by 41.7 µs with OSR 16). Together they explain the chopper phase being 59 µs ahead of the laser phase in
+  the cell V2 sweeps of 2026-12-10 (measured 59 ± 3 µs, predicted 58.8 µs). Now both channels use the same reference in
+  optical mode, the PLL phase is advanced by the reference delay with laser PWM, and Δφ is the same in both modes and
+  independent of OSR (checked with synthetic firmware streams: < 1 µs).
+- `opt_ref_delay` assumed (OSR−1)/2 samples; with the strict majority vote of the REF bit and the half-sample of the
+  label it is ⌊OSR/2⌋ + 0.5 samples (41.7 µs instead of 36.7 µs with OSR 16).
+
+### Added
+- Dual Mode CSV files and calibrations record `# Convencao_fase = 2`; Dual Mode CSV files also record `# OSR = N`.
+  Files without the key (convention 1) are converted when opened, without rewriting them: laser PWM assumes OSR 16
+  unless recorded, optical modulation estimates the OSR from the OPT101 phase, and calibrations take the modulation and
+  OSR from their source sweeps and are re-centred on the flat band. "Save again" writes the conversion note.
+- "Measure sensor τ" reads the reference sweep through the same loader (converted phase).
+
 ## [2.20.2] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
