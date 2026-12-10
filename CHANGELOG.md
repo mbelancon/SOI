@@ -10,6 +10,11 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+### Changed
+- Windows executable workflow: pushing a `v*` tag (also by creating it on the Releases page) builds the executable,
+  creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
+  interface version.
+
 ## [2.20.2] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.

@@ -26,7 +26,7 @@ ImportError: DLL load failed while importing _multiarray_umath: A dynamic link l
 
 Installing drivers or Visual C++ does not help, because the instructions are missing from the CPU itself. On such PCs it is possible to run with older libraries (for example numpy 2.3 and PyQt5 5.15), but in a test with a Phenom II the computer could not keep up with the INMP441 data rate, and the signal was cut. Use a newer PC.
 
-The executable is built by GitHub Actions ([`.github/workflows/executavel-windows.yml`](../.github/workflows/executavel-windows.yml)) whenever a Release is published, and it can also be built manually from the Actions tab. To build it locally on Windows, in a clean venv:
+The executable is built by GitHub Actions ([`.github/workflows/executavel-windows.yml`](../.github/workflows/executavel-windows.yml)) when a `vX.Y.Z` tag matching the interface version is pushed (creating it on the Releases page also works): it creates the Release if needed and attaches the files. It can also be built manually from the Actions tab. To build it locally on Windows, in a clean venv:
 
 ```powershell
 python -m venv .venv
