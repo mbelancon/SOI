@@ -10,6 +10,15 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.20.2] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Changed
+- Chopper sweep: when a point waits more than 10 s, the log records the rpm over the last 10 s (target, mean, min, max,
+  standard deviation, share within 0.5 %, duty) and whether the OPT101 was locked.
+- A skipped point still narrows the fan range, but only for that sweep: the saved range is no longer overwritten.
+
 ## [2.20.1] - 2026-12-10
 
 Interface only (firmware stays 2.7.1).

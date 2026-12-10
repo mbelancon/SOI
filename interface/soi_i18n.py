@@ -2104,7 +2104,7 @@ EN = {
     'Medir assim': 'Measure anyway',
     'Parar e recalibrar': 'Stop and recalibrate',
     'A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a ventoinha aquecida.': 'The fan did not get close to %g Hz in %.0f s (it reached %s). The calibrated range may have changed as the fan warmed up.',
-    'Faixa da ventoinha ajustada para %.1f a %.1f Hz (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
+    'Faixa da ventoinha reduzida para %.1f a %.1f Hz só nesta varredura (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
     'Ponto de %g Hz pulado: a ventoinha não chegou a ele.': 'Point at %g Hz skipped: the fan did not reach it.',
     'Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).': 'Chopper mode: point at %g Hz skipped (the fan did not reach it in %.0f s).',
     'STM32': 'STM32',
@@ -2471,3 +2471,6 @@ EN.update({'O laser está em %g %%: o sinal fica menor. Continuar com este PWM o
            'The laser is at %g %%: the signal is smaller. Continue with this PWM or with 100 %%?',
            'Continuar com o PWM atual': 'Continue with the current PWM',
            'Continuar com PWM 100 %': 'Continue with PWM 100 %'})
+EN.update({'Modo Chopper: ponto de %g Hz esperou %.0f s; rpm alvo %.0f: média %.0f, mín %.0f, máx %.0f, desvio padrão %.2f %%, %.0f %% das leituras a ±0,5 %%; duty %.1f %%; OPT101 %s.':
+           'Chopper mode: %g Hz point waited %.0f s; target rpm %.0f: mean %.0f, min %.0f, max %.0f, std %.2f %%, %.0f %% of readings within ±0.5 %%; duty %.1f %%; OPT101 %s.',
+           'travado': 'locked', 'sem travar': 'not locked'})

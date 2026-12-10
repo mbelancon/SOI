@@ -29,9 +29,11 @@ class ChopperMixin:
     CHOPPER_RING2_MAX_RPM = 4400.0  # anel de 2 furos: acima disso o disco vibra na 2ª harmônica (10/12; 147 Hz)
     CHOPPER_RPM_TOL = 0.005       # ponto da varredura: rotação a ±0,5 % do alvo …
     CHOPPER_RPM_HOLD = 1.0        # … por 1 s antes de medir
+    CHOPPER_SLOW_S = 10.0         # ponto que espera mais que isto: o log ganha o desvio da rpm
 
     CHOPPER_PROMPT_MS = 30000     # sem resposta à pergunta de ponto que não chegou: escolhe "pular e ajustar a faixa"
 
+    _rpm_hist = []
     chopper_rpm_range = None      # (rpm mín, rpm máx) da faixa "boa"; None = não calibrada
     fan_cal = None                # estado da calibração em curso
 
@@ -294,6 +296,13 @@ class ChopperMixin:
         '''Chamada a cada ciclo enquanto o ponto estabiliza: há quanto tempo o tacômetro está a ±0,5 % do alvo.'''
         st = self.fan_state()
         target = self._chopper_rpm(self.sp_freq.value())
+        s = self._fan_sample()
+        if s is not None and getattr(self, '_fan_trans', None) is None:
+            h = self._rpm_hist
+            if not h or s[0] != h[-1][0]:
+                h.append(s[:3])
+                while h[-1][0] - h[0][0] > 10.0:
+                    h.pop(0)
         if (st is None or getattr(self, '_fan_trans', None) is not None or target <= 0
                 or abs(st[0] - target) > self.CHOPPER_RPM_TOL * target):
             self._rpm_ok_since = None
@@ -301,6 +310,28 @@ class ChopperMixin:
         if getattr(self, '_rpm_ok_since', None) is None:
             self._rpm_ok_since = now
         return now - self._rpm_ok_since >= self.CHOPPER_RPM_HOLD
+
+    def _chopper_log_slow(self, v, waited):
+        '''Ponto demorado (pedido do Marcos, 10/12): o desvio da rpm nos últimos 10 s vai para o log.'''
+        if waited < self.CHOPPER_SLOW_S or not self._rpm_hist:
+            return
+        target = self._chopper_rpm(self.sp_freq.value())
+        rpm = np.array([x[1] for x in self._rpm_hist], float)
+        if target <= 0:
+            return
+        print(_t('Modo Chopper: ponto de %g Hz esperou %.0f s; rpm alvo %.0f: média %.0f, mín %.0f, máx %.0f, desvio padrão '
+                 '%.2f %%, %.0f %% das leituras a ±0,5 %%; duty %.1f %%; OPT101 %s.', v, waited, target, rpm.mean(),
+                 rpm.min(), rpm.max(), 100 * rpm.std() / target,
+                 100 * np.mean(np.abs(rpm - target) <= self.CHOPPER_RPM_TOL * target),
+                 np.mean([x[2] for x in self._rpm_hist]),
+                 tr('travado') if self._chopper_ready() else tr('sem travar')), flush=True)
+
+    def _chopper_range_restore(self):
+        '''Faixa reduzida por um ponto pulado vale só naquela varredura: volta a faixa salva.'''
+        r = getattr(self, '_range_before_skip', None)
+        if r is not None:
+            self._range_before_skip = None
+            self.set_chopper_range(r[0], r[1], save=False)
 
     def _chopper_ready(self):
         '''Modo Chopper na varredura: OPT101 travado na frequência pedida (dentro de CHOPPER_FREQ_TOL).'''
@@ -374,9 +405,11 @@ class ChopperMixin:
                     hi = max(lo * 1.2, 0.97 * reached * k)
                 else:
                     lo = min(hi / 1.2, 1.03 * reached * k)
-                self.set_chopper_range(lo, hi)
+                if getattr(self, '_range_before_skip', None) is None:
+                    self._range_before_skip = self.chopper_rpm_range
+                self.set_chopper_range(lo, hi, save=False)
                 rr = self.chopper_range_hz()
-                self.flash(_t('Faixa da ventoinha ajustada para %.1f a %.1f Hz (a ventoinha não chegou a %g Hz).',
+                self.flash(_t('Faixa da ventoinha reduzida para %.1f a %.1f Hz só nesta varredura (a ventoinha não chegou a %g Hz).',
                               rr[0], rr[1], v), 10.0)
                 # pontos que sobram na varredura e ficaram fora da faixa nova são descartados
                 keep = self._chopper_filter(self.dual_values[self.dual_idx + 1:])

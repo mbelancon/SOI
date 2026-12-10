@@ -205,6 +205,7 @@ class DualSweepMixin:
         self.nb_redo = 0
         self.point_t0 = now
         self._rpm_ok_since = None
+        self._rpm_hist = []
         self._chop_timeout_warned = False
         self.dual_opt = []
         with self.audio_lock:
@@ -214,6 +215,7 @@ class DualSweepMixin:
         self.dual_active = False
         self.dual_noise_lock = False
         self.cal_pending = None
+        self._chopper_range_restore()
         self.audio_sim.sample = None                # simulação volta ao sinal sem amostra
         self.dual_state = 'IDLE'
         self.btn_dual_resave.setEnabled(bool(self.dual_results))
@@ -276,15 +278,19 @@ class DualSweepMixin:
                 if waited >= self.CHOPPER_READY_TIMEOUT and self._chopper_ready():
                     print(_t('Modo Chopper: ponto de %g Hz medido sem a rotação acomodar a ±0,5 %% em %.0f s.', v,
                              waited), flush=True)
+                    self._chopper_log_slow(v, waited)
                     self._dual_start_measuring(now)
                     return
                 if waited < self.CHOPPER_READY_TIMEOUT:
                     self._dual_bar(f'{head} | esperando a ventoinha e o OPT101 chegarem a {v:g} Hz ({waited:.0f} s)')
                     return
                 if not getattr(self, '_chop_timeout_warned', False):
+                    self._chopper_log_slow(v, waited)
                     self._chopper_point_timeout(v, now, head)
                     return
             if elapsed >= self.dual_settle:
+                if self.chopper_mode:
+                    self._chopper_log_slow(v, now - self.point_t0)
                 self._dual_start_measuring(now)
             return
         adaptive = self._dual_adaptive(self.dual_src)
