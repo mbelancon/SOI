@@ -10,6 +10,14 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.20.1] - 2026-12-10
+
+Interface only (firmware stays 2.7.1).
+
+### Fixed
+- Chopper sweep: a point whose speed did not settle within 20 s raised an error on every cycle (`_t` not defined, since
+  2.19.0) instead of being measured, and the sweep stayed on it until the OPT101 lost lock and the point was skipped.
+
 ## [2.20.0] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.

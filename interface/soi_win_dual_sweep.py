@@ -3,6 +3,7 @@
 
 Métodos da janela principal (LockInWindow em soi_controller.py), separados por assunto.'''
 from soi_comum import *  # noqa: F401,F403
+from soi_win_chopper import _t
 
 
 class DualSweepMixin:
