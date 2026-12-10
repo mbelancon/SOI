@@ -2095,9 +2095,6 @@ EN = {
     'Nenhum tom acima do fundo.': 'No tone above the background.',
     'rede (60 Hz)': 'mains (60 Hz)',
     'PWM fora de 100%': 'PWM not at 100%',
-    'Executar assim': 'Run as is',
-    'Executar com 100%': 'Run at 100%',
-    'O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?': 'The laser is at %g %%: the signal is lower. Run the sweep as is or at 100 %%?',
     'Modo Chopper: laser a 100 % (pode mudar para 0 ou 10 % no alinhamento); a frequência de excitação controla a ventoinha (f = pás × rpm / 60) e o OPT101 confere a frequência real.': 'Chopper mode: laser at 100 % (you can switch to 0 or 10 % for alignment); the excitation frequency controls the fan (f = blades × rpm / 60) and the OPT101 checks the real frequency.',
     'rotação desconhecida': 'unknown speed',
     'Varredura no modo Chopper': 'Sweep in Chopper mode',
@@ -2470,3 +2467,7 @@ EN.update({'Detecção das pás: o anel de %d cai sobre a rede elétrica (%.0f H
            'Blade detection: the %d-hole ring falls on the mains frequency (%.0f Hz); no reading at this speed.'})
 EN.update({'Modo Chopper: ponto de %g Hz medido sem a rotação acomodar a ±0,5 %% em %.0f s.':
            'Chopper mode: %g Hz point measured without the speed settling within ±0.5 %% in %.0f s.'})
+EN.update({'O laser está em %g %%: o sinal fica menor. Continuar com este PWM ou com 100 %%?':
+           'The laser is at %g %%: the signal is smaller. Continue with this PWM or with 100 %%?',
+           'Continuar com o PWM atual': 'Continue with the current PWM',
+           'Continuar com PWM 100 %': 'Continue with PWM 100 %'})

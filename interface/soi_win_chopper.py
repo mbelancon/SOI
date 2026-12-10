@@ -258,22 +258,29 @@ class ChopperMixin:
             self._chopper_apply(self.sp_freq.value())
 
     # ------------------------------------------------------------ Varredura
-    def _chopper_pwm_check(self):
-        '''Varredura no modo Chopper com o laser fora de 100 %: pergunta (Executar assim / Executar com 100 %).
-        Devolve False se o usuário cancelar.'''
-        if abs(self.sp_power.value() - 100.0) < 1e-6:
+    def _sweep_pwm_check(self):
+        '''Início de varredura em frequência com o laser fora de 100 % (pedido do Marcos, 10/12): continuar com o PWM
+        atual ou com 100 %. Devolve False se o usuário cancelar. Não pergunta em medida sem ninguém (Medidas em Série,
+        linha de comando), nas repetições, na modulação externa, nem depois do warm-up (já perguntou no clique).'''
+        if (getattr(self, '_pwm_asked', False) or getattr(self, 'series_active', False)
+                or getattr(self, 'headless', False) or not self.isVisible() or (self.ext_mode and not self.chopper_mode)):
             return True
-        off = self.sp_power.value() <= 0.0
+        pwm = self.sp_power.value()
+        if pwm <= 0 and not self.ext_mode:      # feixe desligado pela varredura anterior: volta ao PWM de antes
+            pwm = getattr(self, 'pwm_before_off', None) or 0.0
+        if abs(pwm - 100.0) < 1e-6:
+            return True
+        off = pwm <= 0.0
         box = QtWidgets.QMessageBox(self)
         box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
         box.setWindowTitle(tr('Varredura'))
         box.setText(tr('PWM fora de 100%'))
         box.setInformativeText(tr('Laser desligado (PWM 0): o OPT101 não vê luz modulada e não trava, e o microfone usa a fase '
                                   'do OPT101 como referência. A varredura não mediria nada.') if off else
-                               _t('O laser está em %g %%: o sinal fica menor. Executar a varredura assim ou com 100 %%?',
-                                  self.sp_power.value()))
-        keep = None if off else box.addButton(tr('Executar assim'), QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
-        fix = box.addButton(tr('Executar com 100%'), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+                               _t('O laser está em %g %%: o sinal fica menor. Continuar com este PWM ou com 100 %%?', pwm))
+        keep = None if off else box.addButton(tr('Continuar com o PWM atual'),
+                                              QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
+        fix = box.addButton(tr('Continuar com PWM 100 %'), QtWidgets.QMessageBox.ButtonRole.AcceptRole)
         box.addButton(tr('Cancelar'), QtWidgets.QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(fix)
         box.exec()
@@ -281,7 +288,7 @@ class ChopperMixin:
             self.sp_power.setValue(100.0)
             self.on_power(100.0)
             return True
-        return box.clickedButton() is keep
+        return keep is not None and box.clickedButton() is keep
 
     def _chopper_rpm_settled(self, now):
         '''Chamada a cada ciclo enquanto o ponto estabiliza: há quanto tempo o tacômetro está a ±0,5 % do alvo.'''

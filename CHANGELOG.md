@@ -10,6 +10,15 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Added
+- Starting a frequency sweep with the laser below 100 % PWM now asks, in every modulation mode with a laser PWM and in the
+  Dual Mode, OPT101 and INMP441 sweeps: continue with the current PWM, continue with 100 %, or cancel. It was already asked
+  in Chopper mode. With warm-up, the question comes before the wait. Series and command-line runs do not ask.
+
 ## [2.19.1] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.

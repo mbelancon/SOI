@@ -480,6 +480,8 @@ class OptMixin:
             values = self._planned_values(kind, target)
             if not values:
                 return
+            if kind == 'F' and not _rep and not self._sweep_pwm_check():
+                return
             self.sweep_legacy = self._opt_legacy()
             if not self.sweep_legacy:
                 if target == 'AUDIO' and not self.chk_audio_lockin.isChecked() and not self.chk_audio_noise.isChecked():

@@ -133,13 +133,19 @@ class CommonMixin:
         kind = next((k for k, b in getattr(self, 'dual_btns', {}).items() if b is btn), None)
         if kind is not None and not self._dual_prechecks(kind):
             return
+        freq_btns = [d.get(k) for d, k in ((getattr(self, 'dual_btns', {}), 'F'), (getattr(self, 'dual_btns', {}), 'M'),
+                                            (getattr(self, 'btn_sweeps', {}), 'F'),
+                                            (getattr(self, 'btn_sweeps_aud', {}), 'F'))]
+        asked = btn in freq_btns
+        if asked and not self._sweep_pwm_check():     # antes do warm-up, com o usuário ainda na frente do PC
+            return
         pwm = warm_pwm() if warm_pwm else self.sp_power.value()
         if pwm <= 0:
             pwm = 100.0
         self.sp_power.setValue(pwm)
         self.on_power(self.sp_power.value())
         dur = sp_w.value()
-        self.warm_state = {'btn': btn, 'start': start, 'until': time.perf_counter() + dur, 'eta': eta,
+        self.warm_state = {'btn': btn, 'asked': asked, 'start': start, 'until': time.perf_counter() + dur, 'eta': eta,
                            'text': btn.text(), 'style': btn.styleSheet(), 'dur': dur, 'rest': dur}
         if btn in (self.dual_btns.get('F'), self.dual_btns.get('M')):
             self.noise_warm_begin()
@@ -183,7 +189,11 @@ class CommonMixin:
         self.noise_warm_end()
         self._warm_stop()
         print('Warm-up concluído: começando a varredura.')
-        start()
+        self._pwm_asked = warm.get('asked', False)
+        try:
+            start()
+        finally:
+            self._pwm_asked = False
 
     def _warm_stop(self):
         warm = getattr(self, 'warm_state', None)
