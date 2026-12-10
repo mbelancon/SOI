@@ -26,9 +26,9 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   microfone e com nova fixação do INMP441 (acabou o vazamento que prejudicava a baixa frequência).
   Estado baixo em 19/11 (célula antiga): f0 = 1052 Hz, Q ≈ 4,2.
 - Células: a descrita acima é a **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone mais curto).
-  A **V2** (canal câmara→microfone maior) é a próxima. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
+  A **V2** (canal câmara→microfone maior) está em uso. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
   `interface/Medidas/celula_V1/` (README lá) e valem só para a V1; a V2 precisa de calibração nova. A interface só lista
-  `CAL_*` de `interface/Medidas/` (sem subpastas): com a V2 não há calibração ativa até medir a nova. Cabeçalho grava só
+  `CAL_*` de `interface/Medidas/` (sem subpastas). Calibração V2: Inox×latão de 10/12 11:15 (2–2485,7 Hz). Cabeçalho grava só
   `# Celula = Camara`; sem campo de versão (V1/V2), decisão do Marcos (09/12). Medidas da V2 vão em `interface/Medidas/` (a primeira: DUPLO de 09/12 14:00).
 - Peças de Al (todas termicamente grossas): disco "pequena" ~12–15 × ~5 mm (~2 g, medir exato), 30×20×18 mm
   (~29 g) e 120×20×18 mm (~117 g).
@@ -79,6 +79,10 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - Chopper com Inox (02/12): fundo da ventoinha (laser bloqueado só para a célula) = 26–34 % do sinal no INMP441, muito
   reprodutível (~3 %), fase ~oposta (|S| subestimado 26–34 %, Δφ quase igual). Medir o bloqueado no mesmo bloco e
   subtrair vetorialmente; testar distância/isolamento da ventoinha.
+- Célula V2 (10/12): chopper anel de 50 = laser direto em forma de S (~1 %) até 2,49 kHz; acima de 3 kHz 74 % dos
+  pontos têm a rotação mudando na média (S ainda ≤ 4,5 %). Fase do chopper adiantada 59 µs em relação ao laser (causa
+  em aberto). R_OPT101 muda ×2,7 entre varreduras: só forma e fase. Artigo passou para os dados V2 (V1 em
+  Artigo/dados/celula_V1_20261203). Relatório em Medidas/analise_celula_V2_20261210.
 
 ## Planos próximos
 - Chopper: cooler de 4 fios + disco com anéis de 2/4/8/16 furos; malha fechada de 1000 a 5800 rpm (07/12); pás
