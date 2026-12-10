@@ -10,6 +10,16 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.18.2] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Reported by Marcos on 2026-12-10.
+
+### Fixed
+- A plot title wider than its plot stretched the whole plot past the visible area, so the last high-frequency points of a
+  sweep were off screen (and off the saved PNG) until the view was moved. Titles now shrink to fit.
+- The sweep PNG is saved after the final axis adjustment; it could miss the last point.
+- Frequency axis: a power of ten too close to the edge to be drawn no longer leaves only single digits.
+
 ## [2.18.1] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Reported by Marcos on 2026-12-10.

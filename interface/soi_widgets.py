@@ -45,7 +45,8 @@ def _log_tick_strings(self, values, scale, spacing):
     mant = np.round(10 ** (vals - exps), 6)
     decade = np.isclose(mant, 1.0)
     linear = np.any(np.abs(mant - np.round(mant)) > 1e-3)     # divisões lineares (faixa estreita, _log_tick_values)
-    if linear or np.ceil(lo - 1e-9) > np.floor(hi + 1e-9):    # ou nenhuma década à vista
+    edge = 14.0 * span / max(self.width(), 1.0)               # rótulo de década colado na borda não é desenhado
+    if linear or np.ceil(lo + edge) > np.floor(hi - edge):    # ou nenhuma década com rótulo à vista
         return _full_value_labels(vals, mant, max(self.width(), 1.0) / span, lo)
     ppd = max(self.width(), 1.0) / span                        # pixels por década
     gap = 16.0                                                 # px entre centros de rótulos vizinhos ("9" e "10¹")
@@ -106,6 +107,37 @@ def _log_tick_values(self, minVal, maxVal, size, stdTicks):
 
 pg.AxisItem.logTickValues = _log_tick_values
 pg.AxisItem.logTickStrings = _log_tick_strings
+
+
+_pg_set_title = pg.PlotItem.setTitle
+_pg_label_update_min = pg.LabelItem.updateMin
+
+
+def _title_update_min(self):
+    '''Título de gráfico sem largura mínima: encolhe a letra para caber. Com a largura mínima do pyqtgraph, um título
+    mais largo que o gráfico alargava o PlotItem inteiro e os últimos pontos (alta frequência) saíam da tela.'''
+    if not getattr(self, 'soi_title', False):
+        return _pg_label_update_min(self)
+    br = self.item.boundingRect()
+    sc = min(1.0, max(self.width() - 4.0, 1.0) / br.width()) if br.width() > 0 and self.width() > 0 else 1.0
+    if abs(sc - self.item.scale()) > 1e-3:
+        self.item.setScale(sc)
+        self.item.setPos((self.width() - br.width() * sc) / 2.0, (self.height() - br.height() * sc) / 2.0)
+    h = br.height()
+    self.setMinimumWidth(0)
+    self.setMinimumHeight(h)
+    self._sizeHint = {QtCore.Qt.SizeHint.MinimumSize: (0, h), QtCore.Qt.SizeHint.PreferredSize: (0, h),
+                      QtCore.Qt.SizeHint.MaximumSize: (-1, -1), QtCore.Qt.SizeHint.MinimumDescent: (0, 0)}
+    self.updateGeometry()
+
+
+def _set_title(self, title=None, **args):
+    self.titleLabel.soi_title = True
+    _pg_set_title(self, title, **args)
+
+
+pg.LabelItem.updateMin = _title_update_min
+pg.PlotItem.setTitle = _set_title
 
 
 class TimeAxis(pg.AxisItem):

@@ -1412,6 +1412,7 @@ class DualSweepMixin:
                             + (',{:.3g},{:.3g},{:d}'.format(float(self.dual_nb[i][0]), float(self.dual_nb[i][1]),
                                                               int(self.dual_nb[i][2])) if nbcol else '')
                             + (f',{self.dual_ordpos[i]:d},{self.dual_ptime[i]}' if ocol else '') + '\n')
+            self._dual_refit_after_update()        # o ajuste adiado pode não ter rodado: o PNG saía sem o último ponto
             self._grab_dual_plots().save(os.path.join(self._save_dir(), stem + '.png'))
             self._session_add(csv_path, os.path.join(self._save_dir(), stem + '.png'))
             if self.dual_cal is not None:
