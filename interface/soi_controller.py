@@ -18,7 +18,7 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.16.0'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.17.0'      # versão do SOI Controller (ver CHANGELOG.md)
 
 import binascii
 import bisect
@@ -84,11 +84,11 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
         self.chopper_mode = False             # True só no modo Chopper (STM32 gira a ventoinha)
         v = QtCore.QSettings('LCTM', 'SOI Controller').value('chopper_blades')
         try:
-            self.chopper_blades = max(1, min(32, int(v)))
+            self.chopper_blades = max(1, min(200, int(v)))
         except (TypeError, ValueError):
-            self.chopper_blades = 7           # ventoinha atual: 7 pás
+            self.chopper_blades = 2           # anel de menos furos do disco atual
         self.load_chopper_range()
-        self.init_blade_detect()            # 2.12.0: pás do disco (2/4/8/16) e detecção automática
+        self.init_blade_detect()            # 2.12.0: anéis do disco (2/10/50) e detecção automática
         self.init_fan_transition()          # 2.13.0: troca de rotação em duas fases + tabela rpm→duty
         self.ext_ref = ExternalReference()
         self.ext_sync = ExtTimeSync()

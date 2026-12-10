@@ -353,15 +353,18 @@ class ChopperMixin:
         self._dual_next(now)
 
     # ------------------------------------------------------------ Pás do disco (2.12.0)
-    # Disco com anéis de 2, 4, 8 e 16 furos (07/12): o número de pás é o do anel por onde passa o feixe. A detecção
+    # Disco de anéis concêntricos (10/12: 2, 10 e 50 furos): o número de pás é o do anel por onde passa o feixe. A detecção
     # compara a frequência dominante da luz no OPT101 com a rotação do tacômetro (f_luz / f_rotação = pás).
-    BLADE_CHOICES = (2, 4, 8, 16)
+    BLADE_RINGS_DEFAULT = (2, 10, 50)   # anéis do disco instalado; outra lista em Configurações
+    BLADES_MAX = 200
     BLADE_DETECT_TOL = 0.2        # razão f_luz/f_rot aceita até ±20 % do número de pás mais próximo
     BLADE_DETECT_MS = 2000        # período da detecção automática
     BLADE_DETECT_WIN = 1.0        # s de OPT101 usados na FFT
 
     def init_blade_detect(self):
         s = QtCore.QSettings('LCTM', 'SOI Controller')
+        self.blade_rings = self.parse_rings(s.value('chopper_rings')) or self.BLADE_RINGS_DEFAULT
+        self._blade_prev_rpm = None
         v = s.value('chopper_blades_auto')
         self.blades_auto = True if v is None else str(v).lower() in ('1', 'true')
         self._blade_votes = []
@@ -369,6 +372,48 @@ class ChopperMixin:
         self._blade_timer = QtCore.QTimer(self)
         self._blade_timer.timeout.connect(self._blade_auto_tick)
         self._blade_timer.start(self.BLADE_DETECT_MS)
+
+    def parse_rings(self, text):
+        '''"2, 10, 50" → (2, 10, 50); None se não houver número válido (um QSettings pode devolver lista).'''
+        if isinstance(text, (list, tuple)):
+            text = ','.join(str(x) for x in text)
+        try:
+            v = sorted({int(p) for p in str(text).replace(';', ',').replace(' ', ',').split(',') if p})
+        except ValueError:
+            return None
+        return tuple(n for n in v if 1 <= n <= self.BLADES_MAX) or None
+
+    def set_blade_rings(self, text):
+        '''Lista de anéis do disco (Configurações): a detecção arredonda a razão para um deles.'''
+        rings = self.parse_rings(text)
+        if rings is None or rings == self.blade_rings:
+            return
+        self.blade_rings = rings
+        self._blade_votes = []
+        self._blade_warned = None
+        QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_rings', ', '.join(map(str, rings)))
+        for cmb, _chk in getattr(self, '_blade_widgets', []):
+            if self._alive(cmb):
+                cmb.blockSignals(True)
+                cmb.clear()
+                cmb.addItems([str(m) for m in rings])
+                cmb.setCurrentText(str(self.chopper_blades))
+                cmb.blockSignals(False)
+
+    def _chopper_osr(self):
+        '''Modo Chopper: o anel de muitos furos passa de FS/4 da sobreamostragem atual (50 furos: até 5 kHz); baixa o
+        OSR para o maior que ainda dá 4 amostras por período na frequência máxima do anel.'''
+        if self.sweep_active or self.dual_active or not self.chopper_mode:
+            return
+        r = self.chopper_range_hz()
+        f_max = min(5000.0, r[1] if r else self.chopper_blades * 6000.0 / 60.0)
+        if f_max <= RATE.FS / 4.0:
+            return
+        safe = [o for o in OSR_CHOICES if f_max <= RAW_FS / o / 4.0]
+        if safe and max(safe) < self.osr:
+            self.cmb_osr.setCurrentIndex(OSR_CHOICES.index(max(safe)))
+            self.flash(_t('Sobreamostragem reduzida para %dx: o anel de %d furos chega a %.0f Hz.',
+                          max(safe), self.chopper_blades, f_max), 8.0)
 
     def set_blades_auto(self, on):
         self.blades_auto = bool(on)
@@ -398,7 +443,7 @@ class ChopperMixin:
         w = self._hanning(n)
         spec = np.abs(np.fft.rfft(x * w))
         freq = np.fft.rfftfreq(n, 1.0 / RATE.FS)
-        band = (freq >= 0.6 * f_rot) & (freq <= min(1.25 * max(self.BLADE_CHOICES) * f_rot, 0.45 * RATE.FS))
+        band = (freq >= 0.6 * f_rot) & (freq <= min(1.25 * max(self.blade_rings) * f_rot, 0.45 * RATE.FS))
         if band.sum() < 5:
             return None, tr('Detecção das pás: rotação fora da faixa da FFT.')
         sb, fb = spec[band], freq[band]
@@ -412,10 +457,10 @@ class ChopperMixin:
         else:
             f_pk = fb[k]
         ratio = f_pk / f_rot
-        best = min(self.BLADE_CHOICES, key=lambda m: abs(ratio / m - 1.0))
+        best = min(self.blade_rings, key=lambda m: abs(ratio / m - 1.0))
         if abs(ratio / best - 1.0) > self.BLADE_DETECT_TOL:
-            return None, _t('Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe de 2, 4, 8 ou 16.',
-                            f_pk, f_rot, ratio)
+            return None, _t('Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe dos anéis do disco (%s).',
+                            f_pk, f_rot, ratio, ', '.join(map(str, self.blade_rings)))
         return best, _t('Detecção das pás: luz em %.1f Hz, rotação %.1f Hz (razão %.2f): anel de %d.',
                         f_pk, f_rot, ratio, best)
 
@@ -440,9 +485,11 @@ class ChopperMixin:
             self._blade_votes = []
             return
         st = self.fan_state()
-        if (getattr(self, '_fan_trans', None) is not None or st is None or not st[3] or not st[2]
-                or abs(st[0] - st[2]) > 0.02 * st[2]):
-            self._blade_votes = []                     # só com a rotação parada no alvo (malha fechada)
+        prev, self._blade_prev_rpm = self._blade_prev_rpm, (st[0] if st else None)
+        at_target = st is not None and st[3] and st[2] and abs(st[0] - st[2]) <= 0.02 * st[2]
+        steady = st is not None and prev and abs(st[0] - prev) <= 0.01 * prev
+        if getattr(self, '_fan_trans', None) is not None or not (at_target or steady):
+            self._blade_votes = []          # só com a rotação parada (no alvo, ou estável se o alvo for inalcançável)
             return
         n, msg = self.detect_blades()
         self.blade_detect_msg = msg
@@ -470,30 +517,30 @@ class ChopperMixin:
             print(txt + ' ' + msg, flush=True)
 
     def make_blades_row(self):
-        '''Linha "Pás: [2/4/8/16] [Detectar] [Automático]" (painel do modo Chopper e Configurações).'''
+        '''Linha "Pás: [anéis] [Detectar] [Automático]" (painel do modo Chopper e Configurações).'''
         row = QtWidgets.QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         cmb = QtWidgets.QComboBox()
         cmb.setEditable(True)
-        cmb.addItems([str(m) for m in self.BLADE_CHOICES])
-        cmb.setValidator(QtGui.QIntValidator(1, 32, cmb))
+        cmb.addItems([str(m) for m in self.blade_rings])
+        cmb.setValidator(QtGui.QIntValidator(1, self.BLADES_MAX, cmb))
         cmb.setCurrentText(str(self.chopper_blades))
         cmb.setMinimumContentsLength(3)
         cmb.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        cmb.setToolTip('Furos do anel do disco por onde passa o feixe (2, 4, 8 ou 16; outro valor pode ser digitado,\n'
-                       'até 32): f = pás × rpm / 60.')
+        cmb.setToolTip('Furos do anel do disco por onde passa o feixe (outro valor pode ser digitado): f = pás × rpm / 60.\n'
+                       'A lista de anéis é editada em Configurações.')
 
         def edited(*_):
             try:
                 n = int(cmb.currentText())
             except ValueError:
                 return
-            if 1 <= n <= 32 and n != self.chopper_blades:
+            if 1 <= n <= self.BLADES_MAX and n != self.chopper_blades:
                 self.set_chopper_blades(n)
         cmb.activated.connect(edited)
         cmb.lineEdit().editingFinished.connect(edited)
         btn = QtWidgets.QPushButton('Detectar')
-        btn.setToolTip('Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel (2, 4, 8 ou 16).\n'
+        btn.setToolTip('Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel do disco.\n'
                        'Precisa da ventoinha girando e do feixe passando pelo disco até o OPT101.')
         btn.clicked.connect(self.detect_blades_now)
         chk = QtWidgets.QCheckBox('Automático')

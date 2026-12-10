@@ -554,6 +554,16 @@ class CommonMixin:
             bl.addWidget(r)
         bl.addLayout(self.make_blades_row())
         row = QtWidgets.QHBoxLayout()
+        ed_rings = QtWidgets.QLineEdit(', '.join(map(str, self.blade_rings)))
+        ed_rings.setMaximumWidth(160)
+        ed_rings.setToolTip('Furos de cada anel do disco instalado, separados por vírgula. A detecção automática compara a\n'
+                            'razão OPT101/tacômetro com esta lista.')
+        ed_rings.editingFinished.connect(lambda: self.set_blade_rings(ed_rings.text()))
+        row.addWidget(QtWidgets.QLabel('Anéis do disco:'))
+        row.addWidget(ed_rings)
+        row.addStretch(1)
+        bl.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
         self.btn_chop_cal_cfg = QtWidgets.QPushButton('Calibrar ventoinha')
         self.btn_chop_cal_cfg.setToolTip(self.btn_chop_cal.toolTip())
         self.btn_chop_cal_cfg.clicked.connect(self.toggle_fan_calibration)
@@ -887,6 +897,7 @@ class CommonMixin:
             self.flash(tr('%g Hz fora da faixa da ventoinha (%.1f a %.1f Hz): limitada a %.1f Hz.') % (f, r[0], r[1], f_new), 5.0)
             f = f_new
             self._set_spin(self.sp_freq, f)
+        self._chopper_osr()                   # 2.17.0: anel de muitos furos precisa de mais amostras por período
         rpm = self._chopper_rpm(f)
         self.fan_goto(rpm)                    # 2.13.0: troca em duas fases (descida sem freio do disco)
         with self.dsp_lock:
@@ -898,7 +909,7 @@ class CommonMixin:
             self.chopper_sim.set_freq(f_sim, time.perf_counter() - self.sim_epoch)
 
     def set_chopper_blades(self, n):
-        n = max(1, min(32, int(n)))
+        n = max(1, min(self.BLADES_MAX, int(n)))
         if n == self.chopper_blades:
             self._sync_blade_widgets()
             return

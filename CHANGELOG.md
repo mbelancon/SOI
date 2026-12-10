@@ -10,6 +10,17 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10: the installed disc has rings of 2, 10 and 50 holes.
+
+### Changed
+- The ring list is configurable (Settings → "Disc rings", default 2, 10, 50) and replaces the fixed 2/4/8/16: it fills the
+  blade selector, and automatic detection rounds the OPT101/tachometer ratio to the nearest ring (within ±20 %). The number of
+  blades can now go up to 200.
+- In Chopper mode the oversampling is lowered when the ring reaches more than FS/4 (50 holes: up to 5 kHz, OSR 8).
+- Automatic detection also runs when the fan speed is steady but the requested one is out of reach.
+
 ### Changed
 - Hardware only: `hardware/chopper_disc/` now holds just the final disc, `chopper_disc_84` (Ø 84 mm, rings of 2/10/50
   apertures, solid centre with a Ø 1.5 mm pilot hole and three Ø 3 mm mounting holes). The earlier discs, the centering

@@ -2449,3 +2449,18 @@ EN.update({
     'O OPT101 indica o anel de %d furos, mas a interface está com %d: troque o número de pás (ou ligue o Automático).':
         'The OPT101 shows the %d-hole ring, but the interface is set to %d: change the number of blades (or turn on Automatic).',
 })
+
+# 2.17.0: disco de anéis 2/10/50 (lista configurável)
+EN.update({
+    'Furos do anel do disco por onde passa o feixe (outro valor pode ser digitado): f = pás × rpm / 60.\nA lista de anéis é editada em Configurações.':
+        'Holes of the disc ring the beam goes through (another value can be typed): f = blades × rpm / 60.\nThe ring list is edited in Settings.',
+    'Compara a frequência da luz no OPT101 com a rotação do tacômetro e escolhe o anel do disco.\nPrecisa da ventoinha girando e do feixe passando pelo disco até o OPT101.':
+        'Compares the light frequency on the OPT101 with the tachometer speed and picks the disc ring.\nNeeds the fan spinning and the beam going through the disc to the OPT101.',
+    'Detecção das pás: luz em %.1f Hz e rotação %.1f Hz (razão %.2f), longe dos anéis do disco (%s).':
+        'Blade detection: light at %.1f Hz and rotation %.1f Hz (ratio %.2f), far from the disc rings (%s).',
+    'Sobreamostragem reduzida para %dx: o anel de %d furos chega a %.0f Hz.':
+        'Oversampling reduced to %dx: the %d-hole ring reaches %.0f Hz.',
+    'Anéis do disco:': 'Disc rings:',
+    'Furos de cada anel do disco instalado, separados por vírgula. A detecção automática compara a\nrazão OPT101/tacômetro com esta lista.':
+        'Holes of each ring of the installed disc, comma-separated. Automatic detection compares the\nOPT101/tachometer ratio with this list.',
+})
