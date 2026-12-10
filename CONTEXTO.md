@@ -57,8 +57,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- Branch claude/project-thread-3h7ona (main incorporada em 09/12; próxima PR): interface 2.16.0, firmware 2.7.1.
-- `main`: interface 2.10.1, firmware 2.7.1 (PR #10 e #11). Tags: v2.5.1 e v2.10.1; release 2.10.0 (executável Windows)
+- `main`: interface 2.20.0 (PR de 10/12), firmware 2.7.1. Tags: v2.5.1 e v2.10.1; release 2.10.0 (executável Windows)
   manual, pendente. Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
   faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,
   PID da ventoinha, `estabilidade_chopper.py`, disco de chopper (`hardware/chopper_disc/`), figura de conexões.
