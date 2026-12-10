@@ -1,7 +1,8 @@
 # Gera o executável da interface para Windows com o PyInstaller.
 # - Manual (aba Actions > "Executável Windows" > Run workflow): os arquivos ficam como artefatos da execução.
 # - Em pull requests que mexem na interface ou no empacotamento: testa a geração.
-# - Ao publicar uma Release no GitHub: os arquivos são anexados à Release.
+# - Ao criar uma tag v* (ex.: v2.20.2), pelo git ou pela página de Releases: gera o executável, cria a Release da
+#   tag (se ainda não existir) e anexa os arquivos. A tag tem de ser "v" + __version__ da interface.
 name: Executável Windows
 
 on:
@@ -11,8 +12,8 @@ on:
       - 'interface/**'
       - 'packaging/**'
       - '.github/workflows/executavel-windows.yml'
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: write
@@ -22,6 +23,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Conferir se a tag bate com a versão da interface
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $m = Select-String -Path interface/soi_controller.py -Pattern "^__version__ = '([^']+)'"
+          $v = 'v' + $m.Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne $v) {
+            Write-Error "A tag é $env:GITHUB_REF_NAME, mas a interface neste commit é $v"
+            exit 1
+          }
 
       - uses: actions/setup-python@v5
         with:
@@ -79,9 +91,15 @@ jobs:
           name: SOI_Controller_windows
           path: release/*
 
-      - name: Anexar à Release
-        if: github.event_name == 'release'
+      - name: Publicar a Release
+        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$env:GITHUB_REF_NAME" (Get-ChildItem release\*).FullName --clobber
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = (Get-ChildItem release\*).FullName
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag $files --clobber }
+          else { gh release create $tag $files --title "SOI Controller $tag" --generate-notes --verify-tag }
+          exit $LASTEXITCODE
