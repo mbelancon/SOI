@@ -2464,3 +2464,6 @@ EN.update({
     'Furos de cada anel do disco instalado, separados por vírgula. A detecção automática compara a\nrazão OPT101/tacômetro com esta lista.':
         'Holes of each ring of the installed disc, comma-separated. Automatic detection compares the\nOPT101/tachometer ratio with this list.',
 })
+
+# 2.18.0: estado da detecção ao lado do número de furos
+EN.update({'✓ detectado': '✓ detected', 'sem leitura': 'no reading'})

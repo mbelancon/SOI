@@ -10,6 +10,16 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Changed
+- With "Automatic" checked, the manual blade selection and "Detect" are disabled; the field shows the detected ring, with
+  "detected" or "no reading" next to it.
+- Chopper sweep CSV header: the modulation line now says "disco com N furos" and a separate `# Furos_chopper = N` line records
+  the number of holes used.
+
 ## [2.17.0] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10: the installed disc has rings of 2, 10 and 50 holes.

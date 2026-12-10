@@ -365,6 +365,7 @@ class ChopperMixin:
         s = QtCore.QSettings('LCTM', 'SOI Controller')
         self.blade_rings = self.parse_rings(s.value('chopper_rings')) or self.BLADE_RINGS_DEFAULT
         self._blade_prev_rpm = None
+        self._blade_seen = None               # último anel lido pelo OPT101 (para o rótulo "detectado")
         v = s.value('chopper_blades_auto')
         self.blades_auto = True if v is None else str(v).lower() in ('1', 'true')
         self._blade_votes = []
@@ -392,7 +393,7 @@ class ChopperMixin:
         self._blade_votes = []
         self._blade_warned = None
         QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_rings', ', '.join(map(str, rings)))
-        for cmb, _chk in getattr(self, '_blade_widgets', []):
+        for cmb, *_ in getattr(self, '_blade_widgets', []):
             if self._alive(cmb):
                 cmb.blockSignals(True)
                 cmb.clear()
@@ -418,7 +419,9 @@ class ChopperMixin:
     def set_blades_auto(self, on):
         self.blades_auto = bool(on)
         self._blade_votes = []
+        self._blade_seen = None
         QtCore.QSettings('LCTM', 'SOI Controller').setValue('chopper_blades_auto', self.blades_auto)
+        self._sync_blade_widgets()
 
     def _sim_true_blades(self):
         '''Simulação: furos do anel "verdadeiro" do disco simulado (SOI_SIM_PAS); sem ela, o número escolhido.'''
@@ -493,6 +496,8 @@ class ChopperMixin:
             return
         n, msg = self.detect_blades()
         self.blade_detect_msg = msg
+        self._blade_seen = n
+        self._sync_blade_widgets()
         if n is None or n == self.chopper_blades:
             self._blade_votes = []
             self._blade_warned = None
@@ -549,12 +554,16 @@ class ChopperMixin:
                        'duas detecções seguidas concordam.')
         chk.toggled.connect(self.set_blades_auto)
         lbl = QtWidgets.QLabel('Pás:')
+        state = QtWidgets.QLabel('')
+        state.setStyleSheet('color:#707070;')
         row.addWidget(lbl)
         row.addWidget(cmb)
         row.addWidget(btn)
         row.addWidget(chk)
+        row.addWidget(state)
         row.addStretch(1)
-        self._blade_widgets = [w for w in getattr(self, '_blade_widgets', []) if self._alive(w[0])] + [(cmb, chk)]
+        self._blade_widgets = [w for w in getattr(self, '_blade_widgets', []) if self._alive(w[0])] + [(cmb, chk, btn, state)]
+        self._sync_blade_widgets()
         return row
 
     @staticmethod
@@ -566,7 +575,7 @@ class ChopperMixin:
             return False
 
     def _sync_blade_widgets(self):
-        for cmb, chk in getattr(self, '_blade_widgets', []):
+        for cmb, chk, btn, state in getattr(self, '_blade_widgets', []):
             if not self._alive(cmb):
                 continue
             if cmb.currentText() != str(self.chopper_blades) and not cmb.lineEdit().hasFocus():
@@ -577,6 +586,13 @@ class ChopperMixin:
                 chk.blockSignals(True)
                 chk.setChecked(self.blades_auto)
                 chk.blockSignals(False)
+            # 2.18.0 (Marcos, 10/12): com o Automático marcado a escolha manual fica desativada e o campo mostra o anel
+            # detectado; o rótulo diz se o OPT101 confirma esse número
+            cmb.setEnabled(not self.blades_auto)
+            btn.setEnabled(not self.blades_auto)
+            seen = getattr(self, '_blade_seen', None)
+            state.setText('' if not self.blades_auto else
+                          tr('✓ detectado') if seen == self.chopper_blades else tr('sem leitura'))
 
     # ------------------------------------------------------------ Troca de rotação em duas fases (2.13.0)
     # Disco sem as pás da ventoinha (07/12): muita inércia e nenhum freio. Com o R<rpm> direto o PID do firmware 2.7.1

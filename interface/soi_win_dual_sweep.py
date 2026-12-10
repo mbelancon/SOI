@@ -1290,7 +1290,8 @@ class DualSweepMixin:
                 if mm:
                     if mm[0] == 'chopper':
                         rr = (f'; faixa calibrada {mm[2][0]:.0f} a {mm[2][1]:.0f} rpm' if mm[2] else '; sem calibração')
-                        f.write(f'# Modulacao = chopper mecanico (ventoinha de {mm[1]} pás, PWM do laser {q["pwm"]:g} %{rr})\n')
+                        f.write(f'# Modulacao = chopper mecanico (disco com {mm[1]} furos, PWM do laser {q["pwm"]:g} %{rr})\n')
+                        f.write(f'# Furos_chopper = {mm[1]}\n')
                     elif mm[0] == 'externa':
                         f.write('# Modulacao = externa (referência de um chopper ou fonte externa)\n')
                     else:
