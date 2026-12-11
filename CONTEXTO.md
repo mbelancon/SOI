@@ -21,12 +21,13 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   ligação direta, 12 V). O módulo tem pull-up interno (TTL solto = 3,88 V) e injeta ~2 Vpp de ruído. Montagem que
   funciona: 1 kΩ em série + pull-down 5 kΩ, terra comum; capacitor 1–10 nF sugerido. Ligar o STM32 antes dos 12 V.
   Registrado em docs/02.
-- Célula fotoacústica "Camara": cilindro 2 cm × 5 mm de diâmetro, furo de ~1 mm no meio da altura (furo de
-  equalização do outro lado, fechado nas medidas), janela de lâmina de 1 mm. Desde 23/11: sem a câmara do
-  microfone e com nova fixação do INMP441 (acabou o vazamento que prejudicava a baixa frequência).
+- Célula fotoacústica "Camara" V2 (desenhos de 04/12 e 07/12): bloco 21 × 23,3 × 16 mm, câmara Ø5 × 16 mm (~314 mm³),
+  canal Ø1 × 8 mm até o microfone (V1: ~3 mm) e 8 mm até o furo de equalização (fechado nas medidas), janela de
+  lâmina de 1 mm. Ressonância do ramo canal + volume do microfone estimada em 5,5–6,5 kHz (não medida).
+  Desde 23/11 sem a câmara do microfone e com nova fixação do INMP441 (acabou o vazamento da baixa frequência).
   Estado baixo em 19/11 (célula antiga): f0 = 1052 Hz, Q ≈ 4,2.
-- Células: a descrita acima é a **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone mais curto).
-  A **V2** (canal câmara→microfone maior) está em uso. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
+- Células: **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone ~3 mm); a **V2** (acima) está em
+  uso e é a única do artigo. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
   `interface/Medidas/celula_V1/` (README lá) e valem só para a V1; a V2 precisa de calibração nova. A interface só lista
   `CAL_*` de `interface/Medidas/` (sem subpastas). Calibração V2: Inox×latão de 10/12 11:15 (2–2485,7 Hz). Cabeçalho grava só
   `# Celula = Camara`; sem campo de versão (V1/V2), decisão do Marcos (09/12). Medidas da V2 vão em `interface/Medidas/` (a primeira: DUPLO de 09/12 14:00).
