@@ -58,8 +58,9 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- Branch `claude/project-thread-3h7ona`: interface 2.21.0 (convenção de fase 2: Δφ igual com laser e chopper e
-  independente do OSR; chave `# Convencao_fase` nos CSVs/CAL), aprovada pelo Marcos em 10/12; falta PR para main.
+- Branch `claude/project-thread-3h7ona`: interface 2.22.0 (2.21.0: convenção de fase 2, Δφ igual com laser e chopper e
+  independente do OSR, chave `# Convencao_fase` nos CSVs/CAL; 2.22.0: atraso do sistema no fim da varredura e aviso
+  acima de 6 µs da calibração), aprovadas pelo Marcos em 10/12; falta PR para main.
 - `main`: interface 2.20.2, firmware 2.7.1. Release v2.20.2 publicada em 10/12 (tag `v*` na main gera o executável
   e a release sozinha). Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
   faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,

@@ -426,6 +426,8 @@ def run_headless(argv, LockInWindow):
         win.close()
         return 130
     csv = getattr(win, 'dual_last_csv', None)
+    if getattr(win, 'dual_delay_txt', None):
+        print(win.dual_delay_txt)
     print(f'Concluída em {win._fmt_time(time.time() - t0)}: {csv}' if csv else 'ERRO: o CSV não foi salvo.')
     _headless_off(win, a, pump)
     win.close()

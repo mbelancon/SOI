@@ -427,6 +427,69 @@ DUAL_POINT_COLUMNS = ('Tau_s', 'Tempo_ponto_s', 'Refeito', 'Flutuacao_S_Pct', 'F
 DUAL_DRIFT_COLUMNS = ('Deriva_S_Pct', 'Deriva_Fase_Graus', 'Deriva_OPT101_Pct', 'Deriva_INMP441_Pct')
 
 
+# Atraso do sistema (2.22.0): inclinação de Δφ na faixa alta, expressa como atraso puro (φ = φ0 − 360°·f·τ). Junta o
+# atraso acústico (canal da célula), o filtro digital do INMP441 e a convenção da referência; fica estável enquanto a
+# montagem e o instrumento não mudam. Diferença acima de DELAY_WARN_US em relação à calibração = algo mudou.
+DELAY_FMIN = 500.0          # Hz: abaixo disso a resposta da célula (passa-altas, vazamento) e da amostra pesam mais
+DELAY_MIN_SPAN = 400.0      # Hz: faixa mínima para a inclinação ter sentido
+DELAY_WARN_US = 6.0          # µs: amostras maciças de 10/12 ficam a ±5 µs da calibração; filmes e erros de convenção passam disso
+
+
+def phase_delay(f, phase, fmin=DELAY_FMIN):
+    '''Atraso puro equivalente (s) pela inclinação da fase (graus, desenrolada) com a frequência real f, nos pontos
+    com f ≥ fmin: ajuste linear φ = φ0 − 360·f·τ. Devolve dict ('tau', 'err', 'n', 'fmin', 'fmax') ou None (menos de 4
+    pontos ou faixa menor que DELAY_MIN_SPAN).'''
+    f = np.asarray(f, dtype=np.float64)
+    ph = np.asarray(phase, dtype=np.float64)
+    m = np.isfinite(f) & np.isfinite(ph) & (f >= fmin)
+    if m.sum() < 4 or f[m].max() - f[m].min() < DELAY_MIN_SPAN:
+        return None
+    k = np.argsort(f[m])
+    ff = f[m][k]
+    pp = np.degrees(np.unwrap(np.radians(ph[m][k])))
+    c, cov = np.polyfit(ff, pp, 1, cov=True)
+    return {'tau': -c[0] / 360.0, 'err': float(np.sqrt(cov[0, 0])) / 360.0, 'n': int(ff.size),
+            'fmin': float(ff[0]), 'fmax': float(ff[-1])}
+
+
+def system_delay_report(f, dphi, cal=None, inside=None):
+    '''Atraso do sistema de uma varredura do Modo Duplo (Δφ normalizada, sem calibração) e, com uma calibração,
+    o atraso dela nas mesmas frequências e a diferença (inclinação de Δφ − fase da calibração). f = frequência real.
+    Devolve (html para a janela, texto simples para o cabeçalho do CSV, aviso: bool) ou (None, None, False).'''
+    f = np.asarray(f, dtype=np.float64)
+    d = phase_delay(f, dphi)
+    if d is None:
+        return None, None, False
+    val = f'{d["tau"] * 1e6:.1f} ± {d["err"] * 1e6:.1f}'
+    rng = f'{d["fmin"]:.4g}–{d["fmax"]:.4g} Hz'
+    txt = f'Atraso do sistema = {val} µs (inclinação de Δφ, {rng})'
+    html = '<b>Atraso do sistema:</b> ' + val + ' µs (inclinação de Δφ, ' + rng + ')'
+    warn = False
+    if cal is not None:
+        m = np.ones(f.size, dtype=bool) if inside is None else np.asarray(inside, dtype=bool)
+        lf, lc = np.log(np.maximum(f, 1e-9)), np.log(cal['f'])
+        cph = np.interp(lf, lc, cal['phase'])
+        dc = phase_delay(f[m], cph[m])
+        dd = phase_delay(f[m], (np.asarray(dphi, dtype=np.float64) - cph)[m])
+        if dc is not None and dd is not None:
+            diff = dd['tau'] * 1e6
+            cv, dv = f'{dc["tau"] * 1e6:.1f}', f'{diff:+.1f} ± {dd["err"] * 1e6:.1f}'
+            txt += f'; calibração = {cv} µs; diferença = {dv} µs'
+            html += '; calibração = ' + cv + ' µs; diferença = ' + dv + ' µs'
+            warn = abs(diff) > DELAY_WARN_US and abs(diff) > 2.0 * dd['err'] * 1e6
+            if warn:
+                acc = f'{360.0 * dd["fmax"] * diff * 1e-6:+.0f}' + '° em ' + f'{dd["fmax"]:.4g} Hz'
+                html += ('<br><span style="color:#d00000;">⚠ Atraso diferente do da calibração: ' + f'{diff:+.1f}'
+                         + ' µs, ' + acc + '. Em amostra maciça e opaca, algo mudou desde a calibração (célula, '
+                         'microfone ou fixação, firmware); com filme ou chapa fina, pode ser o efeito térmico da '
+                         'própria amostra.</span>')
+                txt += f' (ATENÇÃO: diferença acima de {DELAY_WARN_US:g} µs)'
+        else:
+            txt += '; calibração: faixa em comum curta demais para comparar'
+            html += '; calibração: faixa em comum curta demais para comparar'
+    return html, txt, warn
+
+
 OPTICAL_MOD_RE = r'# Modulacao = (optica|externa|chopper)'
 
 

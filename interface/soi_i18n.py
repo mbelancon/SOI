@@ -1039,6 +1039,22 @@ EN = {
         '<span style="color:#606060;">Calibration not applied: it holds for the normalized signal (check "Normalize by the OPT101").</span>',
     '<b>Calibração INMP441:</b> nenhuma calibração válida selecionada na linha superior.':
         '<b>INMP441 calibration:</b> no valid calibration selected on the top row.',
+    '° em ':
+        '° at ',
+    '<b>Atraso do sistema:</b> ':
+        '<b>System delay:</b> ',
+    ' µs (inclinação de Δφ, ':
+        ' µs (slope of Δφ, ',
+    '; calibração = ':
+        '; calibration = ',
+    ' µs; diferença = ':
+        ' µs; difference = ',
+    '; calibração: faixa em comum curta demais para comparar':
+        '; calibration: common range too short to compare',
+    '<br><span style="color:#d00000;">⚠ Atraso diferente do da calibração: ':
+        '<br><span style="color:#d00000;">⚠ Delay differs from the calibration: ',
+    '. Em amostra maciça e opaca, algo mudou desde a calibração (célula, microfone ou fixação, firmware); com filme ou chapa fina, pode ser o efeito térmico da própria amostra.</span>':
+        '. For a bulk opaque sample, something changed since the calibration (cell, microphone or mounting, firmware); with a film or a thin sheet, it may be the thermal effect of the sample itself.</span>',
     '<b>Calibração INMP441:</b> ':
         '<b>INMP441 calibration:</b> ',
     ' ponto(s) fora da faixa ':

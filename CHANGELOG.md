@@ -15,6 +15,20 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.22.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Added
+- Dual Mode frequency sweep: system delay at the end of each sweep, τ = −(1/360°)·dΔφ/df fitted from 500 Hz up (at
+  least 400 Hz of span), with its uncertainty, in Results, in the CSV header (`# Atraso do sistema = …`) and in the
+  headless output. With a calibration applied, it also shows the calibration delay at the same frequencies and the
+  difference (slope of Δφ minus the calibration phase), and warns when the difference exceeds 6 µs (and twice its
+  uncertainty). On the 2026-12-10 data (cell V2) the system delay is ~325–330 µs; bulk samples stay within ±5 µs of the
+  calibration, while the films (Ni with film +8 µs, stainless steel 10 min −9 µs), the thin stainless steel sheet and
+  the 15:54 chopper sweep exceed 6 µs. A convention or firmware error like the 59 µs one fixed in 2.21.0 is flagged at
+  once.
+
 ## [2.21.0] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.

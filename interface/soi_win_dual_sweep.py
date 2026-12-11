@@ -1001,6 +1001,7 @@ class DualSweepMixin:
             dphi[order] = np.degrees(np.unwrap(np.radians(wrap_deg(pa)[order])))
             dphi_e = np.asarray(pa_e, dtype=float)
         cal_txt = ''
+        dphi_raw = dphi.copy()           # Δφ normalizada antes da calibração (atraso do sistema)
         cal_rel = cal_ph_e = None        # incerteza da calibração em cada ponto (relativa em S; graus em Δφ)
         out_cal = np.zeros(x.size, dtype=bool)
         if self.chk_mic_cal.isChecked() and not norm:
@@ -1050,6 +1051,18 @@ class DualSweepMixin:
                 if c['verified'] is False:
                     cal_txt += ('<br><span style="color:#d00000;">⚠ Calibração ainda não verificada experimentalmente: '
                                 'confira com uma segunda referência ("Verificar com esta medida", no painel Calibração).</span>')
+        # Atraso do sistema (2.22.0): inclinação de Δφ na faixa alta e diferença em relação à calibração aplicada
+        self.dual_delay_txt = None
+        if norm:
+            sel = (ra > 0) & (ro > 0) & keep
+            ins = None
+            if self.dual_cal is not None:
+                c = self.dual_cal
+                ins = ((x >= c['f'][0] * 0.999) & (x <= c['f'][-1] * 1.001))[sel]
+            html, plain, _warn = system_delay_report(fa[sel], dphi_raw[sel], self.dual_cal, ins)
+            if html:
+                cal_txt = (cal_txt + '<br>' if cal_txt else '') + html
+                self.dual_delay_txt = plain
         self.lbl_dual_cal.setText(cal_txt)
         self._dual_cal_regions(self.dual_cal)
         red = self.chk_dual_out_red.isChecked()
@@ -1392,6 +1405,8 @@ class DualSweepMixin:
                 if resave and getattr(self, 'dual_last_csv', None):
                     f.write(f'# Versão editada ("Salvar de novo") de: {os.path.basename(self.dual_last_csv)}\n')
                 if q['kind'] == 'F':
+                    if getattr(self, 'dual_delay_txt', None):
+                        f.write(f'# {self.dual_delay_txt}\n')
                     if self.dual_opt_tau is not None:
                         f.write(f"# {self._plain(self.dual_opt_tau['text'])}\n")
                     f.write(f"# OPT101: tau do sensor descontado em S e no gráfico = {self.dual_tau_sensor * 1e6:.3g} us "
