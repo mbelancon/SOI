@@ -528,6 +528,8 @@ def main():
     print(f'Estabilidade do chopper: duração estimada {estimate_min(a):.0f} min. Saída: {outdir}')
     print('⚠ O laser fica a 100 % durante a bateria (e a ventoinha gira). Ctrl+C aborta e desliga tudo.')
     dev = SimDevice() if a.simulado else RealDevice(a.porta)
+    if a.simulado:
+        dev.BLADES = a.pas          # o simulado gira com o mesmo número de furos/pás dos argumentos
     bat = Estab(dev, a, outdir)
     try:
         bat.prepare()
