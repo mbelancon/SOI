@@ -19,6 +19,15 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.22.2] - 2026-12-14
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
+
+### Added
+- Chopper sweep: warning (flash message and log line) when the OPT101 amplitude at a point is below 30 % of the largest
+  one seen at locked points in the session (beam off the ring, weak laser or covered sensor). On 2026-12-14 the OPT101
+  signal fell about 100× and the PLL did not lock; the points are still measured, but now it is visible.
+
 ## [2.22.1] - 2026-12-14
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.

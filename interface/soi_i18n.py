@@ -2128,6 +2128,8 @@ EN = {
     'Ponto de %g Hz pulado: o OPT101 não chegou a essa frequência (a ventoinha está nela).': 'Point at %g Hz skipped: the OPT101 did not reach that frequency (the fan is at it).',
     'Modo Chopper: ponto de %g Hz pulado (a ventoinha está nele, mas o OPT101 não chegou a essa frequência em %.0f s).': 'Chopper mode: point at %g Hz skipped (the fan is at it, but the OPT101 did not reach that frequency in %.0f s).',
     'Modo Chopper: ponto de %g Hz medido com o PLL do OPT101 sem travar (rotação e frequência ok): f %.2f Hz, fase ±%.1f° rms.': 'Chopper mode: point at %g Hz measured with the OPT101 PLL not locked (speed and frequency ok): f %.2f Hz, phase ±%.1f° rms.',
+    'Modo Chopper: ponto de %g Hz com o OPT101 em %.1f %% da amplitude de referência (feixe fora do anel, laser fraco ou sensor coberto?).': 'Chopper mode: point at %g Hz with the OPT101 at %.1f %% of the reference amplitude (beam off the ring, weak laser or covered sensor?).',
+    '⚠ OPT101 com só %.1f %% do sinal de referência em %g Hz: confira o feixe e o alinhamento.': '⚠ OPT101 at only %.1f %% of the reference signal at %g Hz: check the beam and alignment.',
     'STM32': 'STM32',
     'STM32 não conectado.': 'STM32 not connected.',
     '(modo simulado)': '(simulated mode)',

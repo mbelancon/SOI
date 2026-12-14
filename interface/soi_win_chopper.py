@@ -30,6 +30,7 @@ class ChopperMixin:
     CHOPPER_RPM_TOL = 0.005       # ponto da varredura: rotação a ±0,5 % do alvo …
     CHOPPER_RPM_HOLD = 1.0        # … por 1 s antes de medir
     CHOPPER_SLOW_S = 10.0         # ponto que espera mais que isto: o log ganha o desvio da rpm
+    CHOPPER_AMP_WARN = 0.3        # amplitude do OPT101 abaixo desta fração da maior vista nos pontos travados: aviso
     CHOPPER_UNLOCK_GRACE = 5.0    # rotação e frequência do OPT101 ok, mas PLL sem travar: mede depois de tanto tempo (s)
 
     CHOPPER_PROMPT_MS = 30000     # sem resposta à pergunta de ponto que não chegou: escolhe "pular e ajustar a faixa"
@@ -358,6 +359,7 @@ class ChopperMixin:
         rpm_ok = self._chopper_rpm_settled(now)
         if rpm_ok and self._chopper_ready():
             self._unlock_since = None
+            self._chopper_amp_check(v, True)
             return True
         if rpm_ok and self._chopper_freq_ok():
             if getattr(self, '_unlock_since', None) is None:
@@ -369,10 +371,28 @@ class ChopperMixin:
                     print(_t('Modo Chopper: ponto de %g Hz medido com o PLL do OPT101 sem travar (rotação e frequência ok): '
                              'f %.2f Hz, fase ±%.1f° rms.', v, r.f_mean, r.jitter_deg if r.jitter_deg is not None else float('nan')),
                           flush=True)
+                self._chopper_amp_check(v, False)
                 return True
         else:
             self._unlock_since = None
         return False
+
+    def _chopper_amp_check(self, v, locked):
+        '''Avisa (uma vez por ponto) se a amplitude do OPT101 está abaixo de CHOPPER_AMP_WARN da maior vista em pontos
+        travados desta sessão: feixe fora do anel, laser fraco ou sensor tapado (14/12: caiu ~100×, o PLL não travava).'''
+        amp = getattr(self.ext_ref, 'amp', None)
+        if amp is None or not amp > 0:
+            return
+        ref = getattr(self, '_chop_amp_ref', None)
+        if locked and (ref is None or amp > ref):
+            self._chop_amp_ref = ref = float(amp)
+        if ref and amp < self.CHOPPER_AMP_WARN * ref and not getattr(self, '_amp_warned', False):
+            self._amp_warned = True
+            pct = 100.0 * amp / ref
+            print(_t('Modo Chopper: ponto de %g Hz com o OPT101 em %.1f %% da amplitude de referência (feixe fora do anel, '
+                     'laser fraco ou sensor coberto?).', v, pct), flush=True)
+            self.flash(_t('⚠ OPT101 com só %.1f %% do sinal de referência em %g Hz: confira o feixe e o alinhamento.',
+                          pct, v), 12.0)
 
     # ------------------------------------------------------------ Ponto que não chega à frequência
     def _chopper_point_timeout(self, v, now, head):

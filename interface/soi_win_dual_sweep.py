@@ -209,6 +209,7 @@ class DualSweepMixin:
         self._rpm_ok_since = None
         self._unlock_since = None
         self._unlock_logged = False
+        self._amp_warned = False
         self._rpm_hist = []
         self._chop_timeout_warned = False
         self.dual_opt = []
