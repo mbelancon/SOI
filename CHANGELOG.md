@@ -19,6 +19,20 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.22.3] - 2026-12-14
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
+
+### Changed
+- Reverts the behaviour of 2.22.1 and 2.22.2 in the Chopper sweep: a point goes back to waiting up to 20 s for the fan
+  and the locked OPT101 and then asking what to do, with the original message and the original "Skip and adjust the
+  range". The failure of 2026-12-14 was in the optical setup (OPT101 signal about 100× lower), not in the software.
+
+### Added
+- Chopper sweep: when the OPT101 signal at a point is below 30 % of the largest one seen at locked points in the
+  session, a flash message and a log line warn that the signal is very weak and that this may compromise the frequency
+  measurement; the same sentence is added to the "fan did not reach the frequency" question. Warning only.
+
 ## [2.22.2] - 2026-12-14
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
