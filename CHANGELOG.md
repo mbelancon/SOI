@@ -19,6 +19,17 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.22.1] - 2026-12-14
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
+
+### Fixed
+- Chopper sweep: a point whose fan speed was already settled (±0.5 %) and whose OPT101 frequency was within 2 % of the
+  requested one, but whose PLL did not lock, waited 20 s and then asked what to do with the message "the fan did not reach
+  the frequency". Now it is measured after 5 s without asking, with a log line (`PLL do OPT101 sem travar`, f and phase
+  jitter). When it does ask because the OPT101 did not reach the frequency, the message says so ("the fan is at … Hz")
+  and "Skip and adjust the range" no longer shrinks the fan range in that case.
+
 ## [2.22.0] - 2026-12-10
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.

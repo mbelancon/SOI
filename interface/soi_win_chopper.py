@@ -30,6 +30,7 @@ class ChopperMixin:
     CHOPPER_RPM_TOL = 0.005       # ponto da varredura: rotação a ±0,5 % do alvo …
     CHOPPER_RPM_HOLD = 1.0        # … por 1 s antes de medir
     CHOPPER_SLOW_S = 10.0         # ponto que espera mais que isto: o log ganha o desvio da rpm
+    CHOPPER_UNLOCK_GRACE = 5.0    # rotação e frequência do OPT101 ok, mas PLL sem travar: mede depois de tanto tempo (s)
 
     CHOPPER_PROMPT_MS = 30000     # sem resposta à pergunta de ponto que não chegou: escolhe "pular e ajustar a faixa"
 
@@ -341,6 +342,38 @@ class ChopperMixin:
         target = self.sp_freq.value()
         return target > 0 and abs(r.f_mean / target - 1.0) <= CHOPPER_FREQ_TOL
 
+    def _chopper_freq_ok(self):
+        '''OPT101 seguindo uma frequência a menos de CHOPPER_FREQ_TOL da pedida, travado ou não.'''
+        r = self.ext_ref
+        if r.state != 'TRACK' or r.f_mean is None:
+            return False
+        target = self.sp_freq.value()
+        return target > 0 and abs(r.f_mean / target - 1.0) <= CHOPPER_FREQ_TOL
+
+    def _chopper_point_ready(self, now, v):
+        '''Ponto da varredura pronto para medir: rotação a ±0,5 % por 1 s e OPT101 travado na frequência. Se a rotação
+        e a frequência do OPT101 já estão certas mas o PLL não trava (erro de fase médio acima do limite), espera
+        CHOPPER_UNLOCK_GRACE s e mede mesmo assim, com uma linha no log; antes (≤ 2.22.0) o ponto esperava 20 s e a
+        interface perguntava, dizendo que a ventoinha não chegou à frequência (14/12).'''
+        rpm_ok = self._chopper_rpm_settled(now)
+        if rpm_ok and self._chopper_ready():
+            self._unlock_since = None
+            return True
+        if rpm_ok and self._chopper_freq_ok():
+            if getattr(self, '_unlock_since', None) is None:
+                self._unlock_since = now
+            if now - self._unlock_since >= self.CHOPPER_UNLOCK_GRACE:
+                if not getattr(self, '_unlock_logged', False):
+                    self._unlock_logged = True
+                    r = self.ext_ref
+                    print(_t('Modo Chopper: ponto de %g Hz medido com o PLL do OPT101 sem travar (rotação e frequência ok): '
+                             'f %.2f Hz, fase ±%.1f° rms.', v, r.f_mean, r.jitter_deg if r.jitter_deg is not None else float('nan')),
+                          flush=True)
+                return True
+        else:
+            self._unlock_since = None
+        return False
+
     # ------------------------------------------------------------ Ponto que não chega à frequência
     def _chopper_point_timeout(self, v, now, head):
         '''A varredura esperou CHOPPER_READY_TIMEOUT s e a ventoinha/OPT101 não chegou a v Hz (a faixa calibrada pode
@@ -349,9 +382,15 @@ class ChopperMixin:
         self._chop_prompt = True
         self._chop_prompt_v = v
         reached = self._chopper_reached_hz()
-        txt = _t('A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a '
-                 'ventoinha aquecida.', v, self.CHOPPER_READY_TIMEOUT,
-                 f'{reached:.1f} Hz' if reached is not None else tr('rotação desconhecida'))
+        if self._chopper_fan_at(v):
+            r = self.ext_ref
+            txt = _t('A ventoinha está em %.1f Hz, perto de %g Hz, mas o OPT101 não chegou a essa frequência em %.0f s '
+                     '(leitura %s). Confira o feixe e o sinal do OPT101.', reached, v, self.CHOPPER_READY_TIMEOUT,
+                     f'{r.f_mean:.1f} Hz' if r.state == 'TRACK' and r.f_mean is not None else tr('sem referência'))
+        else:
+            txt = _t('A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a '
+                     'ventoinha aquecida.', v, self.CHOPPER_READY_TIMEOUT,
+                     f'{reached:.1f} Hz' if reached is not None else tr('rotação desconhecida'))
         unattended = getattr(self, 'headless', False) or getattr(self, 'series_active', False) or not self.isVisible()
         if unattended:
             self._chopper_decide('skip_adjust', v)
@@ -381,6 +420,11 @@ class ChopperMixin:
         st = self.fan_state()
         return float(st[0]) * max(1, self.chopper_blades) / 60.0 if st is not None and st[0] else None
 
+    def _chopper_fan_at(self, v):
+        '''A rotação (tacômetro) já está a menos de CHOPPER_FREQ_TOL da frequência pedida: o problema não é a ventoinha.'''
+        reached = self._chopper_reached_hz()
+        return reached is not None and v > 0 and abs(reached / v - 1.0) <= CHOPPER_FREQ_TOL
+
     def _chopper_decide(self, choice, v):
         self._chop_prompt = False
         if not self.dual_active:
@@ -395,7 +439,7 @@ class ChopperMixin:
             self._end_dual_sweep()
             self.toggle_fan_calibration()
             return
-        if choice == 'skip_adjust':
+        if choice == 'skip_adjust' and not self._chopper_fan_at(v):
             reached = self._chopper_reached_hz()
             r = self.chopper_range_hz()
             if reached is not None and r is not None and self.chopper_rpm_range is not None:
@@ -414,11 +458,17 @@ class ChopperMixin:
                 # pontos que sobram na varredura e ficaram fora da faixa nova são descartados
                 keep = self._chopper_filter(self.dual_values[self.dual_idx + 1:])
                 self.dual_values = list(self.dual_values[:self.dual_idx + 1]) + list(keep)
+        elif self._chopper_fan_at(v):
+            self.flash(_t('Ponto de %g Hz pulado: o OPT101 não chegou a essa frequência (a ventoinha está nela).', v), 8.0)
         else:
             self.flash(_t('Ponto de %g Hz pulado: a ventoinha não chegou a ele.', v), 8.0)
         self.dual_params.setdefault('skipped', []).append(float(v))
-        print(_t('Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).', v,
-                 self.CHOPPER_READY_TIMEOUT), flush=True)
+        if self._chopper_fan_at(v):
+            print(_t('Modo Chopper: ponto de %g Hz pulado (a ventoinha está nele, mas o OPT101 não chegou a essa frequência '
+                     'em %.0f s).', v, self.CHOPPER_READY_TIMEOUT), flush=True)
+        else:
+            print(_t('Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).', v,
+                     self.CHOPPER_READY_TIMEOUT), flush=True)
         self._dual_next(now)
 
     # ------------------------------------------------------------ Pás do disco (2.12.0)

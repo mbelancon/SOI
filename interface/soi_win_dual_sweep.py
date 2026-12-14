@@ -207,6 +207,8 @@ class DualSweepMixin:
         self.nb_redo = 0
         self.point_t0 = now
         self._rpm_ok_since = None
+        self._unlock_since = None
+        self._unlock_logged = False
         self._rpm_hist = []
         self._chop_timeout_warned = False
         self.dual_opt = []
@@ -274,8 +276,8 @@ class DualSweepMixin:
             tau_txt = (f' | τ = {self._fmt_tau(self._adapt_tau_at(self.dual_src, v))}'
                        if self._dual_adaptive(self.dual_src) and self.adapt_tau_cur else '')
             self._dual_bar(f'{head}{tau_txt} | estabilizando os lock-ins ({elapsed:.1f}/{self.dual_settle:.1f} s)')
-            rpm_ok = self.chopper_mode and self._chopper_rpm_settled(now)
-            if elapsed >= self.dual_settle and self.chopper_mode and not (self._chopper_ready() and rpm_ok):
+            point_ok = self.chopper_mode and self._chopper_point_ready(now, v)
+            if elapsed >= self.dual_settle and self.chopper_mode and not point_ok:
                 waited = now - getattr(self, 'point_t0', now)
                 if waited >= self.CHOPPER_READY_TIMEOUT and self._chopper_ready():
                     print(_t('Modo Chopper: ponto de %g Hz medido sem a rotação acomodar a ±0,5 %% em %.0f s.', v,
