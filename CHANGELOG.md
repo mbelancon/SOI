@@ -10,6 +10,11 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+### Added
+- Provisional `chopper_headless.py` wrapper (headless sweep / signal-vs-time in Chopper modulation with the ring hole
+  count given by `--furos`) and the `bateria_chopper_20261216.sh` battery script of 2026-12-16 (10- or 50-hole ring).
+  Interface version unchanged because no interface code changes.
+
 ### Changed
 - `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
   script can be checked for the 50-hole ring before a real run.
