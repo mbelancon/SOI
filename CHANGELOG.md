@@ -27,6 +27,15 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.23.0] - 2026-12-16
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-16.
+
+### Changed
+- Dual Mode, Fit tab: the **Range: from … to …** fields and the **Mark peak** button are shown only with the cell
+  resonance model, the only one where they are useful, which frees space in the panel. The other models (power laws,
+  range with S ∝ f⁻ⁿ) now always use the whole sweep, ignoring a range saved from an earlier resonance fit.
+
 ## [2.22.3] - 2026-12-14
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.

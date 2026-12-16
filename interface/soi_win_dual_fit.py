@@ -156,6 +156,8 @@ class DualPanelsMixin:
         self.lbl_dual_model_n.setVisible(model == 'band')
         self.sp_dual_model_n.setVisible(model == 'band')
         self.btn_dual_peak.setEnabled(model == 'res')
+        for w in self._dual_range_widgets:                 # faixa início–fim só serve ao ajuste da ressonância
+            w.setVisible(model == 'res')
         if model != 'res':
             self.btn_dual_peak.setChecked(False)
         self._show_dual_results()
@@ -206,7 +208,8 @@ class DualPanelsMixin:
             self.lbl_dual_model.setText('')
             return
         target = 'mag' if model in ('pow', 'pow2') else self.cmb_dual_model_target.currentData()
-        lo, hi = self.sp_dual_model_f0.value(), self.sp_dual_model_f1.value()     # 0 = sem limite
+        # 0 = sem limite; fora do modelo de ressonância a faixa (oculta) não vale
+        lo, hi = (self.sp_dual_model_f0.value(), self.sp_dual_model_f1.value()) if model == 'res' else (0.0, 0.0)
         if model == 'res':
             self._fit_dual_resonance(f, s, s_rel, dphi, dphi_e, target, lo, hi)
             return
