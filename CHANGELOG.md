@@ -13,8 +13,6 @@ The interface and the firmware started from the same version (2.6.0); after that
 ### Changed
 - `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
   script can be checked for the 50-hole ring before a real run.
-
-### Changed
 - Windows executable workflow: pushing a `v*` tag (also by creating it on the Releases page) builds the executable,
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
