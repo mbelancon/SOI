@@ -21,14 +21,15 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   ligação direta, 12 V). O módulo tem pull-up interno (TTL solto = 3,88 V) e injeta ~2 Vpp de ruído. Montagem que
   funciona: 1 kΩ em série + pull-down 5 kΩ, terra comum; capacitor 1–10 nF sugerido. Ligar o STM32 antes dos 12 V.
   Registrado em docs/02.
-- Célula fotoacústica "Camara": cilindro 2 cm × 5 mm de diâmetro, furo de ~1 mm no meio da altura (furo de
-  equalização do outro lado, fechado nas medidas), janela de lâmina de 1 mm. Desde 23/11: sem a câmara do
-  microfone e com nova fixação do INMP441 (acabou o vazamento que prejudicava a baixa frequência).
+- Célula fotoacústica "Camara" V2 (desenhos de 04/12 e 07/12): bloco 21 × 23,3 × 16 mm, câmara Ø5 × 16 mm (~314 mm³),
+  canal Ø1 × 8 mm até o microfone (V1: ~3 mm) e 8 mm até o furo de equalização (fechado nas medidas), janela de
+  lâmina de 1 mm. Ressonância do ramo canal + volume do microfone estimada em 5,5–6,5 kHz (não medida).
+  Desde 23/11 sem a câmara do microfone e com nova fixação do INMP441 (acabou o vazamento da baixa frequência).
   Estado baixo em 19/11 (célula antiga): f0 = 1052 Hz, Q ≈ 4,2.
-- Células: a descrita acima é a **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone mais curto).
-  A **V2** (canal câmara→microfone maior) é a próxima. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
+- Células: **V1** (sem o-ring, vedação por folha de silicone, canal câmara→microfone ~3 mm); a **V2** (acima) está em
+  uso e é a única do artigo. Medidas e calibração mestre Inox+latão (03/12), até a manhã de 09/12, ficam em
   `interface/Medidas/celula_V1/` (README lá) e valem só para a V1; a V2 precisa de calibração nova. A interface só lista
-  `CAL_*` de `interface/Medidas/` (sem subpastas): com a V2 não há calibração ativa até medir a nova. Cabeçalho grava só
+  `CAL_*` de `interface/Medidas/` (sem subpastas). Calibração V2: Inox×latão de 10/12 11:15 (2–2485,7 Hz). Cabeçalho grava só
   `# Celula = Camara`; sem campo de versão (V1/V2), decisão do Marcos (09/12). Medidas da V2 vão em `interface/Medidas/` (a primeira: DUPLO de 09/12 14:00).
 - Peças de Al (todas termicamente grossas): disco "pequena" ~12–15 × ~5 mm (~2 g, medir exato), 30×20×18 mm
   (~29 g) e 120×20×18 mm (~117 g).
@@ -57,8 +58,11 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- `main`: interface 2.20.0 (PR de 10/12), firmware 2.7.1. Tags: v2.5.1 e v2.10.1; release 2.10.0 (executável Windows)
-  manual, pendente. Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
+- `main` (PR #14, 16/12): interface 2.22.3, firmware 2.7.1. 2.21.0: convenção de fase 2 (Δφ igual com laser e chopper,
+  independente do OSR, chave `# Convencao_fase`); 2.22.0: atraso do sistema no fim da varredura e aviso acima de 6 µs
+  da calibração; 2.22.3: aviso de sinal fraco do OPT101 na varredura do chopper (2.22.1/2.22.2 revertidas). Release
+  v2.20.2 publicada em 10/12 (tag `v*` na main gera o executável e a release sozinha); 2.22.3 ainda sem tag. Releases
+  antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
   faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,
   PID da ventoinha, `estabilidade_chopper.py`, disco de chopper (`hardware/chopper_disc/`), figura de conexões.
 - Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
@@ -79,6 +83,12 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - Chopper com Inox (02/12): fundo da ventoinha (laser bloqueado só para a célula) = 26–34 % do sinal no INMP441, muito
   reprodutível (~3 %), fase ~oposta (|S| subestimado 26–34 %, Δφ quase igual). Medir o bloqueado no mesmo bloco e
   subtrair vetorialmente; testar distância/isolamento da ventoinha.
+- Célula V2 (10/12): chopper anel de 50 = laser direto em forma de S (~1 %) até 2,49 kHz; acima de 3 kHz 74 % dos
+  pontos têm a rotação mudando na média (S ainda ≤ 4,5 %). Fase do chopper adiantada 59 µs em relação ao laser: era a
+  convenção de fase da interface, dependente do OSR (FASE_CHOPPER.md); corrigida na 2.21.0, arquivos antigos convertidos
+  ao abrir. Sobra uma constante de −7 a +2° entre chopper e laser (geometria do feixe). R_OPT101 muda ×2,7 entre
+  varreduras: só forma e fase. Artigo passou para os dados V2 (V1 em
+  Artigo/dados/celula_V1_20261203). Relatório em Medidas/analise_celula_V2_20261210.
 
 ## Planos próximos
 - Chopper: cooler de 4 fios + disco com anéis de 2/4/8/16 furos; malha fechada de 1000 a 5800 rpm (07/12); pás
@@ -89,6 +99,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - PCB do SOI em standby.
 
 ## Pendências / ideias
+- `chopper_headless.py` e `bateria_chopper_20261216.sh` (16/12) só no IdeaPad, ainda não versionados.
 - LEMBRETE: medida de 24 h do ruído acústico (fundo com PWM 0, Sinal x t em ~10, 30 e 100 Hz) para ver a
   variação com o horário (aulas, rodovia).
 - Segundo INMP441 de referência fora da célula (L/R no mesmo I2S): subtração no PC com H calibrado ou LMS;

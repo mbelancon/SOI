@@ -106,6 +106,7 @@ class DualMixin:
         self.dual_std = None
         self.dual_opt_tau = None
         self.dual_sensor_fit_txt = None
+        self.dual_delay_txt = None
         self.lbl_dual_fit.setText('')
         self.lbl_dual_tau.setText('')
 

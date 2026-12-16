@@ -482,6 +482,7 @@ class CalMixin:
                 # Lido por load_mic_calibration: τ do sensor descontado do OPT101 (0 = sem correção). A chave
                 # também marca a calibração como feita com o marcador de modulação corrigido no firmware.
                 fh.write(f"# OPT101_tau_sensor_s = {self.dual_tau_sensor:.6g}\n")
+                fh.write(f"# Convencao_fase = {PHASE_CONVENTION}\n")   # fase relativa à luz (2.21.0)
                 if self.dual_fit:
                     fh.write(f'# {self.dual_fit}\n')
                 fh.write('Frequencia_Hz,Sensibilidade_Rel,Sensibilidade_Rel_DP,Sensibilidade_Fit,Fase_Sistema_Graus,'

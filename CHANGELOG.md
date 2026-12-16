@@ -11,9 +11,81 @@ The interface and the firmware started from the same version (2.6.0); after that
 ## [Unreleased]
 
 ### Changed
+- `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
+  script can be checked for the 50-hole ring before a real run.
 - Windows executable workflow: pushing a `v*` tag (also by creating it on the Releases page) builds the executable,
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
+
+## [2.22.3] - 2026-12-14
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
+
+### Changed
+- Reverts the behaviour of 2.22.1 and 2.22.2 in the Chopper sweep: a point goes back to waiting up to 20 s for the fan
+  and the locked OPT101 and then asking what to do, with the original message and the original "Skip and adjust the
+  range". The failure of 2026-12-14 was in the optical setup (OPT101 signal about 100× lower), not in the software.
+
+### Added
+- Chopper sweep: when the OPT101 signal at a point is below 30 % of the largest one seen at locked points in the
+  session, a flash message and a log line warn that the signal is very weak and that this may compromise the frequency
+  measurement; the same sentence is added to the "fan did not reach the frequency" question. Warning only.
+
+## [2.22.2] - 2026-12-14
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
+
+### Added
+- Chopper sweep: warning (flash message and log line) when the OPT101 amplitude at a point is below 30 % of the largest
+  one seen at locked points in the session (beam off the ring, weak laser or covered sensor). On 2026-12-14 the OPT101
+  signal fell about 100× and the PLL did not lock; the points are still measured, but now it is visible.
+
+## [2.22.1] - 2026-12-14
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-14.
+
+### Fixed
+- Chopper sweep: a point whose fan speed was already settled (±0.5 %) and whose OPT101 frequency was within 2 % of the
+  requested one, but whose PLL did not lock, waited 20 s and then asked what to do with the message "the fan did not reach
+  the frequency". Now it is measured after 5 s without asking, with a log line (`PLL do OPT101 sem travar`, f and phase
+  jitter). When it does ask because the OPT101 did not reach the frequency, the message says so ("the fan is at … Hz")
+  and "Skip and adjust the range" no longer shrinks the fan range in that case.
+
+## [2.22.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Added
+- Dual Mode frequency sweep: system delay at the end of each sweep, τ = −(1/360°)·dΔφ/df fitted from 500 Hz up (at
+  least 400 Hz of span), with its uncertainty, in Results, in the CSV header (`# Atraso do sistema = …`) and in the
+  headless output. With a calibration applied, it also shows the calibration delay at the same frequencies and the
+  difference (slope of Δφ minus the calibration phase), and warns when the difference exceeds 6 µs (and twice its
+  uncertainty). On the 2026-12-10 data (cell V2) the system delay is ~325–330 µs; bulk samples stay within ±5 µs of the
+  calibration, while the films (Ni with film +8 µs, stainless steel 10 min −9 µs), the thin stainless steel sheet and
+  the 15:54 chopper sweep exceed 6 µs. A convention or firmware error like the 59 µs one fixed in 2.21.0 is flagged at
+  once.
+
+## [2.21.0] - 2026-12-10
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-10.
+
+### Fixed
+- Dual Mode phase: Δφ = φ_INMP441 − φ_OPT101 depended on the modulation mode and on OSR. In chopper/external mode the
+  OPT101 reference got +2π·f·opt_ref_delay that the INMP441 reference did not get (Δφ advanced by 16.7 µs with OSR 8,
+  36.7 µs with OSR 16); with laser PWM the delay of the OPT101 PLL reference (centre of the OSR block) was not removed
+  (Δφ delayed by 41.7 µs with OSR 16). Together they explain the chopper phase being 59 µs ahead of the laser phase in
+  the cell V2 sweeps of 2026-12-10 (measured 59 ± 3 µs, predicted 58.8 µs). Now both channels use the same reference in
+  optical mode, the PLL phase is advanced by the reference delay with laser PWM, and Δφ is the same in both modes and
+  independent of OSR (checked with synthetic firmware streams: < 1 µs).
+- `opt_ref_delay` assumed (OSR−1)/2 samples; with the strict majority vote of the REF bit and the half-sample of the
+  label it is ⌊OSR/2⌋ + 0.5 samples (41.7 µs instead of 36.7 µs with OSR 16).
+
+### Added
+- Dual Mode CSV files and calibrations record `# Convencao_fase = 2`; Dual Mode CSV files also record `# OSR = N`.
+  Files without the key (convention 1) are converted when opened, without rewriting them: laser PWM assumes OSR 16
+  unless recorded, optical modulation estimates the OSR from the OPT101 phase, and calibrations take the modulation and
+  OSR from their source sweeps and are re-centred on the flat band. "Save again" writes the conversion note.
+- "Measure sensor τ" reads the reference sweep through the same loader (converted phase).
 
 ## [2.20.2] - 2026-12-10
 

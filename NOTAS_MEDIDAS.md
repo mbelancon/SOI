@@ -67,3 +67,16 @@ Relatório: Claude Doc "SOI noise and drift study (Nov 2026)" (tabela de hipóte
   é montagem/geometria acústica, não material nem temperatura; não tem assinatura de vazamento.
 - A CAL Al-Inox de 16/11 09h16 foi feita no estado alto e não vale acima de ~500 Hz para medidas no estado baixo.
   Conferir f0 antes de aplicar uma calibração (a interface avisa "Ressonância deslocada"). Gráfico: `analises/ressonancia_estados_20261116.png` (pasta do projeto).
+
+## Célula V2, 10/12 (relatório em interface/Medidas/analise_celula_V2_20261210/)
+- Calibração V2: CAL Inox(2 mm)×latão(5 mm) 10/12 11:15, 2–2485,7 Hz (razão plana 0,7 dB/3° rms). V2 responde melhor
+  abaixo de 20 Hz que a V1 e sobe acima de 1 kHz: S·f do Inox vale 1,09 / 1,31 / 1,70 a 2 / 3 / 4 kHz (rel. a 1 kHz),
+  sem chegar ao pico (ressonância do canal acima de ~4 kHz).
+- Chopper anel de 50: forma de S = laser direto a ~1 % até 2,49 kHz; acima, varreduras concordam a 0,7 %. Pontos com a
+  rotação mudando na média: 0 % < 1,5 kHz, 74 % > 3 kHz (critério relativo de rpm; 0,5 % a 3 kHz = 16 Hz). Neles R cai
+  até 73 % nos dois canais, mas S erra ≤ 4,5 % (normalização pelo OPT101 cancela).
+- Fase do chopper adiantada de 59 ± 3 µs (+21°/kHz) em relação ao laser direto, em todas as varreduras: não aplicar a
+  fase de calibração do laser direto ao chopper até achar a causa.
+- R_OPT101 varia ×2,7 entre varreduras com o microfone ±12 %: OPT101 vê fração variável do feixe; não comparar nível de S
+  entre varreduras. Varredura 15:54: canal OPT101 perdeu resposta com f (−36 % a 3,2 kHz) → descartada.
+- LSCAS:Ce: vale reprodutível em 372 Hz.

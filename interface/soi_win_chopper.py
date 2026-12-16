@@ -31,6 +31,8 @@ class ChopperMixin:
     CHOPPER_RPM_HOLD = 1.0        # … por 1 s antes de medir
     CHOPPER_SLOW_S = 10.0         # ponto que espera mais que isto: o log ganha o desvio da rpm
 
+    CHOPPER_AMP_WARN = 0.3        # amplitude do OPT101 abaixo desta fração da maior vista nos pontos travados: aviso
+
     CHOPPER_PROMPT_MS = 30000     # sem resposta à pergunta de ponto que não chegou: escolhe "pular e ajustar a faixa"
 
     _rpm_hist = []
@@ -326,6 +328,29 @@ class ChopperMixin:
                  np.mean([x[2] for x in self._rpm_hist]),
                  tr('travado') if self._chopper_ready() else tr('sem travar')), flush=True)
 
+    def _chopper_amp_check(self, v):
+        '''Sinal do OPT101 muito fraco (abaixo de CHOPPER_AMP_WARN da maior amplitude vista em pontos travados desta
+        sessão): a frequência lida e o PLL podem não ser confiáveis e comprometem a medida. Avisa uma vez por ponto
+        (tela e log). Só avisa: não muda a espera nem a pergunta do ponto (14/12: o sinal caiu ~100× por causa da
+        montagem e o PLL não travava). Devolve a % da referência se está fraco, senão None.'''
+        r = self.ext_ref
+        amp = getattr(r, 'amp', None)
+        if r.state != 'TRACK' or amp is None or not amp > 0:
+            return None
+        ref = getattr(self, '_chop_amp_ref', None)
+        if r.locked and (ref is None or amp > ref):
+            self._chop_amp_ref = ref = float(amp)
+        if not ref or amp >= self.CHOPPER_AMP_WARN * ref:
+            return None
+        pct = 100.0 * amp / ref
+        if not getattr(self, '_amp_warned', False):
+            self._amp_warned = True
+            print(_t('Modo Chopper: ponto de %g Hz com o sinal do OPT101 em %.1f %% do de referência: a frequência '
+                     'medida pode não ser confiável.', v, pct), flush=True)
+            self.flash(_t('⚠ Sinal do OPT101 muito fraco (%.1f %% do de referência) em %g Hz: a medida da frequência pode '
+                          'ficar comprometida. Confira o feixe e o alinhamento.', pct, v), 12.0)
+        return pct
+
     def _chopper_range_restore(self):
         '''Faixa reduzida por um ponto pulado vale só naquela varredura: volta a faixa salva.'''
         r = getattr(self, '_range_before_skip', None)
@@ -352,6 +377,10 @@ class ChopperMixin:
         txt = _t('A ventoinha não chegou perto de %g Hz em %.0f s (chegou a %s). A faixa calibrada pode ter mudado com a '
                  'ventoinha aquecida.', v, self.CHOPPER_READY_TIMEOUT,
                  f'{reached:.1f} Hz' if reached is not None else tr('rotação desconhecida'))
+        pct = self._chopper_amp_check(v)
+        if pct is not None:
+            txt += '\n\n' + _t('Sinal do OPT101 muito fraco (%.1f %% do de referência): a frequência lida pode não ser '
+                                 'confiável. Confira o feixe e o alinhamento.', pct)
         unattended = getattr(self, 'headless', False) or getattr(self, 'series_active', False) or not self.isVisible()
         if unattended:
             self._chopper_decide('skip_adjust', v)

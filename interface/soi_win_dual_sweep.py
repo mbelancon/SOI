@@ -159,6 +159,8 @@ class DualSweepMixin:
             self.dual_params['modulacao'] = (
                 ('chopper', int(self.chopper_blades), r) if self.chopper_mode
                 else ('externa', 0, None) if self.ext_mode else ('laser', 0, None))
+            self.dual_params['osr'] = int(self.osr)     # OSR da medida (cabeçalho do CSV; 2.21.0)
+            self.dual_params.pop('phase_note', None)
         try:
             self.save_settings()                # guarda as opções da varredura antes de começar (Marcos, 02/12)
         except Exception as e:
@@ -205,6 +207,7 @@ class DualSweepMixin:
         self.nb_redo = 0
         self.point_t0 = now
         self._rpm_ok_since = None
+        self._amp_warned = False
         self._rpm_hist = []
         self._chop_timeout_warned = False
         self.dual_opt = []
@@ -273,6 +276,8 @@ class DualSweepMixin:
                        if self._dual_adaptive(self.dual_src) and self.adapt_tau_cur else '')
             self._dual_bar(f'{head}{tau_txt} | estabilizando os lock-ins ({elapsed:.1f}/{self.dual_settle:.1f} s)')
             rpm_ok = self.chopper_mode and self._chopper_rpm_settled(now)
+            if self.chopper_mode:
+                self._chopper_amp_check(v)
             if elapsed >= self.dual_settle and self.chopper_mode and not (self._chopper_ready() and rpm_ok):
                 waited = now - getattr(self, 'point_t0', now)
                 if waited >= self.CHOPPER_READY_TIMEOUT and self._chopper_ready():
@@ -999,6 +1004,7 @@ class DualSweepMixin:
             dphi[order] = np.degrees(np.unwrap(np.radians(wrap_deg(pa)[order])))
             dphi_e = np.asarray(pa_e, dtype=float)
         cal_txt = ''
+        dphi_raw = dphi.copy()           # Δφ normalizada antes da calibração (atraso do sistema)
         cal_rel = cal_ph_e = None        # incerteza da calibração em cada ponto (relativa em S; graus em Δφ)
         out_cal = np.zeros(x.size, dtype=bool)
         if self.chk_mic_cal.isChecked() and not norm:
@@ -1048,6 +1054,18 @@ class DualSweepMixin:
                 if c['verified'] is False:
                     cal_txt += ('<br><span style="color:#d00000;">⚠ Calibração ainda não verificada experimentalmente: '
                                 'confira com uma segunda referência ("Verificar com esta medida", no painel Calibração).</span>')
+        # Atraso do sistema (2.22.0): inclinação de Δφ na faixa alta e diferença em relação à calibração aplicada
+        self.dual_delay_txt = None
+        if norm:
+            sel = (ra > 0) & (ro > 0) & keep
+            ins = None
+            if self.dual_cal is not None:
+                c = self.dual_cal
+                ins = ((x >= c['f'][0] * 0.999) & (x <= c['f'][-1] * 1.001))[sel]
+            html, plain, _warn = system_delay_report(fa[sel], dphi_raw[sel], self.dual_cal, ins)
+            if html:
+                cal_txt = (cal_txt + '<br>' if cal_txt else '') + html
+                self.dual_delay_txt = plain
         self.lbl_dual_cal.setText(cal_txt)
         self._dual_cal_regions(self.dual_cal)
         red = self.chk_dual_out_red.isChecked()
@@ -1203,11 +1221,12 @@ class DualSweepMixin:
         if not path:
             return
         try:
-            with open(path, encoding='utf-8') as fh:
-                rows = [ln.strip().split(',') for ln in fh if ln.strip() and not ln.startswith('#')]
-            head, data = rows[0], np.array([[float(v) for v in r] for r in rows[1:]])
-            col = {name: data[:, head.index(name)] for name in
-                   ('Frequencia_Hz', 'OPT101_R', 'OPT101_Fase_Graus', 'OPT101_Fase_DP')}
+            kind, rows, _ = load_dual_csv(path)       # converte a convenção de fase dos arquivos antigos
+            if kind != 'F':
+                raise ValueError
+            data = np.array(rows, dtype=float)
+            col = {'Frequencia_Hz': data[:, 0], 'OPT101_R': data[:, 1], 'OPT101_Fase_Graus': data[:, 7],
+                   'OPT101_Fase_DP': data[:, 8]}
         except (OSError, ValueError, IndexError):
             self.flash(f'Medir τ do sensor: arquivo inválido ({os.path.basename(path)}).', 6.0)
             return
@@ -1279,6 +1298,14 @@ class DualSweepMixin:
             with open(csv_path, 'w', newline='', encoding='utf-8') as f:
                 f.write(f"# Modo Duplo - {now_dt.strftime('%Y-%m-%d %H:%M:%S')}\n# {what}\n"
                         f"# Medida: {q['mode']}; {tau}\n# Celula = {self.cmb_cell.currentData() or 'Camara'}\n")
+                # Convenção de fase (2.21.0): fase do OPT101 relativa à luz nos dois modos, sem depender do OSR
+                f.write(f'# Convencao_fase = {PHASE_CONVENTION} (fase do OPT101 relativa à luz, igual com laser PWM e '
+                        'chopper e independente do OSR; arquivos sem esta linha são convertidos ao abrir)\n')
+                osr_v = q.get('osr') or (None if resave else int(self.osr))
+                if osr_v:
+                    f.write(f'# OSR = {int(osr_v)}\n')
+                if q.get('phase_note'):
+                    f.write(f"# {q['phase_note']}\n")
                 ext_cols = q.get('mod') == 'optica' and len(getattr(self, 'dual_fstd', [])) == len(self.dual_results)
                 if not resave and q.get('t_start') and not q.get('t_end'):
                     q['t_end'] = now_dt
@@ -1381,6 +1408,8 @@ class DualSweepMixin:
                 if resave and getattr(self, 'dual_last_csv', None):
                     f.write(f'# Versão editada ("Salvar de novo") de: {os.path.basename(self.dual_last_csv)}\n')
                 if q['kind'] == 'F':
+                    if getattr(self, 'dual_delay_txt', None):
+                        f.write(f'# {self.dual_delay_txt}\n')
                     if self.dual_opt_tau is not None:
                         f.write(f"# {self._plain(self.dual_opt_tau['text'])}\n")
                     f.write(f"# OPT101: tau do sensor descontado em S e no gráfico = {self.dual_tau_sensor * 1e6:.3g} us "

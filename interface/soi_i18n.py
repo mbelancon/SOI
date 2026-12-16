@@ -1039,6 +1039,22 @@ EN = {
         '<span style="color:#606060;">Calibration not applied: it holds for the normalized signal (check "Normalize by the OPT101").</span>',
     '<b>Calibração INMP441:</b> nenhuma calibração válida selecionada na linha superior.':
         '<b>INMP441 calibration:</b> no valid calibration selected on the top row.',
+    '° em ':
+        '° at ',
+    '<b>Atraso do sistema:</b> ':
+        '<b>System delay:</b> ',
+    ' µs (inclinação de Δφ, ':
+        ' µs (slope of Δφ, ',
+    '; calibração = ':
+        '; calibration = ',
+    ' µs; diferença = ':
+        ' µs; difference = ',
+    '; calibração: faixa em comum curta demais para comparar':
+        '; calibration: common range too short to compare',
+    '<br><span style="color:#d00000;">⚠ Atraso diferente do da calibração: ':
+        '<br><span style="color:#d00000;">⚠ Delay differs from the calibration: ',
+    '. Em amostra maciça e opaca, algo mudou desde a calibração (célula, microfone ou fixação, firmware); com filme ou chapa fina, pode ser o efeito térmico da própria amostra.</span>':
+        '. For a bulk opaque sample, something changed since the calibration (cell, microphone or mounting, firmware); with a film or a thin sheet, it may be the thermal effect of the sample itself.</span>',
     '<b>Calibração INMP441:</b> ':
         '<b>INMP441 calibration:</b> ',
     ' ponto(s) fora da faixa ':
@@ -2107,6 +2123,9 @@ EN = {
     'Faixa da ventoinha reduzida para %.1f a %.1f Hz só nesta varredura (a ventoinha não chegou a %g Hz).': 'Fan range adjusted to %.1f to %.1f Hz (the fan did not reach %g Hz).',
     'Ponto de %g Hz pulado: a ventoinha não chegou a ele.': 'Point at %g Hz skipped: the fan did not reach it.',
     'Modo Chopper: ponto de %g Hz pulado (a ventoinha não chegou a ele em %.0f s).': 'Chopper mode: point at %g Hz skipped (the fan did not reach it in %.0f s).',
+    'Modo Chopper: ponto de %g Hz com o sinal do OPT101 em %.1f %% do de referência: a frequência medida pode não ser confiável.': 'Chopper mode: point at %g Hz with the OPT101 signal at %.1f %% of the reference: the measured frequency may not be reliable.',
+    '⚠ Sinal do OPT101 muito fraco (%.1f %% do de referência) em %g Hz: a medida da frequência pode ficar comprometida. Confira o feixe e o alinhamento.': '⚠ OPT101 signal very weak (%.1f %% of the reference) at %g Hz: the frequency measurement may be compromised. Check the beam and alignment.',
+    'Sinal do OPT101 muito fraco (%.1f %% do de referência): a frequência lida pode não ser confiável. Confira o feixe e o alinhamento.': 'OPT101 signal very weak (%.1f %% of the reference): the frequency reading may not be reliable. Check the beam and alignment.',
     'STM32': 'STM32',
     'STM32 não conectado.': 'STM32 not connected.',
     '(modo simulado)': '(simulated mode)',

@@ -240,11 +240,14 @@ class PyLockIn(_MainsFilterMixin):
         x = adc.astype(np.float64)
 
         if theta is not None:
-            # Mesma convenção de fase da modulação eletrônica (onda quadrada que liga em θ = 0, PLL no centro
-            # do bloco do OSR): Δφ = φ_INMP441 − φ_OPT101 sai igual e as calibrações valem nos dois modos.
-            theta = theta + 0.5 * np.pi + TWO_PI * self.ref_freq * opt_ref_delay(self.osr)
+            # Modulação óptica: θ é a fase da própria luz (fundamental do OPT101, x ≈ A·cos θ); +π/2 leva à convenção
+            # da onda quadrada que liga em θ = 0. O INMP441 recebe a mesma θ + π/2 (soi_win_audio): nada que entre
+            # só num dos canais, senão Δφ ganha um atraso (até a 2.20.2 entrava +2π·f·opt_ref_delay só aqui).
+            theta = theta + 0.5 * np.pi
         else:
-            theta = self._phase(ref)
+            # Modulação eletrônica: a fase do PLL zera opt_ref_delay depois da borda da luz; adiantar θ desse
+            # atraso deixa a fase do OPT101 relativa à luz, como na óptica, e Δφ independente do OSR (2.21.0).
+            theta = self._phase(ref) + TWO_PI * self.ref_freq * opt_ref_delay(self.osr)
         if self.mains_enabled:
             x = self._mains_filter(x)
             adc = x.astype(np.float32)
