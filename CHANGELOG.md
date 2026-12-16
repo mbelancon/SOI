@@ -10,12 +10,38 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 ## [Unreleased]
 
+### Added
+- Provisional `chopper_headless.py` wrapper (headless sweep / signal-vs-time in Chopper modulation with the ring hole
+  count given by `--furos`) and the `bateria_chopper_20261216.sh` battery script of 2026-12-16 (10- or 50-hole ring).
+  Interface version unchanged because no interface code changes.
+- Bench scripts of 2026-12-16, all driving the headless interface: `bateria_diag_20261216.sh` (long PWM diagnostic
+  battery), `inox_varredura_allan.sh` (Inox sweep plus Allan-deviation series at 10/100/1000 Hz),
+  `latao_varredura.sh` and `varredura_amostra.sh` (same sweep for brass or any named sample),
+  `linearidade_embaralhada_20261216.sh` (laser linearity in shuffled order), `ruido_allan_V2.sh` (V2 cell noise with
+  blocked beam and laser off) and `rodar_interface.sh` (Linux launcher, equivalent of `rodar_interface.bat`).
+
 ### Changed
 - `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
   script can be checked for the 50-hole ring before a real run.
 - Windows executable workflow: pushing a `v*` tag (also by creating it on the Releases page) builds the executable,
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
+
+## [2.23.0] - 2026-12-16
+
+Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-16.
+
+### Added
+- docs/07: OPC mounting that works with cell V2 (cell upside down, silicone sheet under the foil, which gave the best results, or an O-ring
+  slightly larger than the 5 mm chamber; foil pressed by a glass slide).
+
+### Changed
+- Dual Mode, Fit tab: the **Range: from … to …** fields and the **Mark peak** button are shown only with the cell
+  resonance model, the only one where they are useful, which frees space in the panel. The other models (power laws,
+  range with S ∝ f⁻ⁿ) now always use the whole sweep, ignoring a range saved from an earlier resonance fit.
+- Dual Mode, Fit tab, model "Two power laws (with break)": the exponent of each segment (S ∝ f⁻ⁿ ± error) is drawn over
+  its own segment of the line in the S plot instead of being listed in the panel text; the panel keeps the break
+  frequency fb and the residual.
 
 ## [2.22.3] - 2026-12-14
 

@@ -817,7 +817,8 @@ class DualUiMixin:
         self.lbl_dual_model_n.setVisible(False)
         self.sp_dual_model_n.setVisible(False)
         mrow = QtWidgets.QHBoxLayout()
-        mrow.addWidget(QtWidgets.QLabel('Faixa: de'))
+        self.lbl_dual_range = QtWidgets.QLabel('Faixa: de')
+        mrow.addWidget(self.lbl_dual_range)
         range_tip = ('Limita o ajuste do modelo a esta faixa de frequência (os outros pontos continuam no gráfico).\n'
                      'Use quando o modelo só vale numa região da varredura. Pontos excluídos com clique também\n'
                      'ficam fora. A curva verde é desenhada só na faixa ajustada.')
@@ -828,7 +829,8 @@ class DualUiMixin:
         for sp in (self.sp_dual_model_f0, self.sp_dual_model_f1):
             sp.setToolTip(range_tip)
         mrow.addWidget(self.sp_dual_model_f0)
-        mrow.addWidget(QtWidgets.QLabel('a'))
+        self.lbl_dual_range_a = QtWidgets.QLabel('a')
+        mrow.addWidget(self.lbl_dual_range_a)
         mrow.addWidget(self.sp_dual_model_f1)
         mrow.addStretch(1)
         mv.addLayout(mrow)
@@ -843,6 +845,11 @@ class DualUiMixin:
         mrow.addWidget(self.btn_dual_peak)
         mrow.addStretch(1)
         mv.addLayout(mrow)
+        # 2.23.0: a faixa e o botão de marcar o pico só aparecem no modelo de ressonância (_on_dual_model)
+        self._dual_range_widgets = (self.lbl_dual_range, self.sp_dual_model_f0, self.lbl_dual_range_a,
+                                    self.sp_dual_model_f1, self.btn_dual_peak)
+        for w in self._dual_range_widgets:
+            w.setVisible(False)
         # Aviso (os ajustes continuam permitidos, p.ex. durante o desenvolvimento)
         self.lbl_dual_model_nocal = QtWidgets.QLabel(
             '⚠ Calibração não aplicada ("Usar" desmarcado na linha de cima): os modelos só fazem sentido com o sinal '
@@ -883,6 +890,14 @@ class DualUiMixin:
         self.ln_dual_break = pg.InfiniteLine(angle=90, pen=pg.mkPen('#2e7d32', width=1, style=QtCore.Qt.PenStyle.DotLine))
         self.ln_dual_break.setVisible(False)
         self.pw_dual_a.addItem(self.ln_dual_break, ignoreBounds=True)
+        # 2.23.0: nas duas leis de potência, o expoente de cada trecho fica sobre o próprio trecho da reta
+        self.txt_dual_seg = []
+        for _ in range(2):
+            t = pg.TextItem(anchor=(0.5, 1.0))
+            t.setZValue(50)
+            t.setVisible(False)
+            self.pw_dual_a.addItem(t, ignoreBounds=True)
+            self.txt_dual_seg.append(t)
         self.dual_peak_clicks = None        # lista de frequências enquanto "Marcar pico" está ativo
         self.pw_dual_a.scene().sigMouseClicked.connect(self._on_dual_plot_clicked)
         self.lbl_dual_tau = QtWidgets.QLabel('')
