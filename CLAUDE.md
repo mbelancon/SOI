@@ -32,19 +32,21 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
   listado no CONTEXTO.md como "aguardando aprovação".
 - Não manter cópias de versões anteriores ("estrela"): o histórico fica no git (decisão do Marcos, 17/11).
 - PR só quando o Marcos pedir. Release (tag + executável) também só a pedido dele.
-- Pasta local de trabalho e testes: `/srv/claude/SOI` no Ideapad (Ubuntu; roda o script Python no venv `.venv`,
+- Máquinas (Marcos, 14–16/12): o Ryzen é o PC de trabalho e o padrão (desenvolvimento e trabalho pesado); o Ideapad é o
+  PC do lab, ligado aos instrumentos, onde se lançam as medidas ("rode no lab"). Os dois usam a mesma estrutura.
+- Pasta local de trabalho e testes: `/srv/claude/Dropbox/SOI` (Ubuntu; roda o script Python no venv `~/.venvs/soi`,
   não o executável; a interface grava em `interface/Medidas`). Mudanças testadas lá voltam ao repositório por
   PR antes de cada release.
 - A pasta local se atualiza só por git (`git fetch` + checkout da branch em teste, ou `git pull`), nunca copiando
   arquivos. Antes, anotar o commit anterior (é o backup: voltar = checkout dele). Nunca atualizar durante medidas.
-- PC oficial do projeto: Ideapad (`/srv/claude/SOI`). Na pasta SOI dele nunca usar `git push --tags` nem `--mirror` (tags antigas
+- Pasta oficial de medidas do projeto: Ideapad (`/srv/claude/Dropbox/SOI`). Na pasta SOI dele nunca usar `git push --tags` nem `--mirror` (tags antigas
   apagadas voltariam ao GitHub): empurrar só branches ou tags específicas.
 - No Ideapad, a pasta SOI só é atualizada com a interface fechada e fora de medidas.
 
 ## Onde ficam os arquivos
-- Regra do Marcos (09/12): por padrão todo arquivo (medidas, vídeos, figuras, relatórios) vai para o Ideapad, em
-  `/srv/claude` (divulgação em `/srv/claude/SOI_divulgacao`). Google Drive só quando ele pedir.
-- `/srv/claude` é sincronizado pelo ownCloud: arquivos novos com `chmod g+rw` (pastas `g+rwX`).
+- Regra do Marcos (09/12, pasta nova desde 13–14/12): por padrão todo arquivo (medidas, vídeos, figuras, relatórios) vai
+  para `/srv/claude/Dropbox` (divulgação em `/srv/claude/Dropbox/SOI_divulgacao`). Google Drive só quando ele pedir.
+- `/srv/claude/Dropbox` é sincronizado pelo Dropbox (código SOI sincroniza entre PCs só pelo git): arquivos novos com `chmod g+rw` (pastas `g+rwX`).
 
 ## Transferência de dados (Ideapad → Google Drive, só a pedido)
 - Autorização permanente do Marcos (03/12), válida quando ele pedir o envio ao Drive: dados de medida (CSVs e arquivos de texto, até alguns MB) podem ser enviados

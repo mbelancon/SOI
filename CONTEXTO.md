@@ -36,9 +36,11 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - A ventoinha do laser gera 170,2 Hz + harmônicos (340, 510, 681, 851, 1021 Hz; f0 varia 169,6–171,8 Hz), que
   chegam ao INMP441 também pela bancada.
 - 2º SOI montado (em uso desde 24/11); o 1º foi para teste de um amigo.
-- PC do lab (fica com o SOI): laptop Windows 10, tela 1366×768 (Ubuntu descartado em 23/11). PC oficial de
-  desenvolvimento e testes (desde 26/11): "Ideapad" (i3-6100U), `/srv/claude/SOI` (Ubuntu desde 06/12; `/srv/claude` é sincronizado pelo ownCloud; venv em `.venv`, abrir com `./rodar_interface.sh`; medidas antigas do Windows em Drive `Claude/SOI_transferencias`).
-- Arquivos (regra de 09/12): por padrão tudo vai para o Ideapad (`/srv/claude`); Drive só a pedido do Marcos. Vídeos de divulgação em `/srv/claude/SOI_divulgacao`.
+- PC do lab (fica com o SOI, lança as medidas): "Ideapad" (i3-6100U, Windows 10 até 06/12, Ubuntu desde então), tela
+  1366×768. Desenvolvimento e trabalho pesado no Ryzen (padrão). Mesma pasta nos dois, `/srv/claude/Dropbox/SOI`,
+  sincronizada pelo Dropbox (código só pelo git); venv em `~/.venvs/soi`, abrir com `./rodar_interface.sh`; medidas
+  antigas do Windows em Drive `Claude/SOI_transferencias`.
+- Arquivos (regra de 09/12): por padrão tudo vai para `/srv/claude/Dropbox`; Drive só a pedido do Marcos. Vídeos de divulgação em `/srv/claude/Dropbox/SOI_divulgacao`.
 - Chopper: disco de 84 mm, anéis de 2/10/50 furos, em `hardware/chopper_disc/chopper_disc_84.*`.
 - Microfone: sistema aguardando INMP441 novos (o último morreu após ressolda em 07/12; ICS-43434 do breakout tem SEL–LRCL em curto). Conferir PB12 (WS) ao montar.
 
@@ -52,7 +54,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   `soi_serie.py` (aba Medidas em Série), `soi_ruido.py` (detectar ruídos de fundo), `soi_layout.py` (2.5.0:
   painel lateral com seções recolhíveis, ajuste à tela). `docs/tests/check_window_size.py` confere 1366×768 a 125 %.
 - `rodar_interface.bat`, `varredura.bat`, `campanha_deriva.bat` — atalhos (miniconda).
-- Pasta local do PC oficial (Ideapad, `/srv/claude/SOI`) é um clone git e se atualiza só por git (checkout da
+- Pasta local (`/srv/claude/Dropbox/SOI`, Ideapad e Ryzen) é um clone git e se atualiza só por git (checkout da
   branch em teste ou `git pull`), sem cópias de arquivos. Medidas e dados ficam fora do git.
 - `docs/01..08` (inglês; 07 = calibração, 08 = exemplos com medidas reais), `examples/` (CSVs + script das
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
@@ -99,7 +101,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - PCB do SOI em standby.
 
 ## Pendências / ideias
-- `chopper_headless.py` e `bateria_chopper_20261216.sh` (16/12) só no IdeaPad, ainda não versionados.
+- Scripts de bancada de 16/12 (`chopper_headless.py`, `bateria_*.sh`, varreduras, linearidade, ruído/Allan, `rodar_interface.sh`) na raiz do repo; wrapper provisório do modo sem janela (futuras versões: opções de chopper na linha de comando, motor de passo para bloquear o feixe).
 - LEMBRETE: medida de 24 h do ruído acústico (fundo com PWM 0, Sinal x t em ~10, 30 e 100 Hz) para ver a
   variação com o horário (aulas, rodovia).
 - Segundo INMP441 de referência fora da célula (L/R no mesmo I2S): subtração no PC com H calibrado ou LMS;
