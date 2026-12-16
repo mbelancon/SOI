@@ -14,6 +14,11 @@ The interface and the firmware started from the same version (2.6.0); after that
 - Provisional `chopper_headless.py` wrapper (headless sweep / signal-vs-time in Chopper modulation with the ring hole
   count given by `--furos`) and the `bateria_chopper_20261216.sh` battery script of 2026-12-16 (10- or 50-hole ring).
   Interface version unchanged because no interface code changes.
+- Bench scripts of 2026-12-16, all driving the headless interface: `bateria_diag_20261216.sh` (long PWM diagnostic
+  battery), `inox_varredura_allan.sh` (Inox sweep plus Allan-deviation series at 10/100/1000 Hz),
+  `latao_varredura.sh` and `varredura_amostra.sh` (same sweep for brass or any named sample),
+  `linearidade_embaralhada_20261216.sh` (laser linearity in shuffled order), `ruido_allan_V2.sh` (V2 cell noise with
+  blocked beam and laser off) and `rodar_interface.sh` (Linux launcher, equivalent of `rodar_interface.bat`).
 
 ### Changed
 - `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
