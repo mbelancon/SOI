@@ -58,11 +58,11 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- Branch `claude/project-thread-3h7ona`: interface 2.22.0 (2.21.0: convenção de fase 2, Δφ igual com laser e chopper e
-  independente do OSR, chave `# Convencao_fase` nos CSVs/CAL; 2.22.0: atraso do sistema no fim da varredura e aviso
-  acima de 6 µs da calibração), aprovadas pelo Marcos em 10/12; falta PR para main.
-- `main`: interface 2.20.2, firmware 2.7.1. Release v2.20.2 publicada em 10/12 (tag `v*` na main gera o executável
-  e a release sozinha). Releases antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
+- `main` (PR #14, 16/12): interface 2.22.3, firmware 2.7.1. 2.21.0: convenção de fase 2 (Δφ igual com laser e chopper,
+  independente do OSR, chave `# Convencao_fase`); 2.22.0: atraso do sistema no fim da varredura e aviso acima de 6 µs
+  da calibração; 2.22.3: aviso de sinal fraco do OPT101 na varredura do chopper (2.22.1/2.22.2 revertidas). Release
+  v2.20.2 publicada em 10/12 (tag `v*` na main gera o executável e a release sozinha); 2.22.3 ainda sem tag. Releases
+  antigas: v1.0.0, v2.3.0. Modos de modulação (Laser PWM / Chopper / Externo), calibração da
   faixa da ventoinha, timeout por ponto (20 s), perdas USB por ponto no CSV, ruído com séries harmônicas, comando I0,
   PID da ventoinha, `estabilidade_chopper.py`, disco de chopper (`hardware/chopper_disc/`), figura de conexões.
 - Release 2.5.1 (27/11, firmware 2.0.0 intacto): branch `claude/project-thread-8d8oy5` (inclui a 2.5.0: janela para
@@ -99,6 +99,7 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
 - PCB do SOI em standby.
 
 ## Pendências / ideias
+- `chopper_headless.py` e `bateria_chopper_20261216.sh` (16/12) só no IdeaPad, ainda não versionados.
 - LEMBRETE: medida de 24 h do ruído acústico (fundo com PWM 0, Sinal x t em ~10, 30 e 100 Hz) para ver a
   variação com o horário (aulas, rodovia).
 - Segundo INMP441 de referência fora da célula (L/R no mesmo I2S): subtração no PC com H calibrado ou LMS;
