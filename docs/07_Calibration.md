@@ -56,9 +56,10 @@ diffusion length. In OPC the foil cut-off must be at least 10× the highest freq
 With cell V2 the OPC measurements are better when the cell is turned **upside down**: the sample sits on the bottom
 opening, the laser mirror is no longer used (it stays pointing down) and the beam comes from outside. Assembly:
 
-1. Put an **O-ring slightly larger than the 5 mm chamber diameter** on the bottom opening, around the chamber.
-2. Lay the foil (Al foil, or the sample) on top of the O-ring.
-3. Press it down with a **glass slide**, which holds the foil flat and seals it against the O-ring.
+1. Put a **silicone sheet** on the bottom opening, around the 5 mm chamber. This gave the best measurements; an O-ring
+   slightly larger than the chamber diameter also works, but a little worse.
+2. Lay the foil (Al foil, or the sample) on top of the silicone.
+3. Press it down with a **glass slide**, which holds the foil flat and seals it.
 
 Preliminary results of 2026-12-16 (Marcos): Al foil gave n ≈ 1.40 in two different assemblies, and Ti gave
 α ≈ 9.3 mm²/s. As always, calibrate again after reassembling the cell (see *A calibration is valid only for its

@@ -32,8 +32,8 @@ The interface and the firmware started from the same version (2.6.0); after that
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-16.
 
 ### Added
-- docs/07: OPC mounting that works with cell V2 (cell upside down, O-ring slightly larger than the 5 mm chamber, foil
-  pressed by a glass slide).
+- docs/07: OPC mounting that works with cell V2 (cell upside down, silicone sheet under the foil, which gave the best results, or an O-ring
+  slightly larger than the 5 mm chamber; foil pressed by a glass slide).
 
 ### Changed
 - Dual Mode, Fit tab: the **Range: from … to …** fields and the **Mark peak** button are shown only with the cell

@@ -31,8 +31,8 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   `interface/Medidas/celula_V1/` (README lá) e valem só para a V1; a V2 precisa de calibração nova. A interface só lista
   `CAL_*` de `interface/Medidas/` (sem subpastas). Calibração V2: Inox×latão de 10/12 11:15 (2–2485,7 Hz). Cabeçalho grava só
   `# Celula = Camara`; sem campo de versão (V1/V2), decisão do Marcos (09/12). Medidas da V2 vão em `interface/Medidas/` (a primeira: DUPLO de 09/12 14:00).
-- Modo OPC na V2 (16/12): célula virada para baixo, espelho sem uso, O-ring um pouco maior que os 5 mm da câmara no furo
-  de baixo, folha por cima apertada por lâmina de vidro; funciona bem (Al papel n ≈ 1,40 em duas montagens). Em docs/07.
+- Modo OPC na V2 (16/12): célula virada para baixo, espelho sem uso, lâmina de silicone no furo de baixo (melhor que
+  O-ring um pouco maior que os 5 mm), folha por cima apertada por lâmina de vidro; funciona bem (Al papel n ≈ 1,40 em duas montagens). Em docs/07.
 - Peças de Al (todas termicamente grossas): disco "pequena" ~12–15 × ~5 mm (~2 g, medir exato), 30×20×18 mm
   (~29 g) e 120×20×18 mm (~117 g).
 - A ventoinha do laser gera 170,2 Hz + harmônicos (340, 510, 681, 851, 1021 Hz; f0 varia 169,6–171,8 Hz), que
