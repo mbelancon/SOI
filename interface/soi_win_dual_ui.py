@@ -890,6 +890,14 @@ class DualUiMixin:
         self.ln_dual_break = pg.InfiniteLine(angle=90, pen=pg.mkPen('#2e7d32', width=1, style=QtCore.Qt.PenStyle.DotLine))
         self.ln_dual_break.setVisible(False)
         self.pw_dual_a.addItem(self.ln_dual_break, ignoreBounds=True)
+        # 2.23.0: nas duas leis de potência, o expoente de cada trecho fica sobre o próprio trecho da reta
+        self.txt_dual_seg = []
+        for _ in range(2):
+            t = pg.TextItem(anchor=(0.5, 1.0))
+            t.setZValue(50)
+            t.setVisible(False)
+            self.pw_dual_a.addItem(t, ignoreBounds=True)
+            self.txt_dual_seg.append(t)
         self.dual_peak_clicks = None        # lista de frequências enquanto "Marcar pico" está ativo
         self.pw_dual_a.scene().sigMouseClicked.connect(self._on_dual_plot_clicked)
         self.lbl_dual_tau = QtWidgets.QLabel('')

@@ -195,6 +195,8 @@ class DualPanelsMixin:
         self.c_dual_a_model.setData([], [])
         self.c_dual_b_model.setData([], [])
         self.ln_dual_break.setVisible(False)
+        for t in self.txt_dual_seg:
+            t.setVisible(False)
         for reg in getattr(self, 'reg_dual', ()):
             reg.setVisible(False)
         self.dual_model_txt = None
@@ -244,11 +246,11 @@ class DualPanelsMixin:
             self._dual_fit_label(f'S ∝ f<sup>{(-r["shape"]):+.2f}</sup> (n = {r["shape"]:.2f} ± {r["shape_err"]:.2g}'
                                  + (', ao vivo)' if live else ')'))
         elif model == 'pow2':
-            parts.append(f'n1 = {r["n1"]:.3f} ± {r["n1_err"]:.2g} (abaixo da quebra)')
-            parts.append(f'n2 = {r["n2"]:.3f} ± {r["n2_err"]:.2g} (acima)')
+            # os expoentes vão sobre cada trecho da reta no gráfico (ver _dual_seg_labels), não no texto do painel
             parts.append(f'<b>quebra fb = {r["fb"]:.3g} ± {r["fb_err"]:.2g} Hz</b>')
             self.ln_dual_break.setPos(np.log10(r['fb']))      # eixo X em escala log
             self.ln_dual_break.setVisible(True)
+            self._dual_seg_labels(r, ff, f)
         elif model in FREQ_MODELS_FIXED:
             parts.append(f'expoente fixo n = {FREQ_MODELS_FIXED[model]:g} (sem parâmetro de forma)')
             self._dual_fit_label(f'S ∝ f<sup>−{FREQ_MODELS_FIXED[model]:g}</sup> (n fixo)')
@@ -275,6 +277,20 @@ class DualPanelsMixin:
                     'incluem a resposta do microfone/célula e o atraso do sistema.</span>')
         self.lbl_dual_model.setText(f'<span style="color:#2e7d32;">{txt}</span>')
         self.dual_model_txt = self._plain(txt.replace(' &nbsp; ', '; ').replace('<br>', ' '))
+
+    def _dual_seg_labels(self, r, ff, f):
+        '''Expoente de cada trecho da lei de potência com quebra, em cima do trecho (no meio, em escala log).'''
+        fb = float(r['fb'])
+        segs = ((float(f.min()), fb, r['n1'], r['n1_err']), (fb, float(f.max()), r['n2'], r['n2_err']))
+        for t, (a, b, n, e) in zip(self.txt_dual_seg, segs):
+            if not (b > a > 0):
+                continue
+            fm = float(np.sqrt(a * b))
+            y = float(np.abs(r['func'](np.array([fm]))[0]))
+            t.setHtml(tr(f'<span style="color:#2e7d32;font-size:11pt;"><b>S ∝ f<sup>{-n:+.2f}</sup></b>'
+                         f'<span style="font-size:9pt;"> (±{e:.2g})</span></span>'))
+            t.setPos(np.log10(fm), np.log10(y) + 0.04)          # os dois eixos em escala log; acima da reta
+            t.setVisible(True)
 
     def _dual_fit_label(self, html):
         '''Texto do ajuste no canto superior direito do gráfico de S (acompanha o redimensionamento).'''

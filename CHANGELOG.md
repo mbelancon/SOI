@@ -31,10 +31,17 @@ The interface and the firmware started from the same version (2.6.0); after that
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-16.
 
+### Added
+- docs/07: OPC mounting that works with cell V2 (cell upside down, O-ring slightly larger than the 5 mm chamber, foil
+  pressed by a glass slide).
+
 ### Changed
 - Dual Mode, Fit tab: the **Range: from … to …** fields and the **Mark peak** button are shown only with the cell
   resonance model, the only one where they are useful, which frees space in the panel. The other models (power laws,
   range with S ∝ f⁻ⁿ) now always use the whole sweep, ignoring a range saved from an earlier resonance fit.
+- Dual Mode, Fit tab, model "Two power laws (with break)": the exponent of each segment (S ∝ f⁻ⁿ ± error) is drawn over
+  its own segment of the line in the S plot instead of being listed in the panel text; the panel keeps the break
+  frequency fb and the residual.
 
 ## [2.22.3] - 2026-12-14
 

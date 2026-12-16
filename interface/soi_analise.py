@@ -1268,7 +1268,7 @@ FREQ_MODEL_TIPS = {
     'pow2': ('Duas retas em log-log, contínuas na frequência de quebra fb: S ∝ f^-n1 abaixo de fb e f^-n2 acima.\n'
              'Ajusta n1, n2 e fb (só a magnitude). Útil para separar regimes: por exemplo, a flexão termoelástica\n'
              'de uma placa grossa (n ≈ 1) e uma contribuição de fundo que domina em frequência alta (n ≈ 0).\n'
-             'Use a Faixa para analisar cada parte com mais cuidado.'),
+             'Os expoentes aparecem sobre cada trecho da reta no gráfico.'),
     'diff': ('Difusão do calor através de uma placa iluminada numa face, com o gás do microfone na outra\n'
              '(célula aberta, OPC): S ∝ f^-0,5 / [σL·sinh(σL)], σL = (1+i)·√(f/f1).\n'
              'Baixa frequência (placa termicamente fina): S ∝ f^-1,5, como a folha de alumínio.\n'

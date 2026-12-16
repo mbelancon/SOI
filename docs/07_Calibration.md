@@ -51,6 +51,19 @@ Recommended chamber pair: **aluminium + stainless steel** (α differs ~24×). Th
 you type: in the chamber the sample must be at least 2μ thick at the lowest frequency, with μ = √(α/πf) the thermal
 diffusion length. In OPC the foil cut-off must be at least 10× the highest frequency.
 
+### OPC mounting that works with cell V2 (2026-12-16)
+
+With cell V2 the OPC measurements are better when the cell is turned **upside down**: the sample sits on the bottom
+opening, the laser mirror is no longer used (it stays pointing down) and the beam comes from outside. Assembly:
+
+1. Put an **O-ring slightly larger than the 5 mm chamber diameter** on the bottom opening, around the chamber.
+2. Lay the foil (Al foil, or the sample) on top of the O-ring.
+3. Press it down with a **glass slide**, which holds the foil flat and seals it against the O-ring.
+
+Preliminary results of 2026-12-16 (Marcos): Al foil gave n ≈ 1.40 in two different assemblies, and Ti gave
+α ≈ 9.3 mm²/s. As always, calibrate again after reassembling the cell (see *A calibration is valid only for its
+mounting* below).
+
 Do **not** use as references: carbon black or soot, black paint or tape on metal (an insulating layer on a conductor
 does not follow f⁻¹), glass or plastics (the exponent depends on the optical absorption). These are good *samples*,
 not references.

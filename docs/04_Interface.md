@@ -307,7 +307,7 @@ field and the file header list them). Headless: `--sem-evitar-rede` turns that s
 | Model | S(f) ∝ | Result |
 |---|---|---|
 | Power law | f⁻ⁿ (constant phase; magnitude only) | n |
-| Two power laws (with break) | f⁻ⁿ¹ below fb, f⁻ⁿ² above (continuous; magnitude only) | n₁, n₂, fb (dotted line on the plot) |
+| Two power laws (with break) | f⁻ⁿ¹ below fb, f⁻ⁿ² above (continuous; magnitude only) | n₁, n₂ (written over each segment of the line, 2.23.0), fb (dotted line on the plot) |
 | Thermal diffusion (slab, rear detection) | f⁻⁰·⁵ / [σL·sinh(σL)], σL = (1+i)x | f₁ |
 | Thermoelastic bending (Perondi–Miranda) | f⁻¹·[(1 − 1/x) + i/x] | f₁ |
 | Chamber: opaque sample (RG) | f⁻¹, constant phase (closed cell, sample inside) | residuals (no shape parameter) |
