@@ -59,6 +59,8 @@ def find_arduino_port():
 
 SERIAL_BATCH_S = 0.005        # lote do leitor da serial: tempo máximo juntando bytes antes de enviar (s)
 SERIAL_BATCH_MAX = 8192       # ... ou tamanho (bytes)
+SERIAL_MIN_READ = 256         # com menos que isto no buffer da porta, o leitor espera SERIAL_POLL_WAIT_S antes de ler (2.23.2)
+SERIAL_POLL_WAIT_S = 0.002    # medido no IdeaPad: filho da serial 34 % -> 8 % de um núcleo, sem perdas
 
 
 def _serial_reader_process(out_q, cmd_q, stop_evt, params):
@@ -149,6 +151,8 @@ def _serial_reader_process(out_q, cmd_q, stop_evt, params):
                 send_status(False, None, f"{port}: {e}")
             continue
         try:
+            if ser.in_waiting < SERIAL_MIN_READ:
+                stop_evt.wait(SERIAL_POLL_WAIT_S)       # pouco no buffer: espera juntar (menos leituras vazias)
             data = ser.read(max(1, ser.in_waiting))
         except Exception as e:
             print(f"Conexão com o STM32 perdida ao ler: {e}")
