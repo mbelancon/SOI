@@ -27,6 +27,26 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.23.2] - 2026-12-17
+
+### Changed
+- Serial reader process waits 2 ms before reading when fewer than 256 bytes are pending (`SERIAL_MIN_READ`,
+  `SERIAL_POLL_WAIT_S` in `soi_serial.py`), so it makes ~485 instead of ~5 600 reads/s. On the IdeaPad with the board
+  the reader process went from ~34 % to ~8 % of one core and the main process from 76 % to ~70 %, with zero lost
+  samples, CRC errors or gaps (prototype, 12 runs of 30 s, 2026-12-17). The longest gap between data reads did not
+  grow (5.0-5.2 ms); with the 5 ms batch the worst delivery delay stays near 10 ms, far below the 41 ms the STM32 buffers.
+
+## [2.23.1] - 2026-12-17
+
+### Changed
+- Lighter serial path (performance only, same protocol; firmware untouched). The serial reader process now batches
+  the bytes it reads for up to 5 ms (or 8 KB) before putting them in the inter-process queue, and sends leftovers
+  immediately when no new data arrives. On the IdeaPad with the board this cut the queue from ~4 170 to ~190
+  messages/s, the main process from ~109 % to ~78 % of one core and the receiving thread from 28 % to 5 %, with no
+  lost samples, CRC errors or gaps (prototype measured 2026-12-17, 7 runs of 30 s). The 41 ms the STM32 buffers is
+  unaffected, since reading never pauses.
+- `soi_serie.avoid_list` caches its result (the Modo Duplo ETA recomputed it every 0.5 s with the same inputs).
+
 ## [2.23.0] - 2026-12-16
 
 Interface only (firmware stays 2.7.1). Requested by Marcos on 2026-12-16.
