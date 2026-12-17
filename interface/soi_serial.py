@@ -57,6 +57,10 @@ def find_arduino_port():
     return None, ports
 
 
+SERIAL_BATCH_S = 0.005        # lote do leitor da serial: tempo máximo juntando bytes antes de enviar (s)
+SERIAL_BATCH_MAX = 8192       # ... ou tamanho (bytes)
+
+
 def _serial_reader_process(out_q, cmd_q, stop_evt, params):
     '''Processo leitor da porta serial (firmware 2.0.0: ~550 kB/s). Roda fora do processo da interface
     para não depender do GIL: o STM32 guarda só ~41 ms de amostras, e um desenho ou uma conta longa na
@@ -68,7 +72,18 @@ def _serial_reader_process(out_q, cmd_q, stop_evt, params):
     ser = None
     last_try = 0.0
 
+    pending = bytearray()      # lote de bytes lidos ainda não enviados (2.23.1)
+    t_first = 0.0
+
+    def flush():
+        nonlocal t_first
+        if pending:
+            out_q.put(('data', bytes(pending)))
+            pending.clear()
+        t_first = 0.0
+
     def send_status(connected, port, error):
+        flush()                # os bytes anteriores chegam antes da mudança de estado
         out_q.put(('status', connected, port, error))
 
     def close():
@@ -140,8 +155,18 @@ def _serial_reader_process(out_q, cmd_q, stop_evt, params):
             close()
             send_status(False, None, None)
             continue
+        # Lote (2.23.1): ~1 500 pacotes/s viravam ~4 000 mensagens/s na fila entre processos (cerca de 100 % de
+        # um núcleo no IdeaPad). Junta até SERIAL_BATCH_S de leitura (ou SERIAL_BATCH_MAX bytes) antes de enviar; sem
+        # dados novos, envia o que sobrou na hora. O STM32 guarda ~41 ms, a leitura continua sem pausa.
         if data:
-            out_q.put(('data', data))
+            if not pending:
+                t_first = time.monotonic()
+            pending.extend(data)
+            if len(pending) >= SERIAL_BATCH_MAX or time.monotonic() - t_first >= SERIAL_BATCH_S:
+                flush()
+        else:
+            flush()
+    flush()
     close()
 
 

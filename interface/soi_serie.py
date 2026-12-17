@@ -140,7 +140,22 @@ def avoid_window(e):
     return max(AVOID_MIN_HZ, AVOID_REL * float(e))
 
 
+_AVOID_CACHE = {}
+
+
 def avoid_list(values, extra):
+    """Com cache (2.23.1): o ETA da aba Modo Duplo chama isto a cada 0,5 s com a mesma lista; o resultado só depende
+    dos valores e das fontes, então repete sem recalcular. Devolve cópias (quem chama pode alterar as listas)."""
+    key = (tuple(float(v) for v in values), tuple(sorted(float(e) for e in (extra or ()))))
+    hit = _AVOID_CACHE.get(key)
+    if hit is None:
+        if len(_AVOID_CACHE) > 64:
+            _AVOID_CACHE.clear()
+        hit = _AVOID_CACHE[key] = _avoid_list(values, extra)
+    return list(hit[0]), list(hit[1])
+
+
+def _avoid_list(values, extra):
     """(valores, [(antigo, novo)]): pontos dentro da janela de uma frequência de `extra` (fonte de ruído conhecida,
     ex.: ventoinha do laser e harmônicos), |f - e| <= max(3 Hz, 2 % de e), vão para e ± (janela + 1 Hz), do lado em
     que estavam (exatamente em e -> lado de cima). Proporcional: o k-ésimo harmônico de uma fonte que varia δ em f0
