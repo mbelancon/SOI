@@ -62,7 +62,9 @@ diodo baratos, sem lock-in nem chopper comerciais. Meta: sistema pequeno e port�
   figuras), `docs/tests/`, `packaging/` + `.github/workflows` (executável nas Releases).
 
 ## Versões
-- `main` (PR #14, 16/12): interface 2.22.3, firmware 2.7.1. 2.21.0: convenção de fase 2 (Δφ igual com laser e chopper,
+- PR #16 (17/12, aguarda mesclar): interface 2.23.2, firmware 2.7.1. 2.23.1/2.23.2: leitura da serial em lotes de 5 ms e espera de
+  2 ms no processo leitor (CPU do processo principal no Ideapad 109 % → 70 %, filho da serial 66 % → 8 %, zero perdas); a pasta do
+  Ideapad já roda a 2.23.2. `main` até a 2.23.0 (PR #15, 16/12). Antes, `main` (PR #14, 16/12): interface 2.22.3, firmware 2.7.1. 2.21.0: convenção de fase 2 (Δφ igual com laser e chopper,
   independente do OSR, chave `# Convencao_fase`); 2.22.0: atraso do sistema no fim da varredura e aviso acima de 6 µs
   da calibração; 2.22.3: aviso de sinal fraco do OPT101 na varredura do chopper (2.22.1/2.22.2 revertidas). Release
   v2.20.2 publicada em 10/12 (tag `v*` na main gera o executável e a release sozinha); 2.22.3 ainda sem tag. Releases
