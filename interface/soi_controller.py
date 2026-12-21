@@ -18,11 +18,15 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.23.2'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.23.3'      # versão do SOI Controller (ver CHANGELOG.md)
+
+import os
+# Uma thread de BLAS: as contas daqui são pequenas, e as threads do OpenBLAS ficam girando à espera de trabalho depois
+# de cada np.dot do áudio (no ryzen, 12 threads: ~70 % de um núcleo à toa). Vale só antes do primeiro import do numpy.
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 
 import binascii
 import bisect
-import os
 import re
 import sys
 import threading
@@ -375,25 +379,21 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             self.update_dual_eta()     # acompanha mudanças nos filtros dos lock-ins
 
         # 4. Curvas (só o que mudou)
-        if raw_dirty:
+        self.scope_stale = raw_dirty or getattr(self, 'scope_stale', False)
+        if self.scope_stale and self.plot_raw.isVisible():      # escondido: desenha quando voltar a aparecer
+            self.scope_stale = False
             ring = self.raw
             sa, sb = ring.segments()
-            if self.light_mode:
-                # Só o desenho: um ponto a cada 'k' (a referência 0/1 e o sinal usam o mesmo passo)
-                def cut(s):
-                    k = max(1, (s.stop - s.start) // LIGHT_SCOPE_POINTS)
-                    return slice(s.start, s.stop, k)
-                sa = cut(sa)
-                if sb is not None:
-                    sb = cut(sb)
-            self.c_adc_a.setData(ring.t[sa], ring.adc[sa])
-            self.c_ref_a.setData(ring.t[sa], ring.ref[sa])
-            if sb is not None:
-                self.c_adc_b.setData(ring.t[sb], ring.adc[sb])
-                self.c_ref_b.setData(ring.t[sb], ring.ref[sb])
-            else:
-                self.c_adc_b.setData([], [])
-                self.c_ref_b.setData([], [])
+            # Só o desenho: mínimo e máximo de cada bloco (picos estreitos continuam visíveis; os dados não mudam)
+            bins = LIGHT_SCOPE_BINS if self.light_mode else SCOPE_BINS
+            for s, c_adc, c_ref in ((sa, self.c_adc_a, self.c_ref_a), (sb, self.c_adc_b, self.c_ref_b)):
+                if s is None:
+                    c_adc.setData([], [])
+                    c_ref.setData([], [])
+                    continue
+                nb = max(1, bins * (s.stop - s.start) // ring.n)
+                c_adc.setData(*minmax_decimate(ring.t[s], ring.adc[s], nb))
+                c_ref.setData(*minmax_decimate(ring.t[s], ring.ref[s], nb))
             self.cursor.setPos(ring.cursor_x())
 
         if not self.paused:

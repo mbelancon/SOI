@@ -27,6 +27,30 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.23.3] - 2026-12-21
+
+Interface only (firmware stays 2.7.1). Software review requested by Marcos on 2026-12-21. No measured or fitted value
+changes: 363 recorded Dual Mode files give bit-identical curves and fit texts before and after.
+
+### Fixed
+- **Save again could write the previous measurement.** After a sweep with repetitions, the median stayed in memory; a
+  manual sweep, a Signal x t run or an opened CSV with the same number of points was then saved ("Save again") with the
+  rows of that older median. The median and the per-point columns are now cleared whenever a new measurement starts or a
+  file is opened (`_dual_clear_measure`).
+- Detect noise: recordings shorter than 10 s flagged white noise as tones (about 22 false tones with 5 s). The threshold
+  is now at least 15 dB below 6 s and 11 dB below 10 s; the default 20 s recording is unchanged.
+- USB losses that happened during a discarded average (redone for drift or noise) are no longer counted in the point.
+- English interface: missing texts of the calibration panel, INMP441 sweep, PWM buttons and OSR. Tooltips that said the
+  Chopper sweep is manual (it is automatic), and the `--repeticoes` help (default 1, not 3).
+
+### Changed
+- Lighter interface. OpenBLAS now runs with one thread (`OPENBLAS_NUM_THREADS=1`, unless already set): on a 12-thread PC
+  its idle threads were using ~70 % of a core. The scope draws the minimum and maximum of up to 2 000 blocks (1 000 in
+  light mode, which used to skip samples and could hide narrow peaks) and is not redrawn while hidden. In simulated mode
+  on that PC the process went from ~100 % to 20-35 % of one core (light mode with the microphone lock-in: ~95 % to
+  ~22 %). Not yet measured on the lab PC with the board.
+- The 60 Hz notch coefficients and the FFT window are computed once instead of at every block.
+
 ## [2.23.2] - 2026-12-17
 
 ### Changed

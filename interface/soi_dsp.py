@@ -65,9 +65,14 @@ class _MainsFilterMixin:
 
     mains_enabled = False
 
+    _notch_key = None         # (fs, ref_freq) dos coeficientes guardados em _notches
+
     def _mains_filter(self, x):
         '''Notches em 60 Hz e múltiplos, só no caminho do lock-in. Omite os que caem sobre a modulação.'''
-        notches = mains_notch_sos(self.fs, self.ref_freq)
+        key = (self.fs, self.ref_freq)
+        if key != self._notch_key:            # os coeficientes só mudam com a taxa ou a modulação
+            self._notches, self._notch_key = mains_notch_sos(*key), key
+        notches = self._notches
         hs = list(notches)
         self.mains_zi = {h: z for h, z in self.mains_zi.items() if h in hs}
         if not hs:
@@ -674,6 +679,27 @@ class ExternalReference:
             w = np.fromiter((g[2] for g in segs), dtype=np.float64, count=len(segs))
             k = np.searchsorted(starts, s, side='right') - 1
             return th0[k] + w[k] * (s - starts[k]), 'ok'
+
+
+def minmax_decimate(t, y, nbins):
+    '''Reduz (t, y) para o desenho: mínimo e máximo de cada um dos ~nbins blocos, para que picos mais estreitos
+    que um bloco continuem visíveis. Com 2 pontos ou menos por bloco devolve os próprios dados.'''
+    k = len(y) // max(1, int(nbins))
+    if k <= 2:
+        return t, y
+    m = len(y) // k
+    b = y[:m * k].reshape(m, k)
+    lo, hi = b.min(axis=1), b.max(axis=1)
+    up = b[:, 0] <= b[:, -1]                  # ordem dentro do bloco: sobe (mín, máx) ou desce (máx, mín)
+    out = np.empty(2 * m, dtype=y.dtype)
+    out[0::2], out[1::2] = np.where(up, lo, hi), np.where(up, hi, lo)
+    x = np.empty(2 * m, dtype=t.dtype)
+    x[0::2], x[1::2] = t[:m * k:k], t[k - 1:m * k:k]
+    if m * k < len(y):                        # resto que não fecha um bloco
+        rest = y[m * k:]
+        out = np.concatenate((out, [rest.min(), rest.max()])).astype(y.dtype)
+        x = np.concatenate((x, [t[m * k], t[-1]])).astype(t.dtype)
+    return x, out
 
 
 class RawRing:

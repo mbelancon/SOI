@@ -129,6 +129,7 @@ class DualPanelsMixin:
         except (OSError, ValueError, IndexError) as e:
             QtWidgets.QMessageBox.warning(self, 'Abrir varredura', f'Não foi possível abrir {os.path.basename(path)}:\n{e}')
             return
+        self._dual_clear_measure()
         self.dual_kind = self.dual_src = kind
         self.dual_results = rows
         self.dual_pinfo = params.pop('pinfo', [])

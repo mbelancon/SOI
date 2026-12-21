@@ -635,6 +635,7 @@ class DualMixin:
         self.dual_excluded = set()
         self.dual_ref_cfg = []
         self.dual_fit = None
+        self._dual_clear_measure()
         self.dual_params = {'kind': 'F', 'values': [], 'freq': None, 'pwm': 0.0, 'mod': 'optica',
                             'mode': DUAL_MODE_NAMES[1], 'tau': tau}
         self.dual_restore = None
@@ -741,6 +742,7 @@ class DualMixin:
         self.dual_excluded = set()
         self.dual_ref_cfg = []
         self.dual_fit = None
+        self._dual_clear_measure()
         self.dual_restore = None
         self.cal_pending = None
         self.dual_params = {'kind': 'T', 'values': [], 'freq': f, 'pwm': pwm, 'mode': DUAL_MODE_NAMES[1],

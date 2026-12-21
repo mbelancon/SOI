@@ -554,7 +554,7 @@ class CommonMixin:
                         'o campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\n'
                         'bit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\n'
                         'no sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\n'
-                        'frequência é manual (Modo Duplo): você muda o campo Freq.')
+                        'frequência do Modo Duplo é automática: calibre a ventoinha antes.')
         r_op.setToolTip('A luz é modulada fora do SOI (chopper, ventilador) e a fonte tem alimentação própria. O SOI acha a\n'
                         'frequência no sinal do OPT101, que precisa ver a luz já modulada, e usa a fase dele como referência\n'
                         'do OPT101 e do microfone. O STM32 fica com PWM 0 e só gera um "farol" de 1 Hz no bit de referência,\n'

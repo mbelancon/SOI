@@ -51,11 +51,12 @@ _frag_re = None
 # Applied after the piece-by-piece translation (English only)
 _POST = (
     (re.compile(r'(\d),(\d)'), r'\1.\2'),                  # decimal comma
-    (re.compile(r'(\d(?: ?[kKmµ]?Hz)?) a (\d)'), r'\1 to \2'),
+    (re.compile(r'(\d(?: ?(?:[kKmµ]?Hz|min|h|s))?) a (\d)'), r'\1 to \2'),
     (re.compile(r'\bde (?=[\d.]+(?: ?[kKmµ]?Hz)? to \d)'), 'from '),
     (re.compile(r'(\d) de (\d)'), r'\1 of \2'),
     (re.compile(r'(\d %) em '), r'\1 at '),
     (re.compile(r'(\d) em (\d)'), r'\1 in \2'),
+    (re.compile(r'\bcom ([\d.]+ mm is thermally thick)'), r'with \1'),
 )
 
 
@@ -1845,7 +1846,7 @@ EN = {
     '<b>[Perto da saturação do OPT101]</b>': '<b>[Near OPT101 saturation]</b>',
     '<b>[Perto do limite do ADC]</b>': '<b>[Near the ADC limit]</b>',
     '⚙ Configurações': '⚙ Settings',
-    'Trigger dos lock-ins (eletrônico pelo STM32 ou óptico pelo OPT101), alimentação do\nOPT101 (3,3 V ou 5 V) e Finalizar experimento.': 'Lock-in trigger (electronic from the STM32 or optical from the OPT101), OPT101\nsupply (3.3 V or 5 V) and Finish experiment.',
+    'Trigger dos lock-ins (eletrônico pelo STM32 ou óptico pelo OPT101), alimentação do\nOPT101 (3,3 V ou 5 V), modo leve e outras opções.': 'Lock-in trigger (electronic from the STM32 or optical from the OPT101), OPT101\nsupply (3.3 V or 5 V), light mode and other options.',
     'Configurações': 'Settings',
     'Desempenho': 'Performance',
     'Modo leve (para computadores lentos)': 'Light mode (for slow computers)',
@@ -2346,10 +2347,10 @@ EN.update({
         ' <span style="color:#707070;">(target ',
     'O STM32 modula o laser pelo PWM em PA8 na frequência do campo Freq, e o instante de cada borda\nvai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI. A ventoinha\n(abaixo) fica por sua conta: desligue-a se não for usar.':
         'The STM32 modulates the laser through the PWM on PA8 at the Freq field frequency, and the instant of each edge\ntravels with the samples. This is the normal mode, with the laser connected to the SOI driver. The fan\n(below) is up to you: turn it off if you will not use it.',
-    'O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\no campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\nbit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\nno sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\nfrequência é manual (Modo Duplo): você muda o campo Freq.':
-        'The laser stays at 100 % (PA8) and the 4-wire fan (PA2, 25 kHz PWM; tachometer on PA1) modulates the light:\nthe Freq field now controls the fan (rpm = f × 60 / blades). The STM32 only generates a 1 Hz "beacon" on the\nreference bit to align the microphone with the OPT101, without gating the laser. The real frequency is measured\nin the OPT101 signal (which must see the modulated light) and compared with the requested one. The frequency\nsweep is manual (Dual Mode): you change the Freq field.',
-    'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.':
-        'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in Dual Mode the frequency sweep becomes manual in Chopper and External modes.',
+    'O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\no campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\nbit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\nno sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\nfrequência do Modo Duplo é automática: calibre a ventoinha antes.':
+        'The laser stays at 100 % (PA8) and the 4-wire fan (PA2, 25 kHz PWM; tachometer on PA1) modulates the light:\nthe Freq field now controls the fan (rpm = f × 60 / blades). The STM32 only generates a 1 Hz "beacon" on the\nreference bit to align the microphone with the OPT101, without gating the laser. The real frequency is measured\nin the OPT101 signal (which must see the modulated light) and compared with the requested one. The Dual Mode\nfrequency sweep is automatic: calibrate the fan first.',
+    'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; no Modo Duplo a varredura em frequência é automática no Chopper e vira manual no Externo.':
+        'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in Dual Mode the frequency sweep is automatic in Chopper mode and becomes manual in External mode.',
 })
 
 EN.update({
@@ -2493,3 +2494,86 @@ EN.update({'O laser está em %g %%: o sinal fica menor. Continuar com este PWM o
 EN.update({'Modo Chopper: ponto de %g Hz esperou %.0f s; rpm alvo %.0f: média %.0f, mín %.0f, máx %.0f, desvio padrão %.2f %%, %.0f %% das leituras a ±0,5 %%; duty %.1f %%; OPT101 %s.':
            'Chopper mode: %g Hz point waited %.0f s; target rpm %.0f: mean %.0f, min %.0f, max %.0f, std %.2f %%, %.0f %% of readings within ±0.5 %%; duty %.1f %%; OPT101 %s.',
            'travado': 'locked', 'sem travar': 'not locked'})
+# 2.23.3: textos do painel de calibração e da varredura do INMP441 que apareciam meio em português
+EN.update({
+    'Calibração do microfone com duas amostras (A e B) de materiais diferentes:\nmedir ou abrir as duas varreduras e Gerar calibração (já sai verificada ou não).':
+        'Microphone calibration with two samples (A and B) of different materials:\nmeasure or open the two sweeps and click Generate calibration (it comes out already marked as verified or not).',
+    'τ da integração longa em cada PWM (espera 9τ, média 1τ).\n0 = média no tempo com os filtros atuais dos lock-ins.':
+        'τ of the long integration at each PWM (waits 9τ, averages for 1τ).\n0 = time average with the current lock-in filters.',
+    'Antes da varredura, laser ligado por este tempo, sem gravar (no maior PWM da varredura).':
+        'Before the sweep, laser on for this time, not recorded (at the highest PWM of the sweep).',
+    'τ fixo':
+        'fixed τ',
+    'Nenhuma calibração encontrada (CAL_*microfone_*.csv na pasta Medidas).\nGere uma na aba Modo Duplo, painel Calibração: meça duas amostras (A e B) e clique em Gerar calibração.':
+        'No calibration found (CAL_*microfone_*.csv in the Medidas folder).\nMake one in the Dual Mode tab, Calibration panel: measure two samples (A and B) and click Generate calibration.',
+    'PWM 0 % com um clique (laser parado)':
+        'PWM 0 % with one click (laser stopped)',
+    'PWM 10 % com um clique':
+        'PWM 10 % with one click',
+    'PWM 100 % com um clique':
+        'PWM 100 % with one click',
+    'Ligado (padrão): o campo vira "τ max" (padrão 1 s): a varredura começa nele e o τ muda ao longo dela sem\npassar desse valor, exceto em baixa frequência: o τ nunca fica abaixo de ~3 períodos (3 s em 1 Hz).\nEm cada ponto o SOI mede a flutuação de R do INMP441 (desvio-padrão e diferença entre a 1ª e a 2ª metade da\nmédia). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a flutuação cai com 1/√τ), até ~3 períodos\n(mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ maior (até o τ max). Cada ponto espera 7τ e\nfaz a média por max(0.5 s, 2τ).\nDesligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ.':
+        'On (default): the field becomes "τ max" (default 1 s): the sweep starts at it and τ changes along the sweep without\nexceeding that value, except at low frequency: τ never goes below ~3 periods (3 s at 1 Hz).\nAt each point the SOI measures the fluctuation of the INMP441 R (standard deviation and the difference between the 1st and 2nd half of the\naverage). Well below the Precision, the τ of the next point decreases (fluctuation falls as 1/√τ), down to ~3 periods\n(minimum 100 ms); above 2× the Precision, the point is redone with a larger τ (up to τ max). Each point waits 7τ and\naverages for max(0.5 s, 2τ).\nOff: the field goes back to "τ", fixed for the whole sweep; waits 9τ and averages for 1τ.',
+    'Flutuação aceitável de R do INMP441 em cada ponto (padrão 2 %). Menor = τ maior e\nvarredura mais lenta.':
+        'Acceptable fluctuation of the INMP441 R at each point (default 2 %). Smaller = larger τ and\na slower sweep.',
+    'τ do lock-in do INMP441 durante a medida (restaurado no fim). Use τ menor que o intervalo\nentre pontos para os pontos serem independentes.':
+        'τ of the INMP441 lock-in during the measurement (restored at the end). Use a τ smaller than the interval\nbetween points so that the points are independent.',
+    'O STM32 envia todas as amostras do ADC (12 bits, 200 kS/s). A interface tira a média de\nOSR amostras seguidas: o ruído branco cai com √OSR (+½ bit a cada dobra) e a taxa\ncai para 200/OSR kS/s. 16x reproduz a versão 1.0.0 (12,5 kS/s).\nBloqueado durante varreduras.':
+        'The STM32 sends every ADC sample (12 bits, 200 kS/s). The interface averages OSR\nconsecutive samples: white noise falls as √OSR (+½ bit per doubling) and the rate\nfalls to 200/OSR kS/s. 16x reproduces version 1.0.0 (12.5 kS/s).\nLocked during sweeps.',
+    'Material da amostra A (filtrado pela célula escolhida no topo).':
+        'Material of sample A (filtered by the cell chosen at the top).',
+    'Bloco ou placa de alumínio de vários mm, com a face do laser lixada fosca (#400) e limpa. Reflete muito: sinal menor que o do inox.':
+        'Aluminium block or plate several mm thick, with the laser side sanded matt (#400) and clean. Very reflective: smaller signal than stainless steel.',
+    'Placa de inox austenítico (304, 316, 316L: a liga não importa) de 1 mm ou mais, face lixada fosca. Bom sinal, estável e fácil de achar.':
+        'Austenitic stainless steel plate (304, 316, 316L: the alloy does not matter), 1 mm or thicker, side sanded matt. Good signal, stable and easy to find.',
+    'Placa de titânio de 1,5 mm ou mais, face lixada fosca. Sinal alto e óxido estável. α parecido com o do inox: faça o par com Al ou Ni.':
+        'Titanium plate, 1.5 mm or thicker, side sanded matt. High signal and stable oxide. α similar to that of stainless steel: pair it with Al or Ni.',
+    'Placa de níquel de 2,5 mm ou mais, face lixada fosca. α intermediário (entre Al e inox).':
+        'Nickel plate, 2.5 mm or thicker, side sanded matt. Intermediate α (between Al and stainless steel).',
+    'Bloco de latão de 3 mm ou mais, face lixada fosca. Barato e fácil de achar.':
+        'Brass block, 3 mm or thicker, side sanded matt. Cheap and easy to find.',
+    'Placa ou eletrodo de grafite de 5 mm ou mais. Absorve muito: bastante sinal.':
+        'Graphite plate or electrode, 5 mm or thicker. Absorbs strongly: plenty of signal.',
+    'Espessura da amostra. Câmara (mm): deve ser ≥ 2μ na frequência mínima, μ = √(α/πf).\nOPC (µm): a folha deve ser termicamente fina, f_c = α/(πL²) ≥ 10× a frequência máxima.':
+        'Sample thickness. Chamber (mm): must be ≥ 2μ at the lowest frequency, μ = √(α/πf).\nOPC (µm): the foil must be thermally thin, f_c = α/(πL²) ≥ 10× the highest frequency.',
+    'Roda a varredura em frequência (parâmetros da calibração) com a amostra A montada e a guarda como amostra A.\nTroque de amostra sem mexer em mais nada (laser, foco, janela, vedação).':
+        'Runs the frequency sweep (calibration settings) with sample A mounted and stores it as sample A.\nChange the sample without touching anything else (laser, focus, window, seal).',
+    'Guarda como amostra A a varredura em frequência que está na tela (medida ou aberta).':
+        'Stores the frequency sweep on the screen (measured or opened) as sample A.',
+    'Abrir…':
+        'Open…',
+    'Usa como amostra A uma varredura em frequência já salva (arquivo *DUPLO_freq_*.csv).':
+        'Uses an already saved frequency sweep as sample A (file *DUPLO_freq_*.csv).',
+    'Material da amostra B. Verde: indicado para o par com a amostra A (α ou f_c pelo menos 3× diferente).\nVermelho: não indicado (o motivo aparece sobre cada item); pode ser usado, mas a calibração sai com aviso.':
+        'Material of sample B. Green: recommended to pair with sample A (α or f_c at least 3× different).\nRed: not recommended (the reason is shown over each item); it can be used, but the calibration comes out with a warning.',
+    'Disponível com as varreduras das amostras A e B.\n\nAs duas seguem S = K·H(f)·f⁻ⁿ (n = 1 na câmara, 1,5 no OPC), com K da amostra e H(f) do sistema\nmicrofone + célula. A razão S_A/S_B deve ser constante (amplitude e fase): a maior faixa em que isso vale\né a verificação (|inclinação| ≤ 0.15, ≤ 1.5 dB rms, fase ± 10° rms, ≥ 1 década).\nA calibração é M(f) = √(S_A·S_B)·fⁿ normalizada pela faixa plana, e a fase do sistema é a média das duas.\nSalva CSV e PNG na pasta Medidas (prefixo CAL_), já marcada como verificada ou não.':
+        'Available once samples A and B have their sweeps.\n\nBoth follow S = K·H(f)·f⁻ⁿ (n = 1 in the chamber, 1.5 in the OPC), with K from the sample and H(f) from the\nmicrophone + cell system. The ratio S_A/S_B must be constant (amplitude and phase): the widest range where this\nholds is the verification (|slope| ≤ 0.15, ≤ 1.5 dB rms, phase ± 10° rms, ≥ 1 decade).\nThe calibration is M(f) = √(S_A·S_B)·fⁿ normalized by the flat range, and the system phase is the average of the two.\nSaves CSV and PNG in the Medidas folder (prefix CAL_), already marked as verified or not.',
+    'Roda a varredura em frequência (parâmetros da calibração) com a amostra B montada e a guarda como amostra B.\nTroque de amostra sem mexer em mais nada (laser, foco, janela, vedação).':
+        'Runs the frequency sweep (calibration settings) with sample B mounted and stores it as sample B.\nChange the sample without touching anything else (laser, focus, window, seal).',
+    'Guarda como amostra B a varredura em frequência que está na tela (medida ou aberta).':
+        'Stores the frequency sweep on the screen (measured or opened) as sample B.',
+    'Usa como amostra B uma varredura em frequência já salva (arquivo *DUPLO_freq_*.csv).':
+        'Uses an already saved frequency sweep as sample B (file *DUPLO_freq_*.csv).',
+    'Indicado:':
+        'Recommended:',
+    'Não indicado:':
+        'Not recommended:',
+    'mesmo material da amostra A: a razão não testa nada':
+        'same material as sample A: the ratio tests nothing',
+    'material de outra célula':
+        'material for another cell',
+    '× diferente do de':
+        '× different from that of',
+    'parecido com o de':
+        'similar to that of',
+    '×; mínimo':
+        '×; minimum',
+    '(só':
+        '(only',
+    'mm é termicamente grossa só acima de':
+        'mm is thermally thick only above',
+    'a varredura começa em':
+        'the sweep starts at',
+    'a folha deixa de ser termicamente fina no alto da faixa':
+        'the foil is no longer thermally thin at the top of the range',
+})

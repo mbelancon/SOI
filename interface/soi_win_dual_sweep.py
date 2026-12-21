@@ -11,6 +11,15 @@ class DualSweepMixin:
         """Varredura do Modo Duplo em andamento, incluindo o intervalo entre duas repetições."""
         return bool(self.dual_active or getattr(self, 'dual_rep', None))
 
+    def _dual_clear_measure(self):
+        '''Medida nova ou CSV aberto: esquece a mediana das repetições e as colunas por ponto da medida anterior. Sem
+        isto, com o mesmo número de pontos, "Salvar de novo" gravava as linhas da mediana anterior (até a 2.23.2).'''
+        self.dual_median = None
+        self.dual_raw_u = None
+        self.dual_nb = []
+        self.dual_ordpos, self.dual_ptime = [], []
+        self._dual_draw_reps()
+
     def toggle_dual_sweep(self, kind, refine=None, _rep=False):
         if _rep and getattr(self, 'dual_rep', None) is None:
             return                  # repetições canceladas entre uma varredura e a seguinte
@@ -70,8 +79,7 @@ class DualSweepMixin:
                               't0': datetime.now()} if n_rep > 1 else None)
             seed0 = getattr(self, 'dual_seed_fixed', None)
             self.dual_seed0 = int(seed0) if seed0 is not None else int.from_bytes(os.urandom(3), 'big')
-            self.dual_median = None
-            self._dual_draw_reps()
+            self._dual_clear_measure()
         if not self.chk_audio_lockin.isChecked() and not self.chk_audio_noise.isChecked():
             self.chk_audio_lockin.setChecked(True)     # o lock-in do INMP441 precisa estar rodando
         if kind in ('F', 'M') and not _rep:
@@ -682,6 +690,7 @@ class DualSweepMixin:
             self.dual_state = 'MEASURING'
             self.dual_timer = now
             self._blocks_reset()
+            self._usb_lost0 = self._usb_lost()       # perdas da média descartada não contam no ponto
             self.dual_opt = []
             with self.audio_lock:
                 self.dual_aud = []

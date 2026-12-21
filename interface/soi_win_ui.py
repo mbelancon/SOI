@@ -51,7 +51,7 @@ class UiMixin:
             'modulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\n'
             'Externo (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\n'
             'e usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\n'
-            'Vale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.')
+            'Vale para as três abas; no Modo Duplo a varredura em frequência é automática no Chopper e vira manual no Externo.')
         self.cmb_mod.currentIndexChanged.connect(self.on_mod_mode)
         # O seletor fica na janela Configurações (trigger eletrônico ou óptico); este combo guarda o estado
         for label, w in (('Freq (Hz):', self.sp_freq), ('PWM (%):', self.sp_power)):
@@ -178,7 +178,7 @@ class UiMixin:
                                         'border:1px solid #4a6fa5;border-radius:4px;}'
                                         'QPushButton:hover{background:#d3def0;}')
         self.btn_settings.setToolTip('Trigger dos lock-ins (eletrônico pelo STM32 ou óptico pelo OPT101), alimentação do\n'
-                                     'OPT101 (3,3 V ou 5 V) e Finalizar experimento.')
+                                     'OPT101 (3,3 V ou 5 V), modo leve e outras opções.')
         self.btn_settings.clicked.connect(self.open_settings)
         # 2.5.0: Configurações no canto das abas; "Finalizar experimento" na seção Experimento
         self.btn_finish = QtWidgets.QPushButton('Finalizar experimento')
@@ -339,10 +339,6 @@ class UiMixin:
             self.ref_vb.linkedViewChanged(pi.vb, self.ref_vb.XAxis)
         pi.vb.sigResized.connect(sync_views)
         sync_views()
-
-        for c in (self.c_adc_a, self.c_adc_b, self.c_ref_a, self.c_ref_b):
-            c.setDownsampling(auto=True, method='peak')
-            c.setClipToView(True)
 
         self.cursor = pg.InfiniteLine(pos=0, angle=90,
                                       pen=pg.mkPen((255, 0, 0, 200), style=QtCore.Qt.PenStyle.DashLine))

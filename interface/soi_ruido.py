@@ -42,6 +42,13 @@ def psd_db(x, fs):
     return f, 10.0 * np.log10(np.maximum(p, 1e-30))
 
 
+def tone_threshold(dur_s, thr=TONE_DB):
+    """Limiar (dB) para uma gravação de dur_s segundos. Com menos de 10 s o Welch tem poucas médias e só o ruído branco
+    já passa de 10 dB acima do fundo (até 14,4 dB com 4 s, 13,6 com 5 s, 10,4 com 6 s; 60 sorteios de cada): sobe o limiar.
+    Com 10 s ou mais (o padrão é 20 s) vale o pedido."""
+    return max(thr, 15.0 if dur_s < 6.0 else 11.0 if dur_s < 10.0 else 0.0)
+
+
 def background_db(f, p_db, half_hz=BG_HALF_HZ):
     df = f[1] - f[0] if len(f) > 1 else 1.0
     size = max(3, int(round(2 * half_hz / df)) | 1)
@@ -179,6 +186,7 @@ def compare_tones(f, p_off, p_on, bg_on, thr=TONE_DB, dthr=CMP_DB, exclude=()):
 
 
 def analyze(x, fs, thr=TONE_DB, exclude=()):
+    thr = tone_threshold(len(x) / fs, thr)
     f, p = psd_db(x, fs)
     bg = background_db(f, p)
     tones = find_tones(f, p, bg, thr=thr, exclude=exclude)
@@ -186,6 +194,7 @@ def analyze(x, fs, thr=TONE_DB, exclude=()):
 
 
 def analyze_compare(x_off, x_on, fs, thr=TONE_DB, dthr=CMP_DB, exclude=()):
+    thr = tone_threshold(min(len(x_off), len(x_on)) / fs, thr)
     f, p_off = psd_db(x_off, fs)
     f2, p_on = psd_db(x_on, fs)
     n = min(len(f), len(f2))
@@ -201,6 +210,7 @@ def opt_mains(x, fs, thr=TONE_DB, exclude=()):
     """Tons da rede (60 Hz e múltiplos) no sinal do OPT101: [(f, dB acima do fundo)], em ordem de frequência."""
     if len(x) < SEG_S * fs:
         return []
+    thr = tone_threshold(len(x) / fs, thr)
     f, p = psd_db(x, fs)
     bg = background_db(f, p)
     return sorted((t[0], t[1]) for t in find_tones(f, p, bg, thr=thr, exclude=exclude) if is_mains(t[0]))

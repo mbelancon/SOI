@@ -539,6 +539,7 @@ class AudioMixin:
                   f'({self.nb_redo}/{NB_MAX_REDO})', flush=True)
             self.dual_state = 'MEASURING'
             self.dual_timer = now
+            self._usb_lost0 = self._usb_lost()       # perdas da média descartada não contam no ponto
             self.dual_opt = []
             with self.audio_lock:
                 self.dual_aud = []
@@ -652,7 +653,7 @@ class AudioMixin:
             self._update_audio_noise(z_all, noise_visible)
 
         if do_fft:
-            window = np.hanning(fft_n)
+            window = self._hanning(fft_n)
             spectrum = np.abs(np.fft.rfft(pcm * window)) / window.sum()
             spectrum[1:-1] *= 2.0
             magnitude_dbfs = 20.0 * np.log10(np.maximum(spectrum, 1e-6))
