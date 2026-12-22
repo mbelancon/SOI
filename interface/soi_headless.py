@@ -6,7 +6,7 @@ Parte do SOI Controller (antes em soi_controller.py).'''
 from soi_comum import *  # noqa: F401,F403
 
 
-HEADLESS_HELP = """Modo sem janela (varredura em frequência do Modo Duplo pela linha de comando).
+HEADLESS_HELP = """Modo sem janela (varredura em frequência de fotoacústica pela linha de comando).
 
 Exemplos:
   python soi_controller.py --varredura --amostra Al

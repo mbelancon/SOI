@@ -468,7 +468,7 @@ class OptMixin:
             self.flash('A varredura está disponível apenas no Modo Lock-In.')
             return
         if getattr(self, 'dual_active', False):
-            self.flash('A varredura casada (Modo Duplo) está em andamento.')
+            self.flash('A varredura casada (Fotoacústica) está em andamento.')
             return
         if _rep and getattr(self, 'opt_rep', None) is None:
             return                  # repetições canceladas entre uma varredura e a seguinte

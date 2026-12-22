@@ -47,10 +47,13 @@ def t_signal(w, d, m, v):
     return a * t_char(w, d) / (2.0 * (half - b))
 
 
-def suggest_freq(w, d, m, v):
+def suggest_freq(w, d, m, v, fmax=50.0):
     '''Frequência em que o laser fica ligado por ~5 tempos de meia subida, entre 0,1 e 50 Hz. O período tem k + 3/20 ciclos da
     rede: em 20 pulsos a média cancela 60 Hz e os harmônicos (em 1,5 Hz, por exemplo, 60 Hz se repete igual e fica).'''
-    f = float(np.clip(1.0 / (10.0 * t_signal(w, d, m, v)), 0.1, 50.0))
+    f = float(np.clip(1.0 / (10.0 * t_signal(w, d, m, v)), 0.1, fmax))
+    if f > 40.0 and fmax > 50.0:        # feixe único: perto ou acima da rede, a frequência mais próxima que a cancela
+        g = np.round(np.arange(0.8 * f, 1.2 * f, 0.05), 2)
+        return float(min((x for x in g if mains_left(x, 20) < 0.03), key=lambda x: abs(x - f), default=round(f, 2)))
     f = MAINS_HZ / (max(1.0, round(MAINS_HZ / f)) + 0.15)
     if f > 2.0:
         return round(f, 3)
@@ -152,6 +155,48 @@ def curve(key, t, p, ton, period):
 
 # ---------------------------------------------------------------------------------------------- dados
 
+def _binned(x, v, start, skip, ton):
+    '''Médias em intervalos logarítmicos a partir da borda: (t, y, amostras por ponto).'''
+    k = np.searchsorted(np.geomspace(skip, ton, N_BINS + 1), x, side='right')
+    n = np.bincount(k, minlength=N_BINS + 2)
+    ok = n > 0
+    return start + np.bincount(k, x, N_BINS + 2)[ok] / n[ok], np.bincount(k, v, N_BINS + 2)[ok] / n[ok], n[ok]
+
+
+def _pulse(t, y, freq):
+    '''Feixe único: (seleção do trecho útil com o laser ligado, y sem o fundo). O fundo é o próprio sinal com o laser desligado.'''
+    ton = 0.5 / freq
+    dt = float(np.median(np.diff(t)))
+    off = ((t < -2 * dt) & (t > -0.5 * ton)) | ((t > 1.5 * ton) & (t < 2 * ton - 2 * dt))
+    sel = (t >= max(SKIP_S, 2.0 * dt)) & (t < ton - 2 * dt)
+    if off.sum() < 2 or sel.sum() < 10:
+        raise ValueError('Poucos pontos por ciclo: use uma sobreamostragem menor.')
+    return sel, y - float(y[off].mean())
+
+
+def prepare_single(t, y, freq, ref=None):
+    '''Como prepare, para o feixe único: só o trecho com o laser ligado. ref: (t, y) do mesmo pulso sem a amostra; o sinal é
+    dividido por ele, o que desconta a queda e a subida do laser.'''
+    t, y = np.asarray(t, float), np.asarray(y, float)
+    sel, v = _pulse(t, y, freq)
+    if ref is not None:
+        tr, yr = (np.asarray(a, float) for a in ref)
+        sr, vr = _pulse(tr, yr, freq)
+        level = float(vr[sr].mean())
+        if not level > 0:
+            raise ValueError('A referência não tem sinal: meça de novo, sem a amostra.')
+        sel = sel & (t >= tr[sr][0]) & (t <= tr[sr][-1])
+        v = v / np.interp(t, tr[sr], vr[sr] / level)
+    ton = 0.5 / freq
+    x = t[sel]
+    bt, by, bn = _binned(x, v[sel], 0.0, float(x[0]) * 0.999, ton)
+    level = float(by[:max(1, len(by) // 10)].mean())
+    if not level > 0:
+        raise ValueError('Sem sinal com o laser ligado.')
+    return dict(t=bt, y=by / level, n=bn, ton=ton, period=2 * ton, ref=level, full=(t, np.where(sel, v / level, np.nan)), single=True,
+                referenced=ref is not None)
+
+
 def prepare(t, y, freq, dark=0.0):
     '''Um ciclo pronto para o ajuste. t (s, 0 = laser liga) e y (contagens) são a forma de onda média; dark é o nível com o
     feixe de prova bloqueado. O sinal é dividido pelo valor antes do pulso (fim do meio período desligado).
@@ -176,13 +221,8 @@ def prepare(t, y, freq, dark=0.0):
         x, v = x[sel], yc[sel]
         if len(x) < 10:
             raise ValueError('Poucos pontos por ciclo: use uma sobreamostragem menor.')
-        edges = np.geomspace(skip, ton, N_BINS + 1)
-        k = np.searchsorted(edges, x, side='right')
-        n = np.bincount(k, minlength=N_BINS + 2)
-        ok = n > 0
-        out_t.append(start + np.bincount(k, x, N_BINS + 2)[ok] / n[ok])
-        out_y.append(np.bincount(k, v, N_BINS + 2)[ok] / n[ok])
-        out_n.append(n[ok])
+        for out, a in zip((out_t, out_y, out_n), _binned(x, v, start, skip, ton)):
+            out.append(a)
     return dict(t=np.concatenate(out_t), y=np.concatenate(out_y) / ref, n=np.concatenate(out_n), ton=ton, period=period,
                 ref=ref, full=(t, y / ref))
 
@@ -261,11 +301,13 @@ def fit(key, data, params, dndtf=None, stop=None):
     s2 = float(r @ r) / max(1, len(t) - len(z))
     sig = np.sqrt(np.clip(np.diag(np.linalg.pinv(Jw.T @ Jw)) * s2, 0, None))
     # Degrau que acompanha o laser (excitação chegando ao OPT101): coluna extra na conta linearizada em volta do mínimo
-    A = np.column_stack([Jw, (t < data['ton']) * w])
-    q = np.linalg.pinv(A.T @ A)
-    leak = float((q @ (A.T @ r))[-1])
-    r2 = r - A @ (q @ (A.T @ r))
-    leak_s = float(np.sqrt(max(q[-1, -1], 0) * (r2 @ r2) / max(1, len(t) - len(z) - 1)))
+    leak = leak_s = 0.0
+    if not data.get('single'):              # no feixe único não há trecho desligado para comparar
+        A = np.column_stack([Jw, (t < data['ton']) * w])
+        q = np.linalg.pinv(A.T @ A)
+        leak = float((q @ (A.T @ r))[-1])
+        r2 = r - A @ (q @ (A.T @ r))
+        leak_s = float(np.sqrt(max(q[-1, -1], 0) * (r2 @ r2) / max(1, len(t) - len(z) - 1)))
     sigma = dict(d=float(sig[0] * p['d']), scale=float(sig[-1]), **dict(zip(names, map(float, sig[1:-1]))))
     ss = float(np.sum((w * (y - np.average(y, weights=w * w))) ** 2))
     out = dict(key=key, params=p, sigma=sigma, names=names, r2=1.0 - float(r @ r) / ss if ss > 0 else float('nan'),
@@ -283,6 +325,8 @@ def fit(key, data, params, dndtf=None, stop=None):
         W.append(f'Degrau de {100 * leak:.1f} % na borda do laser: a luz de excitação pode estar chegando ao OPT101 (confira o filtro). D sai errado.')
     if key == SHEN and abs(p['th']) > 0.1:
         W.append('|θ| acima de 0,1: a fórmula de Shen começa a errar; prefira o TL+TL-Fluid.')
+    if data.get('single') and not data['referenced']:
+        W.append('Sem referência: se a potência do laser cair durante o pulso, D sai errado.')
     if sigma['d'] > 0.2 * p['d'] and not at_edge:
         W.append('D mal determinado: mude a frequência para a curva dobrar dentro do pulso.')
     return out
@@ -316,19 +360,22 @@ def save_csv(path, when, t, y, info, result=None, data=None):
             lines.append(f"# Ajuste_{n} = {result['params'][n]:.6g} +- {result['sigma'][n]:.2g}\n")
         lines.append(f"# Ajuste_tc_s = {result['tc']:.6g}\n# Ajuste_R2 = {result['r2']:.6f}\n")
         cols += ',Intensidade_Norm,Ajuste'
-        fitv = np.interp(t, *dense(result, data))
+        fitv = np.interp(t, *dense(result, data), left=np.nan, right=np.nan) if data.get('single') else np.interp(t, *dense(result, data))
     lines.append(cols + '\n')
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.writelines(lines)
         if fitv is None:
             f.writelines(f'{a:.6f},{b:.4f}\n' for a, b in zip(t, y))
         else:
-            f.writelines(f'{a:.6f},{b:.4f},{c:.6f},{d:.6f}\n' for a, b, c, d in zip(t, y, data['full'][1], fitv))
+            f.writelines(f'{a:.6f},{b:.4f},' + (f'{c:.6f},{d:.6f}\n' if np.isfinite(c + d) else ',\n')
+                         for a, b, c, d in zip(t, y, data['full'][1], fitv))
 
 
 def dense(result, data):
     '''Curva ajustada numa malha fina perto das bordas e larga no resto, para desenhar e interpolar.'''
     g = np.r_[0.0, np.geomspace(1e-5 * data['ton'], data['ton'] * (1 - 1e-6), 160)]
+    if data.get('single'):
+        return g, model_on(result, data, g)
     pre = np.linspace(-data['ton'], -1e-6 * data['ton'], 80)
     t = np.concatenate([pre, g, data['ton'] + g])
     return t, model_on(result, data, t)

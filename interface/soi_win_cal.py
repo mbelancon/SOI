@@ -105,24 +105,29 @@ class CalMixin:
         fmin, fmax = self._cal_freq_range()
         warns = [w for w in (cal_thickness_check(k, self._cal_L(s), fmin, fmax)
                              for s, k in (('A', a), ('B', b)) if k is not None) if w]
-        pair = (f'<span style="color:#2e7d32;">✓ par indicado: {why}</span>' if ok else
-                f'<span style="color:#c62828;">✗ par não indicado: {why}</span>')
-        info = pair                                   # 2.5.0: sem "Célula" e "Curva esperada" (Marcos, 25/11)
+        # 2.5.0: sem "Célula" e "Curva esperada" (Marcos, 25/11). 2.24.0: só o veredito; o motivo fica no balão
+        info = ('<span style="color:#2e7d32;">✓ Par indicado</span>' if ok else '<span style="color:#c62828;">✗ Par não indicado</span>')
         if warns:
-            info += '<br><span style="color:#b35c00;">⚠ ' + '<br>⚠ '.join(warns) + '</span>'
+            info += '<br><span style="color:#b35c00;">⚠ Amostra fina demais para esta faixa</span>'
         self.lbl_cal_ref_info.setText(info)
+        self.lbl_cal_ref_info.setToolTip('\n'.join([why, *warns]))
         for slot in ('A', 'B'):
             self.lbl_cal_s_state[slot].setText(self._cal_slot_text(slot))
         busy = self.dual_active or getattr(self, 'sweep_active', False)
         self.btn_cal_make.setEnabled(not busy and all(self.cal_slots.get(s) is not None for s in ('A', 'B')))
         QtCore.QTimer.singleShot(0, self._fit_dual_cal_scroll)     # os textos mudam a altura do quadro
 
+    def _cal_say(self, short, full=''):
+        '''Resultado da calibração: veredito curto no quadro e o texto completo no balão.'''
+        self.lbl_cal_verify.setText(short)
+        self.lbl_cal_verify.setToolTip(self._plain(full.replace('<br>', '\n')))
+
     def _cal_slot_text(self, slot):
         d = self.cal_slots.get(slot)
         if d is None:
             return '—' if self.cal_pending != slot else 'medindo…'
         name = os.path.basename(d['path']) if d['path'] else 'varredura sem arquivo'
-        return f'✓ {int(d["arr"]["valid"].sum())} pontos ({name})'
+        return f'✓ {int(d["arr"]["valid"].sum())} pontos ({name if len(name) <= 34 else name[:16] + "…" + name[-17:]})'
 
     def _cal_store(self, slot, rows, path, excluded=()):
         '''Guarda uma varredura em frequência como amostra do slot.'''
@@ -133,7 +138,7 @@ class CalMixin:
             return False
         self.cal_slots[slot] = {'arr': arr, 'path': path or '', 'cell': self.cmb_cell.currentData() or 'Camara',
                                 'tau': tau}
-        self.lbl_cal_verify.setText('')
+        self._cal_say('')
         self._on_cal_samples(fill=False)
         return True
 
@@ -155,7 +160,7 @@ class CalMixin:
             return
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self, f'Varredura da amostra {slot}', MEDIDAS_DIR,
-            'Modo Duplo em frequência (*DUPLO_freq_*.csv);;Todos os CSV (*.csv)')
+            'Fotoacústica em frequência (*DUPLO_freq_*.csv);;Todos os CSV (*.csv)')
         if not path:
             return
         try:
@@ -229,7 +234,7 @@ class CalMixin:
         n = CAL_CELL_N.get(cell, 1.0)
         cal = make_two_sample_cal(A['arr'], B['arr'], n, self.sp_dual_flat_tol.value())
         if cal is None:
-            self.lbl_cal_verify.setText('<span style="color:#d00000;">Menos de 5 pontos válidos em comum entre A e B: '
+            self._cal_say('<span style="color:#d00000;">⚠ Menos de 5 pontos em comum</span>', '<span style="color:#d00000;">Menos de 5 pontos válidos em comum entre A e B: '
                                         'as duas varreduras cobrem a mesma faixa de frequências?</span>')
             return
         notes = []
@@ -254,7 +259,7 @@ class CalMixin:
         try:
             verdict = write_two_sample_cal(csv_path, cal, a, b, cell, A['path'], B['path'], A['tau'], sweep_txt, notes)
         except OSError as e:
-            self.lbl_cal_verify.setText(f'Não foi possível gravar a calibração: {e}')
+            self._cal_say(f'Não foi possível gravar a calibração: {e}')
             return
         win = self._two_sample_cal_window(cal, a, b, cell)
         png = os.path.join(MEDIDAS_DIR, stem + '.png')
@@ -271,11 +276,13 @@ class CalMixin:
         na, nb = CAL_MATERIALS[a]['name'], CAL_MATERIALS[b]['name']
         extra = ''.join(f'<br>{t}' for t in notes if t.startswith('Aviso') or ' - aviso' in t)
         if cal['ok']:
-            self.lbl_cal_verify.setText(f'<span style="color:#2e7d32;"><b>✓ Calibração verificada</b> ({na} × {nb}): '
+            self._cal_say('<span style="color:#2e7d32;"><b>✓ Calibração verificada</b> e em uso</span>',
+                          f'<span style="color:#2e7d32;"><b>✓ Calibração verificada</b> ({na} × {nb}): '
                                         f'{cal["text"]}.</span><span style="color:#b35c00;">{extra}</span>'
                                         f'<br>Salva em {os.path.basename(csv_path)} e selecionada no topo.')
         else:
-            self.lbl_cal_verify.setText(f'<span style="color:#d00000;"><b>⚠ Não verificada</b> ({na} × {nb}): '
+            self._cal_say('<span style="color:#d00000;"><b>⚠ Calibração não verificada</b> (passe o mouse)</span>',
+                          f'<span style="color:#d00000;"><b>⚠ Não verificada</b> ({na} × {nb}): '
                                         f'{"; ".join(cal["problems"])}. {cal["text"]}.</span>'
                                         f'<span style="color:#b35c00;">{extra}</span><br>Salva como não verificada em '
                                         f'{os.path.basename(csv_path)}. Causas comuns: {CAL_PROBLEM_CAUSES}.')
@@ -375,7 +382,7 @@ class CalMixin:
         if not paths:
             self.chk_mic_cal.setChecked(False)
             cmb.setToolTip('Nenhuma calibração encontrada (CAL_*microfone_*.csv na pasta Medidas).\n'
-                           'Gere uma na aba Modo Duplo, painel Calibração: meça duas amostras (A e B) e '
+                           'Gere uma na aba Fotoacústica, painel Calibração: meça duas amostras (A e B) e '
                            'clique em Gerar calibração.')
         else:
             cmb.setToolTip(f'{cmb.currentData()}\nA lista é relida da pasta Medidas ao abrir.')
@@ -494,7 +501,7 @@ class CalMixin:
             self._session_add(csv_path, os.path.join(MEDIDAS_DIR, stem + '.png'))
             self.flash(f'Calibração do microfone salva: {csv_path}. Confira com uma segunda referência ("Verificar com esta medida").', 8.0)
             self.refresh_mic_cal(select_latest=True)        # a nova passa a ser a selecionada
-            self.lbl_dual_status.setText(f'Calibração salva: {csv_path} — {flat_txt}')
+            self._dual_say(f'Calibração salva: {os.path.basename(csv_path)}', True, f'{csv_path}\n{flat_txt}')
         except Exception as e:
             print(f'Erro ao salvar a calibração: {e}')
             return
@@ -513,7 +520,7 @@ class CalMixin:
         # Com a calibração aplicada, a segunda referência deve seguir f⁻ⁿ numa faixa larga (≥ 1 década)
         b = find_ref_band(f, s, dphi, n_exp, tol_n=CAL_N_TOL, max_db=CAL_VER_DB, max_deg=CAL_VER_DEG)
         if b is None:
-            self.lbl_cal_verify.setText('São necessários pelo menos 5 pontos válidos.')
+            self._cal_say('São necessários pelo menos 5 pontos válidos.')
             return
         dec = float(np.log10(b['f_hi'] / b['f_lo']))
         ok = bool(b['ok'] and dec >= 1.0)
@@ -525,7 +532,8 @@ class CalMixin:
         name = os.path.basename(getattr(self, 'dual_last_csv', None) or '') or 'varredura atual'
         if same:
             # mesma referência: só testa a repetibilidade da montagem, não separa sistema de amostra
-            self.lbl_cal_verify.setText(
+            self._cal_say(
+                '<span style="color:#b35c00;">⚠ Use outra referência para verificar</span>',
                 f'<span style="color:#b35c00;">Mesma referência da calibração ({ref["name"]}): isso mede só a '
                 f'repetibilidade ({r["rms_db"]:.1f} dB, {r["rms_deg"]:.0f}° rms). Para verificar, use outra '
                 'referência.</span>')
@@ -534,13 +542,15 @@ class CalMixin:
         try:
             mark_calibration_verified(c['path'], r['ok'], ('aprovada - ' if r['ok'] else 'reprovada - ') + txt)
         except OSError as e:
-            self.lbl_cal_verify.setText(f'Não foi possível gravar o resultado na calibração: {e}')
+            self._cal_say(f'Não foi possível gravar o resultado na calibração: {e}')
             return
         if r['ok']:
-            self.lbl_cal_verify.setText(f'<span style="color:#2e7d32;"><b>✓ Calibração verificada</b> com '
+            self._cal_say('<span style="color:#2e7d32;"><b>✓ Calibração verificada</b></span>',
+                          f'<span style="color:#2e7d32;"><b>✓ Calibração verificada</b> com '
                                         f'{ref["name"]}: {r["text"]}.</span>')
         else:
-            self.lbl_cal_verify.setText(f'<span style="color:#d00000;"><b>⚠ Não passou</b> com {ref["name"]}: '
+            self._cal_say('<span style="color:#d00000;"><b>⚠ Não passou</b> (passe o mouse)</span>',
+                          f'<span style="color:#d00000;"><b>⚠ Não passou</b> com {ref["name"]}: '
                                         f'{r["text"]}. As duas referências discordam: uma delas não é ideal '
                                         'nesta faixa ou a montagem mudou (altura, vedação, posição do feixe). Refaça '
                                         'a medida ou use uma terceira referência para decidir qual vale.</span>')

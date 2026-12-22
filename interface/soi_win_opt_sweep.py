@@ -472,7 +472,7 @@ class OptSweepMixin:
             self.flash('Sinal x t usa a modulação eletrônica (o STM32 fixa a frequência).')
             return
         if getattr(self, 'dual_active', False):
-            self.flash('A varredura do Modo Duplo está em andamento.')
+            self.flash('A varredura de fotoacústica está em andamento.')
             return
         if target == 'AUDIO' and not self.chk_audio_lockin.isChecked() and not self.chk_audio_noise.isChecked():
             self.chk_audio_lockin.setChecked(True)      # o lock-in do INMP441 precisa estar rodando

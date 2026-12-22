@@ -189,8 +189,6 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
         # --- Controle de atualização da UI ---
         self.last_status_t = 0.0
         self.last_range_t = 0.0
-        self.last_status_text = None
-        self.last_status_color = None
         self.flash_text = None
         self.flash_until = 0.0
 
@@ -454,78 +452,71 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             return 'Acima de 1 kHz use PWM 100 % (a portadora de 5 kHz tem poucos ciclos por meio período)', 1
         return '', 0
 
-    def _ext_status_short(self):
-        r = self.ext_ref
-        if r.state == 'TRACK' and r.f_mean is not None:
-            return (f"Ref. óptica: {r.f_mean:.2f} Hz " + ('(travada)' if r.locked else '<b>(travando)</b>'))
-        return '<b>Ref. óptica: procurando</b>'
+    def _opt_level(self):
+        '''Etiqueta do nível do OPT101: (texto, estado, balão, passou do limiar do gráfico).'''
+        dc = self.dsp.dc_offset / ADC_OVS_FACTOR
+        peak = max((v for _, v in self.peak_hist), default=0.0)
+        sat = self._sat_counts()
+        pct = peak / sat * 100.0                       # % do teto (OPT101 com 3,3 V, ADC com 5 V)
+        over = pct >= OPT_PCT_RED
+        volts = f'{peak / ADC_FULL_SCALE * ADC_VREF:.2f}'.replace('.', ',')
+        tip = (f'Pico do OPT101: {volts} V. Teto do sinal: {OPT_SUPPLY[self.opt_supply]:g} V.\n'
+               f'Verde: nível médio acima de 5 % e pico abaixo de {OPT_PCT_RED:g} % do teto.')
+        val = f'{pct:.0f} % do teto'
+        if dc > 0.95 * ADC_FULL_SCALE or peak >= 0.995 * ADC_FULL_SCALE:
+            return f'ADC saturado: {val}', 'err', tip, over
+        if over and self.opt_supply < 4:
+            return (f'OPT101 saturado: {val}', 'err', tip, over) if pct >= 100.0 else (f'Perto da saturação: {val}', False, tip, over)
+        if over:
+            return f'Perto do limite do ADC: {val}', 'err' if pct >= 100.0 else False, tip, over
+        if dc < 0.05 * sat:
+            return f'Sinal baixo: {val}', False, tip, over
+        return f'Sinal: {val}', True, tip, over
 
     def update_status(self, now):
+        '''Etiquetas das abas OPT101 e Fotoacústica. Os avisos passageiros (flash) ficam na barra de baixo da janela.'''
         self.txt_sat.setVisible(False)
-        if not self.link.connected and not self.simulating:
-            text = "Status: STM32 NÃO conectado - tentando reconectar automaticamente..."
-            color = WARN_COLOR
-        elif self.flash_text and now < self.flash_until:
-            text, color = self.flash_text, OK_COLOR
-        # ATUALIZADO: Só exibe varredura no OPT101 se o alvo for o próprio 'OPT'
-        elif getattr(self, 'sweep_active', False) and getattr(self, 'sweep_target', 'OPT') == 'OPT':
-            text, color = self.sweep_status_text, OK_COLOR
+        while self.peak_hist and now - self.peak_hist[0][0] > 1.0:
+            self.peak_hist.popleft()
+        on = self.link.connected or self.simulating
+        level, state, tip, over = self._opt_level()
+        self._update_dual_chips(level if on else '', state, tip)
+        bar = self.opt_chips
+        bar.set('conn', '' if on else 'STM32 não conectado', 'err', 'A interface tenta reconectar sozinha a cada 3 s.')
+        sweep = self.sweep_active and self.sweep_target == 'OPT'
+        if not on:
+            bar.progress('')
+        elif sweep:
+            bar.progress(self.sweep_status_text)
         elif self.average_mode:
-            text = (f'Modo Valor Médio: {len(self.avg.cycles)}/{self.avg.pulses} pulsos | '
-                    f'Ciclo atual: {self.avg.current_len() / RATE.FS:.3f} s')
-            color = OK_COLOR
+            bar.progress(f'Valor Médio: {len(self.avg.cycles)}/{self.avg.pulses} pulsos | '
+                         f'Ciclo atual: {self.avg.current_len() / RATE.FS:.3f} s')
         else:
-            while self.peak_hist and now - self.peak_hist[0][0] > 1.0:
-                self.peak_hist.popleft()
-            dc = self.dsp.dc_offset / ADC_OVS_FACTOR
-            peak = max((v for _, v in self.peak_hist), default=0.0)
-            sat = self._sat_counts()
-            pct = peak / sat * 100.0                       # % do teto (OPT101 com 3,3 V, ADC com 5 V)
-            over = pct >= OPT_PCT_RED
-            if dc > 0.95 * ADC_FULL_SCALE or peak >= 0.995 * ADC_FULL_SCALE:
-                status = "<b>[SATURAÇÃO DO ADC]</b>"
-                color = ALERT_COLOR
-            elif over:
-                status = ("<b>[SATURAÇÃO DO OPT101]</b>" if pct >= 100.0 and self.opt_supply < 4 else
-                          "<b>[Perto da saturação do OPT101]</b>" if self.opt_supply < 4 else
-                          "<b>[Perto do limite do ADC]</b>")
-                color = ALERT_COLOR if pct >= 100.0 else WARN_COLOR
-            elif dc < 0.05 * sat:
-                status = "[Sinal baixo: nível médio &lt; 5 % do teto]"
-                color = WARN_COLOR
-            else:
-                status = "[Sinal OK]"
-                color = OK_COLOR
-            vcolor = '#006400' if pct < OPT_PCT_ORANGE else ('#e07000' if not over else '#d00000')
+            bar.progress('')
             self.txt_sat.setVisible(over)
             if over:
                 (x0, x1), (y0, y1) = self.plot_raw.getPlotItem().vb.viewRange()
                 self.txt_sat.setPos((x0 + x1) / 2, (y0 + y1) / 2)
-            v_peak = f'{peak / ADC_FULL_SCALE * ADC_VREF:.2f}'.replace('.', ',')
-            text = (f"Status: {status} | Pico: <span style='color:{vcolor};font-weight:bold;'>"
-                    f"{pct:.1f} %</span> ({v_peak} V) | " + (self._ext_status_short() if self.ext_mode else
-                                                f"Freq Real (PLL): {self.dsp.measured_freq:.2f} Hz"
-                                                if self.dsp.pll_locked or self.ref_freq <= 0 else
-                                                "<b>PLL destravado</b>")
-                    + f" | {RATE.FS / 1000:g} kS/s (OSR {self.osr})")
-            lost = self.link.opt_lost_samples if self.link.connected else 0
-            if lost:
-                text += (f" | <span style='color:#d00000;'>Perdas USB: {lost} amostras "
-                         f"({self.link.opt_gap_events}x)</span>")
-
-        warn, level = self.mod_warning()
-        if warn and (self.link.connected or self.simulating):
-            wcolor = '#d00000' if level == 2 else '#b05000'
-            text += f" | <span style='color:{wcolor};font-weight:bold;'>{warn}</span>"
-            if color == OK_COLOR or level == 2:
-                color = ALERT_COLOR if level == 2 else WARN_COLOR
-        if text != self.last_status_text:
-            self.last_status_text = text
-            self.lbl_status.setText(text)
-        if color != self.last_status_color:
-            self.last_status_color = color
-            self.lbl_status.setStyleSheet(
-                f'background:{color}; border:1px solid gray; border-radius:6px; padding:4px;')
+        bar.set('level', level if on else '', state, tip)
+        if not on or self.average_mode:
+            bar.set('freq', '')
+        elif self.ext_mode:
+            r = self.ext_ref
+            lock = r.state == 'TRACK' and r.f_mean is not None
+            bar.set('freq', (f'Ref. óptica: {r.f_mean:.2f} Hz' + ('' if r.locked else ' (travando)')) if lock else
+                    'Ref. óptica: procurando', bool(lock and r.locked), 'Frequência da modulação achada no sinal do OPT101.')
+        elif self.dsp.pll_locked or self.ref_freq <= 0:
+            bar.set('freq', f'PLL: {self.dsp.measured_freq:.2f} Hz', True, 'Frequência real da modulação, medida nas bordas do laser.')
+        else:
+            bar.set('freq', 'PLL destravado', False, 'O lock-in ainda não achou a frequência do laser. Se demorar, a interface reenvia a\n'
+                                                     'frequência ao STM32 sozinha.')
+        warn, lv = self.mod_warning() if on else ('', 0)
+        bar.set('mod', ('' if not lv else 'Use PWM 100 %' if 'PWM' in warn else
+                        f'Frequência alta para OSR {self.osr}x'), 'err' if lv == 2 else False, warn)
+        bar.set('rate', f'{RATE.FS / 1000:g} kS/s (OSR {self.osr})' if on else '', None, 'Amostras por segundo do OPT101 depois da sobreamostragem.')
+        lost = self.link.opt_lost_samples if self.link.connected else 0
+        bar.set('lost', f'Perdas USB: {lost}' if lost else '', 'err',
+                f'{lost} amostras do OPT101 perdidas em {self.link.opt_gap_events} falhas desde a conexão.' if lost else '')
 
     def warn_not_found(self):
         if self.link.connected:

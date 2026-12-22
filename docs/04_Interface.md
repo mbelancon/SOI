@@ -4,6 +4,8 @@ File to run: [`interface/soi_controller.py`](../interface/soi_controller.py) (th
 
 **Language.** The interface is bilingual (Portuguese and English) and picks the language from the Windows display language: Portuguese if Windows is in Portuguese, English otherwise. The environment variable `SOI_LANG=pt` or `SOI_LANG=en` forces one of them. The labels in this document are the English ones. File names, CSV column names and CSV header keys stay the same in both languages, so files from either language open in the other.
 
+> Since 2.24.0 the **Dual Mode** tab is called **Photoacoustics**; the text below still uses the old name. File names did not change.
+
 ## Installation and running
 
 ```powershell
@@ -330,7 +332,7 @@ field and the file header list them). Headless: `--sem-evitar-rede` turns that s
 
 ## Thermal Lens tab
 
-Time-resolved thermal lens with the OPT101 only; the microphone is not used. The STM32 laser is the excitation. A second, continuous laser is the probe, and the OPT101 reads its center behind a pinhole. **Schematic** shows the setup.
+Time-resolved thermal lens with the OPT101 only; the microphone is not used. The STM32 laser is the excitation. In the two-beam setup, a second, continuous laser is the probe, and the OPT101 reads its center behind a pinhole; the [single-beam setup](#single-beam) needs only the SOI laser. **Schematic** shows the setup.
 
 1. **Setup.** Enter the 1/e² radii of both beams at the sample and V = z1/zc. The program computes m = (w_probe/w_exc)². Choose a similar sample and click **Use … Hz**: the suggested frequency lets the curve settle within the pulse, and the default average of 20 pulses cancels 60 Hz and its harmonics.
 2. **Measurement.** Block the probe and click **Measure background**. Unblock it, click **Live** and align the pinhole for maximum signal. **Measure** waits for the steady state, averages the pulses and saves CSV + PNG.
@@ -346,6 +348,17 @@ Time-resolved thermal lens with the OPT101 only; the microphone is not used. The
 - **Excitation light on the OPT101** adds a step at the laser edge and spoils D (a 1 % step gave 70 % error in simulation). The fit warns about it.
 - The first 0.1 ms after each edge (or two points, if longer) is ignored.
 - In simulated data for glass in air, Shen gave D 3 to 10 % low because it ignores the air and the sample thickness.
+
+### Single beam
+
+**Setup ▸ Single beam** uses the SOI laser both to excite and to probe (m = 1), with no second laser, dichroic mirror or filter. Put the sample off the focus (V = ±1.73 gives the largest signal), the pinhole at the beam center and the attenuator **after** the sample.
+
+1. Remove the sample and click **Measure reference**: it records the laser pulse itself. Later measurements at the same frequency and PWM are divided by it. The label shows how much the laser power changes during the pulse.
+2. Put the sample in and click **Measure**. Only the laser-on part is fitted; the background comes from the laser-off part.
+3. Repeat with the sample on the other side of the focus (change the sign of V). The result shows both D values and their mean.
+
+- The signal is about half of the two-beam one and rises some 15 times faster, so D scatters more (2–3 % against 0.3 % in simulation).
+- **Laser power drift is the main error.** Simulated with a 0.5 % exponential power drop, a signal of about 2 % and no reference, D errs by up to 40 % when t_c is about 1/3 to 3 times the laser warm-up time. The error falls to about 5 % only when the two times differ by a factor of 30 or more. A long t_c alone does not protect the measurement. The two sides of the focus err in opposite directions, and their mean stayed within 10 %. An ideal reference removes the error (below 0.1 %).
 
 The file `LenteTermica_<f>Hz_<date>.csv` has `Tempo_s` and `ADC_Medio` in the first two columns, so TMTL2 can also open it. TMTL2 itself assumes a single pulse.
 

@@ -27,7 +27,7 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
-## [2.24.0] - 2026-12-21
+## [2.24.0] - 2026-12-22
 
 Interface only (firmware stays 2.7.1). Tested in simulated mode only, not yet with the board.
 
@@ -39,7 +39,18 @@ Interface only (firmware stays 2.7.1). Tested in simulated mode only, not yet wi
 - **Shen and TL+TL-Fluid fits** with the TMTL2 models (`tlfit_models.py`, copied from github.com/mbelancon/TMTL), extended in
   `soi_lente.py` to the square-wave excitation: the heat left by the previous pulses is part of the model. By default the
   fluid term follows the sample term through the known dn/dT of the fluid.
-- Simulated mode: with the Thermal Lens tab open, the OPT101 sees the probe beam of a simulated lens.
+- **Single-beam thermal lens** (requested by Marcos on 2026-12-22): **Setup** in the Thermal Lens tab chooses two beams or a
+  single one, with its own drawing. Only the laser-on part is fitted (m = 1), the background comes from the laser-off part,
+  and the frequency suggestion goes up to 250 Hz. **Measure reference** records the pulse without the sample; later
+  measurements at the same frequency and PWM are divided by it, which removes the laser power drift. The D values from both
+  sides of the focus (V and -V) are shown together with their mean.
+- Simulated mode: with the Thermal Lens tab open, the OPT101 sees the beam of a simulated lens (with a small laser power drop
+  in the single-beam setup).
+
+### Changed
+- The status strips of all tabs are now short colored labels; the full text of each one is in its tooltip. Long messages in
+  the fit, calibration and series panels were shortened the same way.
+- The **Dual Mode** tab is now called **Photoacoustics**. File names (`DUPLO`), columns and header keys did not change.
 
 ## [2.23.3] - 2026-12-21
 

@@ -352,7 +352,7 @@ def make_dialog(win):
                 'acima do fundo, e as que se repetem nos harmônicos (ex.: ventoinha do laser em ~170 Hz); no OPT101, só '
                 'os tons da rede (60 Hz e múltiplos). Rápido: uma gravação. Comparativo (como a calibração com duas '
                 'amostras): grave sem a fonte de ruído e depois com ela; ficam os tons que sobem com a fonte. Os tons '
-                'encontrados são excluídos das próximas varreduras do Modo Duplo (caixa "Excluir ruídos detectados").')
+                'encontrados são excluídos das próximas varreduras de fotoacústica (caixa "Excluir ruídos detectados").')
             info.setWordWrap(True)
             lay.addWidget(info)
             row = QtWidgets.QHBoxLayout()
@@ -443,7 +443,7 @@ def make_dialog(win):
                                        '(k = 1 a 10, até 5 kHz), não só o tom escolhido.')
             row.addWidget(self.chk_series)
             self.btn_send = QtWidgets.QPushButton('Gravar em Faixas excluídas (Hz)')
-            self.btn_send.setToolTip('Os tons desta detecção já são excluídos das próximas varreduras do Modo Duplo, sem '
+            self.btn_send.setToolTip('Os tons desta detecção já são excluídos das próximas varreduras de fotoacústica, sem '
                                      'clicar aqui (caixa "Excluir ruídos detectados",\nmarcada por padrão; valem até a '
                                      'próxima detecção ou até fechar a interface).\n'
                                      'Este botão grava as frequências das linhas selecionadas (todas, se nenhuma estiver '

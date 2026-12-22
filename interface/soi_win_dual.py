@@ -613,7 +613,7 @@ class DualMixin:
                 self._finish_manual_sweep()
             return
         if self.average_mode:
-            self.flash('As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.')
+            self.flash('As varreduras de fotoacústica precisam do OPT101 no Modo Lock-In.')
             return
         if self.sweep_active:
             self.flash('Já existe uma varredura em andamento.')
@@ -653,7 +653,7 @@ class DualMixin:
             w.setEnabled(False)
         self._setup_dual_plots('F')
         self._apply_mod_ui()
-        self.lbl_dual_status.setText('Varredura manual: ajuste o chopper; o ponto é gravado quando a frequência estabilizar.')
+        self._dual_say('Varredura manual', 'run', 'Ajuste o chopper; o ponto é gravado quando a frequência estabilizar.')
 
     def manual_record_now(self):
         if self.dual_active and self.dual_src == 'X':
@@ -678,7 +678,7 @@ class DualMixin:
             if slot:
                 self._cal_take(slot)
         else:
-            self.lbl_dual_status.setText('Varredura manual concluída sem pontos.')
+            self._dual_say('Varredura manual concluída sem pontos.', False)
             if slot:
                 self.lbl_cal_s_state[slot].setText(self._cal_slot_text(slot))
 
@@ -718,7 +718,7 @@ class DualMixin:
             self.flash('Sinal x t usa a modulação eletrônica (o STM32 fixa a frequência).')
             return
         if self.average_mode:
-            self.flash('O Modo Duplo precisa do OPT101 no Modo Lock-In.')
+            self.flash('A aba Fotoacústica precisa do OPT101 no Modo Lock-In.')
             return
         if self.sweep_active:
             self.flash('Já existe uma varredura em andamento.')
@@ -831,7 +831,7 @@ class DualMixin:
             self._show_dual_results()
             self._export_dual()
         else:
-            self.lbl_dual_status.setText('Sinal x t concluído sem pontos.')
+            self._dual_say('Sinal x t concluído sem pontos.', False)
 
     def _show_time_results(self, x, ro, ro_e, ra, ra_e, pa, pa_e, po, po_e, keep):
         """Sinal x t: S e Δφ no tempo com barras de erro (±1 DP de cada intervalo) e, no quadro Resultados, a variação

@@ -27,7 +27,7 @@ class DualSweepMixin:
             if kind == self.dual_src:
                 self.dual_rep = None
                 self._end_dual_sweep()
-                self.flash('Varredura do Modo Duplo cancelada pelo usuário.')
+                self.flash('Varredura de fotoacústica cancelada pelo usuário.')
             return
         if self.ext_mode and not self.chopper_mode:
             self.flash('Modulação externa: use a varredura manual (o STM32 não muda a frequência do chopper).')
@@ -43,7 +43,7 @@ class DualSweepMixin:
                 self.flash('Calibre a ventoinha (botão em Excitação ou em Configurações) antes da varredura.', 6.0)
                 return
         if self.average_mode:
-            self.flash('As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.')
+            self.flash('As varreduras de fotoacústica precisam do OPT101 no Modo Lock-In.')
             return
         if self.sweep_active:
             self.flash('Já existe uma varredura em andamento.')
@@ -150,8 +150,6 @@ class DualSweepMixin:
         self.fluct_last = ''
         self.fluct_now = ''
         self.fluct_q = 0.0
-        self.lbl_dual_fl.setText('')
-        self.lbl_dual_now.setText('')
         self.fluct_next = 0.0
         if self._dual_adaptive(kind):
             # começa no τ max (como antes, com o padrão de 4 s) e nunca passa dele
@@ -395,14 +393,14 @@ class DualSweepMixin:
             if tries < DUAL_NODATA_RETRIES:
                 # sem dados de um dos sensores (USB/serial parada um instante?): mede o ponto de novo
                 self.dual_nodata_try = tries + 1
-                print(f'Modo Duplo: sem dados em {head} (blocos OPT101 {n_o}, INMP441 {n_a}); '
+                print(f'Fotoacústica: sem dados em {head} (blocos OPT101 {n_o}, INMP441 {n_a}); '
                       f'medindo de novo ({tries + 1}/{DUAL_NODATA_RETRIES}).', flush=True)
-                self.flash(f'Modo Duplo: sem dados em {head}; medindo o ponto de novo.')
+                self.flash(f'Fotoacústica: sem dados em {head}; medindo o ponto de novo.')
                 self._dual_go(v, now)
                 return
-            print(f'Modo Duplo: sem dados em {head} (blocos OPT101 {n_o}, INMP441 {n_a}) depois de '
+            print(f'Fotoacústica: sem dados em {head} (blocos OPT101 {n_o}, INMP441 {n_a}) depois de '
                   f'{DUAL_NODATA_RETRIES} tentativas; ponto pulado.', flush=True)
-            self.flash(f'Modo Duplo: sem dados em {head} (OPT101 e INMP441 conectados?); ponto pulado.')
+            self.flash(f'Fotoacústica: sem dados em {head} (OPT101 e INMP441 conectados?); ponto pulado.')
             self.dual_params.setdefault('skipped', []).append(float(v))
         self.dual_nodata_try = 0
         self._dual_next(now)
@@ -563,25 +561,58 @@ class DualSweepMixin:
     def _fmt_tau(t):
         return (f'{t * 1e3:.0f} ms' if t < 1.0 else f'{t:.2g} s').replace('.', ',')
 
-    def _dual_bar_color(self, color):
-        if getattr(self, '_dual_bar_c', None) != color:
-            self._dual_bar_c = color
-            self.dual_bar.setStyleSheet(
-                f'#dualBar {{ background:{color}; border:1px solid gray; border-radius:6px; }}')
+    def _dual_say(self, text, state=None, tip=''):
+        '''Situação da aba fora do andamento de uma varredura ('' = a orientação inicial).'''
+        bar = self.dual_chips
+        bar.progress('')
+        for k in ('now', 'last'):
+            bar.set(k, '')
+        self.dual_said = bool(text)
+        bar.set('msg', text or 'Escolha uma medida ao lado', state,
+                tip or ('' if text else 'Sinal x f, Calibração, Sinal x PWM ou Sinal x t.'))
 
     def _dual_bar(self, text):
-        '''Barra de status do Modo Duplo durante a varredura: andamento na 1ª linha; flutuação do ponto em medida
-        e do último ponto na 2ª; cor pela flutuação (verde dentro da Precisão, amarelo até 2×, vermelho acima).'''
-        info = getattr(self, 'adapt_info', '') if 'refazendo' in getattr(self, 'adapt_info', '') else ''
-        self.lbl_dual_status.setText(text + info)
-        self.lbl_dual_status.setToolTip('')
+        '''Etiquetas durante a varredura: andamento, flutuação do ponto em medida e do último ponto. A cor segue a
+        flutuação (verde dentro da Precisão, âmbar até 2×, vermelho acima).'''
+        info = getattr(self, 'adapt_info', '')
+        bar = self.dual_chips
+        bar.set('msg', '')
+        self.dual_said = False
+        bar.progress(text + (info if 'refazendo' in info else ''))
         tol = self.sp_dual_adapt_tol.value()
-        now = getattr(self, 'fluct_now', '')
-        self.lbl_dual_now.setText(now + (f' &nbsp;(alvo {tol:g} % / {np.degrees(tol / 100.0):.2g}°)'.replace('.', ',')
-                                         if now else ''))
-        self.lbl_dual_fl.setText(getattr(self, 'fluct_last', ''))
-        q = getattr(self, 'fluct_q', 0.0)
-        self._dual_bar_color(OK_COLOR if q <= 1.0 else (WARN_COLOR if q <= ADAPT_Q_REDO else ALERT_COLOR))
+        tip = ('Flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a medida do ponto: desvio-padrão (ou, se maior, a\n'
+               'diferença entre a 1ª e a 2ª metade). Com τ adaptativo, é o que define o τ.\n'
+               f'Alvo: {tol:g} % / {np.degrees(tol / 100.0):.2g}°. Verde: dentro; âmbar: até 2×; vermelho: acima.')
+        for k, name in (('now', 'fluct_now'), ('last', 'fluct_last')):
+            q = getattr(self, name + '_q', 0.0)
+            bar.set(k, ' '.join(self._plain(getattr(self, name, '').replace('<br>', ' ')).split()), True if q <= 1.0 else False if q <= ADAPT_Q_REDO else 'err', tip)
+
+    def _update_dual_chips(self, level, state, tip):
+        '''Etiquetas permanentes da aba: nível do OPT101, calibração e avisos da medida (chamada com o status do OPT101).'''
+        bar = self.dual_chips
+        if not self.dual_busy() and not self.dual_said and bar.chips['msg'].isHidden():
+            self._dual_say('')                          # varredura cancelada: o andamento sai da tela
+        bar.set('level', level, state, tip)
+        bar.set('mode', 'OPT101 em Valor Médio' if self.average_mode else '', False,
+                'As varreduras desta aba precisam do OPT101 no Modo Lock-In (aba OPT101).')
+        kind_f = getattr(self, 'dual_kind', 'F') == 'F'
+        why = self._nocal_reason()
+        if not kind_f:
+            bar.set('cal', '')
+        elif not why:
+            bar.set('cal', 'Calibração aplicada', True, self.cmb_mic_cal.currentText())
+        else:
+            bar.set('cal', why, None if self.btn_dual_cal_panel.isChecked() else False,
+                    'S e Δφ incluem a resposta do microfone e da célula. Para corrigir, escolha uma calibração e marque "Usar"\n'
+                    'em Experimento. Para gerar uma calibração nova, deixe desmarcado.')
+
+    def _nocal_reason(self):
+        """Por que a calibração do microfone não vale agora ('' = aplicada)."""
+        if not self.chk_dual_norm.isChecked():
+            return 'Sem normalizar pelo OPT101'
+        if not self.cmb_mic_cal.currentData():
+            return 'Sem calibração'
+        return '' if self.chk_mic_cal.isChecked() else 'Calibração desligada'
 
     def _show_live_fluct(self, f, head, elapsed, final=False):
         '''Flutuação de S e Δφ do ponto em medida (atualizada a cada 1 s) no quadro Varredura; no fim do ponto
@@ -606,10 +637,11 @@ class DualSweepMixin:
             fv = head.split('] ')[-1]
             head_nb = f'Último ({fv}, τ = {self._fmt_tau(tau)}):'.replace(' Hz,', '&nbsp;Hz, ').replace(' ', '&nbsp;')
             self.fluct_last = (head_nb.replace('Hz,&nbsp;', 'Hz, ') + '<br>' + txt).replace('.', ',')
+            self.fluct_last_q = q
             self.fluct_now = ''
         else:
             self.fluct_now = f'Agora ({elapsed:.0f} s): {txt}'
-        self.fluct_q = q
+            self.fluct_now_q = q
 
     def _adapt_fluct(self, r_o, p_o, r_a, p_a):
         """Flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a medida, em unidades da Precisão:
@@ -698,7 +730,7 @@ class DualSweepMixin:
                     f"{parts['drift_mic']:+.2g} %), Δφ {parts['drift_p']:+.2g}°").replace('.', ',')
             self.adapt_info = (f' | <span style="color:#b05000;">{dtxt}: refazendo a média com o mesmo τ, esperando '
                                f'estabilizar ({self.adapt_drift_wait}/{ADAPT_MAX_DRIFT_WAIT})</span>')
-            print(f'Modo Duplo {f:g} Hz: {dtxt}; média refeita ({self.adapt_drift_wait}/{ADAPT_MAX_DRIFT_WAIT})')
+            print(f'Fotoacústica {f:g} Hz: {dtxt}; média refeita ({self.adapt_drift_wait}/{ADAPT_MAX_DRIFT_WAIT})')
             return True
         q = parts['q_rand']             # o τ segue só a parte aleatória (a deriva não cai com τ)
         nb = getattr(self, 'adapt_blocks', 1)
@@ -756,7 +788,7 @@ class DualSweepMixin:
         self.dual_state = 'MEASURING'
         self.adapt_info = (f' | <span style="color:#1f6fd1;">{tau_txt}: média {self.adapt_blocks}/'
                            f'{self._adapt_blocks_max()}</span>')
-        print(f'Modo Duplo {f:g} Hz: média {self.adapt_blocks}/{self._adapt_blocks_max()} com {tau_txt}')
+        print(f'Fotoacústica {f:g} Hz: média {self.adapt_blocks}/{self._adapt_blocks_max()} com {tau_txt}')
         return True
 
     def _dual_warn_texts(self, texts):
@@ -775,21 +807,19 @@ class DualSweepMixin:
             li.setVisible(bool(info))
             li.setText('ℹ Resultados (passe o mouse)' if info else '')
             li.setToolTip('\n\n'.join(info))
-        lbl = self.lbl_dual_warn
-        lbl.setVisible(bool(lines))
-        lbl.setText(f'⚠ {len(lines)} aviso(s) da medida (passe o mouse)' if lines else '')
-        lbl.setToolTip('\n\n'.join(lines))
+        self.lbl_dual_warn.setText(f'⚠ {len(lines)} aviso(s) da medida (passe o mouse)' if lines else '')
+        self.lbl_dual_warn.setToolTip('\n\n'.join(lines))
+        self.dual_chips.set('warn', (f'{len(lines)} avisos da medida' if len(lines) > 1 else '1 aviso da medida') if lines else '',
+                            False, '\n\n'.join(lines))
 
     def _update_model_nocal(self):
-        """Aviso laranja no quadro Ajuste enquanto a calibração não está aplicada."""
+        """Aviso curto no quadro Ajuste enquanto a calibração não está aplicada (na ressonância ela deve ficar desligada)."""
         lbl = getattr(self, 'lbl_dual_model_nocal', None)
         if lbl is None:
             return
-        off = not self.chk_mic_cal.isChecked()
-        lbl.setText(('⚠ Calibração não aplicada ("Usar" desmarcado na linha de cima)' if off else
-                     '⚠ Calibração não aplicada (sinal sem normalizar pelo OPT101)')
-                    + ': os modelos só fazem sentido com o sinal calibrado. O ajuste é feito assim mesmo, sobre o sinal bruto.')
-        lbl.setVisible(off or not self.chk_dual_norm.isChecked())
+        why = self._nocal_reason()
+        lbl.setText(f'⚠ {why}' if why else '')
+        lbl.setVisible(bool(why) and self.cmb_dual_model.currentData() != 'res')
 
     def _applied_cal(self):
         """Calibração que a varredura em frequência vai aplicar (Usar marcado e sinal normalizado), ou None."""
@@ -932,7 +962,7 @@ class DualSweepMixin:
         if self.dual_kind == 'P':
             self._fit_dual_model(np.empty(0), np.empty(0), np.empty(0), np.empty(0), np.empty(0))
             if self.btn_dual_model_panel.isChecked() and self.cmb_dual_model.currentData() is not None:
-                self.lbl_dual_model.setText('O ajuste com modelos vale só para a varredura em frequência.')
+                self.lbl_dual_model.setText('Só para a varredura em frequência.')
             self._set_dual_points(ro, ra, np.arange(x.size), keep)
             self._set_errbar(self.e_dual_a, x=ro, y=ra, height=2 * ra_e, width=2 * ro_e, beam=0)
             self.c_dual_b.setData(x, ro)
@@ -1223,10 +1253,10 @@ class DualSweepMixin:
         '''Preenche o τ do sensor comparando a varredura em frequência atual com outra já salva, feita com a
         mesma luz e outro resistor de realimentação (fit_sensor_tau).'''
         if self.dual_active or self.dual_kind != 'F' or not self.dual_results:
-            self.flash('Medir τ do sensor: rode antes uma varredura em frequência do Modo Duplo com o resistor atual.', 6.0)
+            self.flash('Medir τ do sensor: rode antes uma varredura em frequência de fotoacústica com o resistor atual.', 6.0)
             return
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, 'Varredura de referência (mesma luz, outro resistor)', MEDIDAS_DIR, 'Modo Duplo em frequência (*DUPLO_freq_*.csv)')
+            self, 'Varredura de referência (mesma luz, outro resistor)', MEDIDAS_DIR, 'Fotoacústica em frequência (*DUPLO_freq_*.csv)')
         if not path:
             return
         try:
@@ -1470,16 +1500,14 @@ class DualSweepMixin:
             if self.dual_cal is not None:
                 self._session_add(*self._calibration_files(self.dual_cal['path']))
             if resave:
-                self.flash(f'Varredura do Modo Duplo salva de novo: {csv_path}', 6.0)
-                self.lbl_dual_status.setText(f'Salva de novo: {os.path.basename(csv_path)}')
-                self.lbl_dual_status.setToolTip(csv_path)
+                self.flash(f'Varredura de fotoacústica salva de novo: {csv_path}', 6.0)
+                self._dual_say(f'Salva de novo: {os.path.basename(csv_path)}', True, csv_path)
             else:
                 self.dual_last_csv = csv_path
-                self.flash(f'Varredura do Modo Duplo concluída: {csv_path}', 6.0)
-                self.lbl_dual_status.setText(f'Concluída: {os.path.basename(csv_path)}')
-                self.lbl_dual_status.setToolTip(csv_path)       # caminho completo só no balão (cabia cortado)
+                self.flash(f'Varredura de fotoacústica concluída: {csv_path}', 6.0)
+                self._dual_say(f'Concluída: {os.path.basename(csv_path)}', True, csv_path)
         except Exception as e:
-            print(f'Erro ao salvar a varredura do Modo Duplo: {e}')
+            print(f'Erro ao salvar a varredura de fotoacústica: {e}')
 
     @staticmethod
     def _set_errbar(e, **kw):

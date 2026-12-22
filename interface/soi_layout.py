@@ -1,5 +1,7 @@
 '''Layouts auxiliares da interface do SOI.'''
 
+import re
+
 from pyqtgraph.Qt import QtCore, QtWidgets
 
 
@@ -112,6 +114,68 @@ class FlowBar(QtWidgets.QLayout):
                     x += sz.width() + self._hs
             y += lh + self._vs
         return y - self._vs - r.y() + m.top() + m.bottom() if lines else 0
+
+
+class ChipBar(QtWidgets.QWidget):
+    '''Faixa de etiquetas curtas no alto de cada aba (2.24.0): uma por assunto, com cor própria e a explicação completa
+    ao passar o mouse. Estados: True = bom (verde), False = atenção (âmbar), 'err' = erro (vermelho), 'run' = em
+    andamento (azul), None = informação (cinza).'''
+    COLORS = {True: ('#dff3df', '#2e7d32', '✓ '), False: ('#fff0cc', '#a86400', '⚠ '), 'err': ('#fde0e0', '#b3261e', '⚠ '),
+              'run': ('#e3edfb', '#1f5fbf', ''), None: ('#eeeeee', '#666666', '')}
+    MAX_W = 430                 # px: a etiqueta mais larga define a largura mínima da janela; o resto fica no balão
+    PROGRESS = ('p0', 'p1', 'p2', 'p3', 'p4', 'p5')
+
+    def __init__(self, keys, parent=None):
+        super().__init__(parent)
+        lay = FlowBar(self, hspace=6, last_right=False)
+        self.chips, self._state = {}, {}
+        for k in keys:
+            c = QtWidgets.QLabel('')
+            c.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+            c.setVisible(False)
+            self.chips[k] = c
+            lay.addWidget(c)
+        pol = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Minimum)
+        pol.setHeightForWidth(True)
+        self.setSizePolicy(pol)
+
+    def set(self, key, text, state=None, tip=''):
+        '''Mostra a etiqueta key (texto vazio = esconde).'''
+        if self._state.get(key) == (text, state, tip):
+            return
+        old = self._state.get(key)
+        self._state[key] = (text, state, tip)
+        c = self.chips[key]
+        if not text:
+            c.setVisible(False)
+            c.setMinimumWidth(0)
+            return
+        bg, fg, mark = self.COLORS[state]
+        if old is None or old[1] != state or not old[0]:
+            c.setStyleSheet(f'background:{bg};color:{fg};border:1px solid {fg};border-radius:8px;padding:2px 8px;')
+        from soi_i18n import tr
+        full = mark + tr(text)
+        fm = c.fontMetrics()
+        shown = fm.elidedText(full, QtCore.Qt.TextElideMode.ElideMiddle, self.MAX_W)
+        c.setText(shown)
+        tip = tr(tip)
+        c.setToolTip(full + ('\n' + tip if tip else '') if shown != full else tip)
+        # Números que mudam não fazem as vizinhas dançarem: a largura só cresce, ou encolhe quando sobra muito
+        w = c.sizeHint().width() if c.minimumWidth() == 0 else fm.horizontalAdvance(shown) + 20
+        if w > c.minimumWidth() or w < c.minimumWidth() - 40:
+            c.setMinimumWidth(w)
+        c.setVisible(True)
+
+    def progress(self, text, tip=''):
+        '''Andamento de uma medida: cada trecho entre " | " vira uma etiqueta azul (âmbar se o ponto está sendo refeito).'''
+        parts = [p.strip() for p in re.sub(r'<[^>]+>', '', text.replace('&nbsp;', ' ')).split(' | ') if p.strip()]
+        n = len(self.PROGRESS)
+        parts = parts[:n - 1] + [' | '.join(parts[n - 1:])] if len(parts) > n else parts + [''] * (n - len(parts))
+        for k, p in zip(self.PROGRESS, parts):
+            self.set(k, p, False if 'refazendo' in p else 'run', tip if p else '')
+
+    def text(self):
+        return ' | '.join(c.text() for c in self.chips.values() if not c.isHidden())
 
 
 def avail_geometry(w):

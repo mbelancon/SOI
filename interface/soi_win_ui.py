@@ -51,7 +51,7 @@ class UiMixin:
             'modulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\n'
             'Externo (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\n'
             'e usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\n'
-            'Vale para as três abas; no Modo Duplo a varredura em frequência é automática no Chopper e vira manual no Externo.')
+            'Vale para as três abas; na aba Fotoacústica a varredura em frequência é automática no Chopper e vira manual no Externo.')
         self.cmb_mod.currentIndexChanged.connect(self.on_mod_mode)
         # O seletor fica na janela Configurações (trigger eletrônico ou óptico); este combo guarda o estado
         for label, w in (('Freq (Hz):', self.sp_freq), ('PWM (%):', self.sp_power)):
@@ -119,7 +119,7 @@ class UiMixin:
         exp_grid.addWidget(self.cmb_mic_cal, 1, 1)
         self.chk_mic_cal = QtWidgets.QCheckBox('Usar')
         self.chk_mic_cal.setChecked(True)
-        self.chk_mic_cal.setToolTip('Corrige a varredura em frequência do Modo Duplo pela calibração escolhida:\n'
+        self.chk_mic_cal.setToolTip('Corrige a varredura em frequência de fotoacústica pela calibração escolhida:\n'
                                     'S é dividido pela sensibilidade relativa e Δφ é descontado da fase do sistema.\n'
                                     'Desmarque para gerar uma calibração nova (ela usa os dados brutos).')
         self.chk_mic_cal.toggled.connect(lambda _: self._show_dual_results())
@@ -211,10 +211,8 @@ class UiMixin:
         root.setContentsMargins(6, 6, 6, 6)
 
         # Status
-        self.lbl_status = QtWidgets.QLabel('Inicializando...')
-        self.lbl_status.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        self.lbl_status.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        root.addWidget(soi_layout.no_widen(self.lbl_status))
+        self.opt_chips = ChipBar(('conn', *ChipBar.PROGRESS, 'level', 'freq', 'mod', 'rate', 'lost'))
+        root.addWidget(self.opt_chips)
 
         # 2.5.0: controles da aba no painel lateral (página 0); à direita só os gráficos
         opt_side = self._side_page(0)
@@ -683,10 +681,8 @@ class UiMixin:
 
         audio_panel = QtWidgets.QWidget()
         audio_layout = QtWidgets.QVBoxLayout(audio_panel)
-        self.audio_status = QtWidgets.QLabel('Inicializando áudio...')
-        self.audio_status.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        self.audio_status.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        audio_layout.addWidget(soi_layout.no_widen(self.audio_status))
+        self.audio_chips = ChipBar(('conn', *ChipBar.PROGRESS, 'snr', 'rate'))
+        audio_layout.addWidget(self.audio_chips)
         # 2.5.0: controles da aba no painel lateral (página 1)
         aud_side = self._side_page(1)
         sec_aview = self._side_section('Exibição', 'aud_view', True, aud_side)
@@ -702,7 +698,7 @@ class UiMixin:
             'Abre uma janela que grava alguns segundos do INMP441 e do OPT101 com o laser parado e procura frequências\n'
             'com sinal acima do fundo e séries harmônicas (ex.: ventoinha do laser em ~170 Hz; no OPT101, a rede).\n'
             'Rápido ou comparativo (sem e com a fonte de ruído). Os tons encontrados são excluídos das próximas\n'
-            'varreduras do Modo Duplo (caixa "Excluir ruídos detectados").')
+            'varreduras de fotoacústica (caixa "Excluir ruídos detectados").')
         self.btn_noise_detect.clicked.connect(self.open_noise_dialog)
         g = aview_row.group()
         g.addWidget(QtWidgets.QLabel('Gráficos:'))
@@ -963,6 +959,7 @@ class UiMixin:
             self._side_page(self.side_pages.count())
         self.side_pages.setCurrentIndex(tabs.currentIndex())
         self.last_sb_state = None
+        sb.messageChanged.connect(lambda t: None if t else sb.setToolTip(''))
 
     # ------------------------------------------------------------ Modo Duplo
 
