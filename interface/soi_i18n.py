@@ -62,6 +62,19 @@ _POST = (
 
 # Short words translated only when they are the whole text (never inside a sentence)
 EN_EXACT = {
+    'Esquema': 'Schematic',
+    'Amostra': 'Sample',
+    'Ajustar': 'Fit',
+    'Etanol': 'Ethanol',
+    'Água': 'Water',
+    'Ar': 'Air',
+    'Ao vivo': 'Live',
+    'Medindo...': 'Measuring...',
+    '■ Parar': '■ Stop',
+    'Sem sinal': 'No signal',
+    'Fundo medido.': 'Background measured.',
+    'Ajustando...': 'Fitting...',
+    'Laser de prova contínuo': 'Continuous probe laser',
     'a': 'to',
     'fim': 'end',
     'de': 'from',
@@ -2576,4 +2589,182 @@ EN.update({
         'the sweep starts at',
     'a folha deixa de ser termicamente fina no alto da faixa':
         'the foil is no longer thermally thin at the top of the range',
+})
+EN.update({      # 2.24.0: aba Lente Térmica
+    'Parâmetro geométrico V = z1/zc: distância da cintura do feixe de prova até a amostra dividida pela distância\nconfocal da prova (zc = π·w0p²/λ). Com o OPT101 longe da amostra. O sinal é máximo perto de V = √3.':
+        'Geometric parameter V = z1/zc: distance from the probe beam waist to the sample divided by the confocal\ndistance of the probe (zc = π·w0p²/λ). With the OPT101 far from the sample. The signal is largest near V = √3.',
+    '± é só o erro do ajuste; os erros dos raios e de V não entram.':
+        '± is the fit error only; the errors of the radii and of V are not included.',
+    'Laser de excitação (modulado pelo SOI)':
+        'Excitation laser (modulated by the SOI)',
+    'Espelho dicroico':
+        'Dichroic mirror',
+    'Excitação estreita, prova larga':
+        'Narrow excitation, wide probe',
+    'Filtro que barra a excitação':
+        'Filter that blocks the excitation',
+    'Furo no centro da prova':
+        'Pinhole at the probe center',
+    'Lente Térmica':
+        'Thermal Lens',
+    'Lente térmica no tempo, só com o OPT101 (sem o microfone).':
+        'Time-resolved thermal lens with the OPT101 only (no microphone).',
+    '1. Montagem':
+        '1. Setup',
+    '2. Medida':
+        '2. Measurement',
+    '3. Ajuste':
+        '3. Fit',
+    'Raio da excitação (µm):':
+        'Excitation radius (µm):',
+    'Raio da prova (µm):':
+        'Probe radius (µm):',
+    'Raio 1/e² do feixe de excitação na amostra. D é proporcional ao quadrado dele:\n5 % de erro no raio são 10 % em D.':
+        '1/e² radius of the excitation beam at the sample. D is proportional to its square:\na 5 % error in the radius is 10 % in D.',
+    'Raio 1/e² do feixe de prova na amostra. Deve ser bem maior que o da excitação.':
+        '1/e² radius of the probe beam at the sample. It must be much larger than the excitation radius.',
+    'V (geometria):':
+        'V (geometry):',
+    'Amostra parecida com:':
+        'Sample similar to:',
+    'Só para sugerir a frequência. Não entra no ajuste.':
+        'Only used to suggest the frequency. It does not enter the fit.',
+    'Frequência em que a curva sobe e estabiliza dentro do pulso, para a amostra escolhida.':
+        'Frequency at which the curve rises and settles within the pulse, for the chosen sample.',
+    'Mostra o desenho da montagem.':
+        'Shows the drawing of the setup.',
+    'Fundo (ADC):':
+        'Background (ADC):',
+    'Nível do OPT101 sem o feixe de prova, descontado do sinal. Sem ele, θ sai menor.':
+        'OPT101 level without the probe beam, subtracted from the signal. Without it, θ comes out too small.',
+    'Pulsos na média:':
+        'Pulses averaged:',
+    'Medir fundo':
+        'Measure background',
+    'Bloqueie o feixe de prova e clique: mede o nível por 1 s.':
+        'Block the probe beam and click: measures the level for 1 s.',
+    'Mostra cada pulso na hora, para alinhar o furo no centro da prova.':
+        'Shows each pulse as it comes, to align the pinhole at the probe center.',
+    '▶ Medir':
+        '▶ Measure',
+    'Espera o regime, faz a média dos pulsos e salva o CSV na pasta Medidas.':
+        'Waits for the steady state, averages the pulses and saves the CSV in the Medidas folder.',
+    'Shen: fórmula clássica, para |θ| até ~0,1; não precisa das propriedades da amostra.\nTL+TL-Fluid: inclui a lente no fluido em volta (Malacarne et al., 2011) e vale para θ maior.\nOs dois são os do TMTL2, com a correção dos pulsos anteriores.':
+        'Shen: classic formula, for |θ| up to ~0.1; needs no sample properties.\nTL+TL-Fluid: includes the lens in the surrounding fluid (Malacarne et al., 2011) and holds for larger θ.\nBoth come from TMTL2, with the correction for the previous pulses.',
+    'Fluido em volta:':
+        'Surrounding fluid:',
+    'Ajustar também o θ do fluido':
+        'Also fit the fluid θ',
+    'Desmarcado (recomendado): o θ do fluido segue o da amostra pelo dn/dT conhecido do fluido.\nMarcado: os dois são ajustados. Eles se confundem, e D sai com incerteza maior.':
+        'Unchecked (recommended): the fluid θ follows the sample θ through the known dn/dT of the fluid.\nChecked: both are fitted. They are correlated, and D gets a larger uncertainty.',
+    'Ajustar ao terminar a medida':
+        'Fit when the measurement ends',
+    'Abrir CSV...':
+        'Open CSV...',
+    'Abrir CSV':
+        'Open CSV',
+    'Abre um CSV de lente térmica ou do Valor Médio para ajustar de novo.':
+        'Opens a thermal lens or Average CSV to fit it again.',
+    'Grava os dados e o ajuste atual num arquivo novo.':
+        'Writes the data and the current fit to a new file.',
+    'Sinal / sinal antes do pulso':
+        'Signal / signal before the pulse',
+    'Resíduo (%)':
+        'Residual (%)',
+    'Tempo desde que o laser liga':
+        'Time since the laser turns on',
+    '(prova pouco maior que a excitação)':
+        '(probe not much larger than the excitation)',
+    'Conecte o STM32 antes de medir.':
+        'Connect the STM32 before measuring.',
+    'A lente térmica usa a modulação eletrônica: mude o trigger em Configurações.':
+        'The thermal lens uses the electronic modulation: change the trigger in Settings.',
+    'Escolha uma frequência em Excitação.':
+        'Choose a frequency in Excitation.',
+    'O PWM está em 0 %: ligue a excitação.':
+        'The PWM is at 0 %: turn the excitation on.',
+    'Use 100 %: abaixo disso a portadora de 5 kHz aparece no sinal. Para variar a potência, use um atenuador.':
+        'Use 100 %: below that the 5 kHz carrier shows up in the signal. To change the power, use an attenuator.',
+    'Pico do OPT101. Bom: de 15 a 80 % do teto. Acima, o sinal satura; abaixo, o ruído pesa.':
+        'OPT101 peak. Good: 15 to 80 % of the ceiling. Above, the signal saturates; below, noise matters.',
+    'Bloqueie o feixe de prova e use "Medir fundo".':
+        'Block the probe beam and use "Measure background".',
+    'Medindo o fundo (feixe de prova bloqueado)...':
+        'Measuring the background (probe beam blocked)...',
+    'Espessura (mm):':
+        'Thickness (mm):',
+    'α térmica (10⁻⁶/K):':
+        'Thermal α (10⁻⁶/K):',
+    '; t_c esperado:':
+        '; expected t_c:',
+    'Cancelar ajuste':
+        'Cancel fit',
+    'O laser fica ligado por':
+        'The laser stays on for',
+    'tempos de meia subida (bom: de 1,5 a 60). Muito curto: a curva não dobra e D sai mal\ndeterminado. Muito longo: poucos pontos na subida. Se f divide 60 Hz (1; 1,5; 2 Hz...), a rede se repete igual em\ntodos os pulsos e a média não a tira: use a frequência sugerida.':
+        'half-rise times (good: 1.5 to 60). Too short: the curve does not bend and D is poorly\ndetermined. Too long: few points on the rise. If f divides 60 Hz (1, 1.5, 2 Hz...), the mains repeats identically in\nevery pulse and averaging does not remove it: use the suggested frequency.',
+    'Fundo não medido':
+        'Background not measured',
+    'Ao vivo: alinhe o furo no centro do feixe de prova (sinal máximo).':
+        'Live: align the pinhole at the center of the probe beam (maximum signal).',
+    'Medida da lente térmica interrompida: a frequência, o PWM ou a sobreamostragem mudou.':
+        'Thermal lens measurement stopped: the frequency, the PWM or the oversampling changed.',
+    'A USB perdeu':
+        'USB lost',
+    'amostras durante a medida: repita se a curva tiver degraus.':
+        'samples during the measurement: repeat it if the curve has steps.',
+    'Fundo não gravado: o sinal está alto demais. Bloqueie o feixe de prova e meça de novo.':
+        'Background not stored: the signal is too high. Block the probe beam and measure again.',
+    ': 60 Hz não sai na média':
+        ': 60 Hz is not averaged out',
+    '% do teto':
+        '% of the ceiling',
+    'Esperando o aquecimento periódico estabilizar...':
+        'Waiting for the periodic heating to settle...',
+    'Ajuste cancelado.':
+        'Fit canceled.',
+    'θ amostra':
+        'θ sample',
+    'θ fluido':
+        'θ fluid',
+    'Medindo:':
+        'Measuring:',
+    'pulsos, restante':
+        'pulses, remaining',
+    'Confira a montagem, meça o fundo, alinhe ao vivo e clique em Medir.':
+        'Check the setup, measure the background, align live and click Measure.',
+    'Arquivo aberto:':
+        'Open file:',
+    'Polímero (PMMA)':
+        'Polymer (PMMA)',
+    'Vidro óptico':
+        'Optical glass',
+    'Poucos pontos por ciclo: use uma sobreamostragem menor.':
+        'Too few points per cycle: use a smaller oversampling.',
+    'Sem sinal do feixe de prova antes do pulso.':
+        'No probe beam signal before the pulse.',
+    'D parou no limite da faixa de busca: confira a montagem, os raios dos feixes e a frequência.':
+        'D stopped at the limit of the search range: check the setup, the beam radii and the frequency.',
+    'O sinal da lente mal sai do ruído: aumente a potência de excitação ou o número de pulsos.':
+        'The lens signal barely exceeds the noise: increase the excitation power or the number of pulses.',
+    '|θ| acima de 0,1: a fórmula de Shen começa a errar; prefira o TL+TL-Fluid.':
+        '|θ| above 0.1: the Shen formula starts to deviate; prefer TL+TL-Fluid.',
+    'D mal determinado: mude a frequência para a curva dobrar dentro do pulso.':
+        'D poorly determined: change the frequency so that the curve bends within the pulse.',
+    'Degrau de':
+        'Step of',
+    '% na borda do laser: a luz de excitação pode estar chegando ao OPT101 (confira o filtro). D sai errado.':
+        '% at the laser edge: excitation light may be reaching the OPT101 (check the filter). D comes out wrong.',
+    'não parece um CSV de lente térmica ou de Valor Médio.':
+        'does not look like a thermal lens or Average CSV.',
+    'Lente térmica:':
+        'Thermal lens:',
+    'Fundo:':
+        'Background:',
+    'Sinal:':
+        'Signal:',
+    'Arquivo:':
+        'File:',
+    'Salvo:':
+        'Saved:',
 })

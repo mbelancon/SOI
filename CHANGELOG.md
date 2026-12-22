@@ -27,6 +27,20 @@ The interface and the firmware started from the same version (2.6.0); after that
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
 
+## [2.24.0] - 2026-12-21
+
+Interface only (firmware stays 2.7.1). Tested in simulated mode only, not yet with the board.
+
+### Added
+- **Thermal Lens tab** (requested by Marcos on 2026-12-21): time-resolved thermal lens with the OPT101 only. The side panel
+  follows the experiment (1. Setup, 2. Measurement, 3. Fit); a drawing shows the setup, and a strip shows what is ready
+  (frequency, PWM, signal level, background). It has a live view for alignment, a frequency suggestion that lets the
+  average cancel 60 Hz, automatic CSV + PNG, and opening of saved files, including the Average ones.
+- **Shen and TL+TL-Fluid fits** with the TMTL2 models (`tlfit_models.py`, copied from github.com/mbelancon/TMTL), extended in
+  `soi_lente.py` to the square-wave excitation: the heat left by the previous pulses is part of the model. By default the
+  fluid term follows the sample term through the known dn/dT of the fluid.
+- Simulated mode: with the Thermal Lens tab open, the OPT101 sees the probe beam of a simulated lens.
+
 ## [2.23.3] - 2026-12-21
 
 Interface only (firmware stays 2.7.1). Software review requested by Marcos on 2026-12-21. No measured or fitted value

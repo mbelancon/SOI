@@ -65,7 +65,7 @@ The characteristic time is t_c = w²/(4D), where w is the excitation beam radius
 
 **Conclusion: measurable.** All these values are well above 0.5 ms. The transient fits in a 1 to 20 Hz modulation and is resolved with tens to hundreds of points. Only very tightly focused beams (w ≲ 25 µm) in glasses get close to the limit.
 
-Setup: the OPT101 measures the probe beam intensity at the center, behind a pinhole. The laser modulated by the STM32 is the excitation beam. Transient analysis (Shen model) is not yet in the interface; for now, export the Valor Médio CSV and fit it elsewhere.
+Setup: the OPT101 measures the probe beam intensity at the center, behind a pinhole. The laser modulated by the STM32 is the excitation beam. The [Thermal Lens tab](04_Interface.md#thermal-lens-tab) measures and fits the transient (since 2.24.0).
 
 ### Thermal mirror
 

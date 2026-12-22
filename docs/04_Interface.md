@@ -328,6 +328,27 @@ field and the file header list them). Headless: `--sem-evitar-rede` turns that s
 
 **Good practice in the chamber:** samples and references at the same height (same free volume, same f₀); the whole beam on the sample, not grazing the edge or the wall; equalization hole closed the same way in every measurement; clean window (dust and grease absorb and add signal, which matters with reflective samples); repeat the reference to know the repeatability before judging the verification.
 
+## Thermal Lens tab
+
+Time-resolved thermal lens with the OPT101 only; the microphone is not used. The STM32 laser is the excitation. A second, continuous laser is the probe, and the OPT101 reads its center behind a pinhole. **Schematic** shows the setup.
+
+1. **Setup.** Enter the 1/e² radii of both beams at the sample and V = z1/zc. The program computes m = (w_probe/w_exc)². Choose a similar sample and click **Use … Hz**: the suggested frequency lets the curve settle within the pulse, and the default average of 20 pulses cancels 60 Hz and its harmonics.
+2. **Measurement.** Block the probe and click **Measure background**. Unblock it, click **Live** and align the pinhole for maximum signal. **Measure** waits for the steady state, averages the pulses and saves CSV + PNG.
+3. **Fit.** The result shows D, θ, t_c and R². The ± is the fit error only: 5 % in the excitation radius is 10 % in D.
+
+| Model | Use | Needs |
+|---|---|---|
+| Shen | \|θ\| up to ~0.1, thin sample, no fluid effect | radii and V |
+| TL+TL-Fluid | larger θ, or when the heat that enters the surrounding air or water matters | also thickness, c, ρ, n, dn/dT, thermal expansion, E, Poisson, q∥, q⊥ |
+
+- **Previous pulses.** The laser switches all the time and the sample does not cool completely. Both fits add the response to all previous pulses, assuming the periodic steady state.
+- **Fluid term.** By default it follows the sample term through the dn/dT of the fluid (air −0.92 × 10⁻⁶ /K, water −1.0 × 10⁻⁴ /K). Fitting it separately is possible, but it is strongly correlated with D.
+- **Excitation light on the OPT101** adds a step at the laser edge and spoils D (a 1 % step gave 70 % error in simulation). The fit warns about it.
+- The first 0.1 ms after each edge (or two points, if longer) is ignored.
+- In simulated data for glass in air, Shen gave D 3 to 10 % low because it ignores the air and the sample thickness.
+
+The file `LenteTermica_<f>Hz_<date>.csv` has `Tempo_s` and `ADC_Medio` in the first two columns, so TMTL2 can also open it. TMTL2 itself assumes a single pulse.
+
 ## Light modulation modes (Settings → Light modulation)
 
 Since 2.6.0 the interface has three ways to modulate the light; the choice applies to the three tabs.

@@ -947,6 +947,7 @@ class UiMixin:
         self._build_dual_tab(tabs)
         self.series_tab = soi_serie.SeriesTab(self, MEDIDAS_DIR, SERIES_DIR)
         tabs.addTab(self.series_tab, 'Medidas em Série')
+        self._build_lens_tab(tabs)
 
         # Barra de status da janela (visível em todas as abas): avisos, tarefa em andamento e conexão
         sb = self.statusBar()

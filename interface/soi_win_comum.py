@@ -330,6 +330,8 @@ class CommonMixin:
             tipo = 'frequência' if self.sweep_kind == 'F' else 'PWM'
             task = (f'Varredura {alvo} em {tipo}: ponto {self.sweep_idx + 1}/{len(self.sweep_freqs)}, '
                     f'restante {self._fmt_time(self._sweep_remaining(time.perf_counter()))}')
+        elif self.lens_state in ('settle', 'run'):
+            task = f'Lente térmica: {self.lens_avg.count}/{self.lens_avg.pulses} pulsos'
         elif self.dual_active and self.dual_src == 'X':
             task = f'Modo Duplo, varredura manual: {len(self.dual_results)} pontos'
         elif self.dual_active:
