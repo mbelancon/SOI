@@ -21,11 +21,67 @@ The interface and the firmware started from the same version (2.6.0); after that
   blocked beam and laser off) and `rodar_interface.sh` (Linux launcher, equivalent of `rodar_interface.bat`).
 
 ### Changed
+- **Documentation rewritten**, shorter, with new screenshots, and checked against interface 2.24.0 and firmware 2.7.1. Outdated values were
+  corrected (SNR colours, sweep defaults, modulation modes, OPT101 supply, laser watchdog, I2S clock) and the
+  Measurement Series tab is now described. The two old test procedures were replaced by `docs/tests/README.md`. The SNR
+  figure no longer shows the old colour limits, and the wiring figure gives the chopper frequency for any disc.
+- `docs/tests/check_window_size.py` no longer leaves a serial reader process running, which kept the test from finishing.
 - `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
   script can be checked for the 50-hole ring before a real run.
 - Windows executable workflow: pushing a `v*` tag (also by creating it on the Releases page) builds the executable,
   creates the GitHub Release if it does not exist and attaches the files. It fails if the tag is not `v` + the
   interface version.
+
+## [2.24.0] - 2026-12-22
+
+Interface only (firmware stays 2.7.1). Tested in simulated mode only, not yet with the board.
+
+### Added
+- **Thermal Lens tab** (requested by Marcos on 2026-12-21): time-resolved thermal lens with the OPT101 only. The side panel
+  follows the experiment (1. Setup, 2. Measurement, 3. Fit); a drawing shows the setup, and a strip shows what is ready
+  (frequency, PWM, signal level, background). It has a live view for alignment, a frequency suggestion that lets the
+  average cancel 60 Hz, automatic CSV + PNG, and opening of saved files, including the Average ones.
+- **Shen and TL+TL-Fluid fits** with the TMTL2 models (`tlfit_models.py`, copied from github.com/mbelancon/TMTL), extended in
+  `soi_lente.py` to the square-wave excitation: the heat left by the previous pulses is part of the model. By default the
+  fluid term follows the sample term through the known dn/dT of the fluid.
+- **Single-beam thermal lens** (requested by Marcos on 2026-12-22): **Setup** in the Thermal Lens tab chooses two beams or a
+  single one, with its own drawing. Only the laser-on part is fitted (m = 1), the background comes from the laser-off part,
+  and the frequency suggestion goes up to 250 Hz. **Measure reference** records the pulse without the sample; later
+  measurements at the same frequency and PWM are divided by it, which removes the laser power drift. The D values from both
+  sides of the focus (V and -V) are shown together with their mean.
+- Simulated mode: with the Thermal Lens tab open, the OPT101 sees the beam of a simulated lens (with a small laser power drop
+  in the single-beam setup).
+
+### Changed
+- The status strips of all tabs are now short colored labels; the full text of each one is in its tooltip. Long messages in
+  the fit, calibration and series panels were shortened the same way.
+- The **Dual Mode** tab is now called **Photoacoustics**. File names (`DUPLO`), columns and header keys did not change.
+
+## [2.23.3] - 2026-12-21
+
+Interface only (firmware stays 2.7.1). Software review requested by Marcos on 2026-12-21. No measured or fitted value
+changes: 363 recorded Dual Mode files give bit-identical curves and fit texts before and after.
+
+### Fixed
+- **Save again could write the previous measurement.** After a sweep with repetitions, the median stayed in memory; a
+  manual sweep, a Signal x t run or an opened CSV with the same number of points was then saved ("Save again") with the
+  rows of that older median. The median and the per-point columns are now cleared whenever a new measurement starts or a
+  file is opened (`_dual_clear_measure`).
+- Detect noise: recordings shorter than 10 s flagged white noise as tones (about 22 false tones with 5 s). The threshold
+  is now at least 15 dB below 6 s and 11 dB below 10 s; the default 20 s recording is unchanged.
+- First start without saved preferences: the adaptive τ of Dual Mode opened off, because the 2026-11-18 defaults were
+  applied after the 2026-11-26 ones. It now opens on, as documented. Computers that already have preferences do not change.
+- USB losses that happened during a discarded average (redone for drift or noise) are no longer counted in the point.
+- English interface: missing texts of the calibration panel, INMP441 sweep, PWM buttons, OSR, estimated time range and series table. Tooltips that said the
+  Chopper sweep is manual (it is automatic), and the `--repeticoes` help (default 1, not 3).
+
+### Changed
+- Lighter interface. OpenBLAS now runs with one thread (`OPENBLAS_NUM_THREADS=1`, unless already set): on a 12-thread PC
+  its idle threads were using ~70 % of a core. The scope draws the minimum and maximum of up to 2 000 blocks (1 000 in
+  light mode, which used to skip samples and could hide narrow peaks) and is not redrawn while hidden. In simulated mode
+  on that PC the process went from ~100 % to 20-35 % of one core (light mode with the microphone lock-in: ~95 % to
+  ~22 %). Not yet measured on the lab PC with the board.
+- The 60 Hz notch coefficients and the FFT window are computed once instead of at every block.
 
 ## [2.23.2] - 2026-12-17
 

@@ -15,6 +15,7 @@ LIMIT_W, LIMIT_H = 1093, 585
 
 def main():
     os.environ.setdefault('SOI_NO_SERIAL', '1')
+    os.environ.setdefault('SOI_SERIAL_THREAD', '1')   # no reader process: it would outlive os._exit and hang the terminal
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'interface'))
     import soi_controller as sc
     app = sc.pg.mkQApp('size-check')
@@ -54,7 +55,7 @@ def main():
     check('INMP441 noise + FFT')
     win.tabs.setCurrentIndex(2)
     win.chk_dual_sensors.setChecked(True)
-    check('Dual Mode with sensor plots')
+    check('Photoacoustics with sensor plots')
     print('all states fit' if all(worst) else 'some states do not fit', flush=True)
     os._exit(0 if all(worst) else 1)
 

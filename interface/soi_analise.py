@@ -553,7 +553,7 @@ def load_dual_csv(path, convert=True):
     cols = lines[i_head].split(',')
     kind = {'Frequencia_Hz': 'F', 'PWM_Pct': 'P', 'Tempo_s': 'T'}.get(cols[0])
     if kind is None or not all(c in cols for c in DUAL_COLUMNS):
-        raise ValueError('não é uma varredura do Modo Duplo (colunas de OPT101 e INMP441 não encontradas)')
+        raise ValueError('não é uma varredura de fotoacústica (colunas de OPT101 e INMP441 não encontradas)')
     idx = [0] + [cols.index(c) for c in DUAL_COLUMNS]
     rows = []
     for ln in lines[i_head + 1:]:

@@ -6,7 +6,7 @@ Parte do SOI Controller (antes em soi_controller.py).'''
 from soi_comum import *  # noqa: F401,F403
 
 
-HEADLESS_HELP = """Modo sem janela (varredura em frequência do Modo Duplo pela linha de comando).
+HEADLESS_HELP = """Modo sem janela (varredura em frequência de fotoacústica pela linha de comando).
 
 Exemplos:
   python soi_controller.py --varredura --amostra Al
@@ -47,7 +47,7 @@ def _headless_args(argv):
                          'ponto é medido a até ±2 %% delas (mínimo 3 Hz): o ponto vai para 1 Hz além da borda')
     ap.add_argument('--adaptativo', action='store_true', help='liga o τ adaptativo (padrão desde 26/11; mantido por compatibilidade)')
     ap.add_argument('--repeticoes', type=int, default=None, metavar='N',
-                    help='repete a varredura N vezes e grava a mediana ponto a ponto (padrão: o da interface, 3)')
+                    help='repete a varredura N vezes e grava a mediana ponto a ponto (padrão: o da interface, 1)')
     ap.add_argument('--aquecer', type=float, default=0.0, metavar='S',
                     help='warm-up: espera S segundos com o laser ligado (no PWM escolhido) antes de começar')
     ap.add_argument('--medias', type=int, default=0, metavar='N',

@@ -23,7 +23,7 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
 ## Versão e CHANGELOG
 - Firmware e interface partiram da mesma versão em 2.6.0 (regra do Marcos, 01/12). Depois disso, cada um avança só
   quando for alterado: a do firmware (`FIRMWARE_VERSION` em `firmware/src/main.c`) só muda quando o firmware é
-  modificado (senão segue 2.6.0); a da interface é `__version__`. MAJOR igual nos dois = mesmo protocolo USB
+  modificado; a da interface é `__version__`. MAJOR igual nos dois = mesmo protocolo USB
   (MAJOR muda quando o protocolo muda) (regra do Marcos, 17/11).
 - Toda mudança atualiza o CHANGELOG.md (Keep a Changelog) junto com a versão, no mesmo commit.
 
@@ -45,7 +45,7 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
 
 ## Onde ficam os arquivos
 - Regra do Marcos (09/12, pasta nova desde 13–14/12): por padrão todo arquivo (medidas, vídeos, figuras, relatórios) vai
-  para `/srv/claude/Dropbox` (divulgação em `/srv/claude/Dropbox/SOI_divulgacao`). Google Drive só quando ele pedir.
+  para `/srv/claude/Dropbox` (divulgação em `/srv/claude/Dropbox/divulgacao/SOI_divulgacao`). Google Drive só quando ele pedir.
 - `/srv/claude/Dropbox` é sincronizado pelo Dropbox (código SOI sincroniza entre PCs só pelo git): arquivos novos com `chmod g+rw` (pastas `g+rwX`).
 
 ## Transferência de dados (Ideapad → Google Drive, só a pedido)
@@ -58,6 +58,10 @@ medidas em andamento) fica no CONTEXTO.md, importado abaixo.
 ## Medidas
 - Grade de frequências: evitar múltiplos de 60 Hz e a série da ventoinha do laser (170 Hz × k).
 - Recurso novo de análise (descarte, correções) é avaliado offline com dados reais antes de propor na interface.
+
+## Artigo
+- O Marcos edita `Artigo/main.tex` direto: reler antes de mexer, só trocas pontuais. Figuras saem dos scripts de `Artigo/dados`.
+  Só dados de 15/12/2026 em diante.
 
 ## Apresentações
 - Ênfase em portátil, sem lock-in nem chopper externos, velocidade/estabilidade do STM32; "baixo custo" não é o

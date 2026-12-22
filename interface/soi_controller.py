@@ -18,11 +18,15 @@ Principais diferenças em relação à versão com Matplotlib:
   * Modo Valor Médio vetorizado;
   * sem tkinter/matplotlib (executável PyInstaller menor).
 '''
-__version__ = '2.23.2'      # versão do SOI Controller (ver CHANGELOG.md)
+__version__ = '2.24.0'      # versão do SOI Controller (ver CHANGELOG.md)
+
+import os
+# Uma thread de BLAS: as contas daqui são pequenas, e as threads do OpenBLAS ficam girando à espera de trabalho depois
+# de cada np.dot do áudio (no ryzen, 12 threads: ~70 % de um núcleo à toa). Vale só antes do primeiro import do numpy.
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 
 import binascii
 import bisect
-import os
 import re
 import sys
 import threading
@@ -54,9 +58,10 @@ from soi_win_opt_sweep import OptSweepMixin
 from soi_win_series import SeriesMixin
 from soi_win_chopper import ChopperMixin
 from soi_win_audio import AudioMixin
+from soi_win_lente import LensMixin
 
 
-class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, CommonMixin, DualPanelsMixin, OptMixin, OptSweepMixin, SeriesMixin, AudioMixin,
+class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, DualSweepMixin, CommonMixin, DualPanelsMixin, OptMixin, OptSweepMixin, SeriesMixin, AudioMixin, LensMixin,
                    QtWidgets.QMainWindow):
     version = __version__
     def __init__(self):
@@ -162,6 +167,7 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
         self.avg = AverageAccumulator(RATE.FS)
         self.avg_dirty = False
         self.average_pretrigger_sec = 0.0
+        self._lens_init()
 
         # --- Varredura ---
         self.sweep_active = False
@@ -183,8 +189,6 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
         # --- Controle de atualização da UI ---
         self.last_status_t = 0.0
         self.last_range_t = 0.0
-        self.last_status_text = None
-        self.last_status_color = None
         self.flash_text = None
         self.flash_until = 0.0
 
@@ -339,6 +343,8 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
                     self.noise_cap_opt.append(np.array(adc, dtype=np.float32))
                 if wrapped and not self.chk_scope_fixed.isChecked():
                     self._autoscale_raw()
+                if self.lens_state is not None:
+                    self._lens_push(adc, ref)
                 if self.average_mode and self.avg.push(adc, ref):
                     self.avg_dirty = True
                     self.avg_ready_n = getattr(self, 'avg_ready_n', 0) + 1   # médias prontas (Medidas em Série)
@@ -365,6 +371,8 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
                 if self.dual_state == 'MEASURING':
                     self.dual_opt.append((r_new, p_new, np.array(res.dc, dtype=np.float64)))
 
+        self._lens_tick(now)
+
         # 3. Máquina de estados da varredura
         if self.sweep_active:
             self.sweep_step(now)
@@ -375,25 +383,21 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             self.update_dual_eta()     # acompanha mudanças nos filtros dos lock-ins
 
         # 4. Curvas (só o que mudou)
-        if raw_dirty:
+        self.scope_stale = raw_dirty or getattr(self, 'scope_stale', False)
+        if self.scope_stale and self.plot_raw.isVisible():      # escondido: desenha quando voltar a aparecer
+            self.scope_stale = False
             ring = self.raw
             sa, sb = ring.segments()
-            if self.light_mode:
-                # Só o desenho: um ponto a cada 'k' (a referência 0/1 e o sinal usam o mesmo passo)
-                def cut(s):
-                    k = max(1, (s.stop - s.start) // LIGHT_SCOPE_POINTS)
-                    return slice(s.start, s.stop, k)
-                sa = cut(sa)
-                if sb is not None:
-                    sb = cut(sb)
-            self.c_adc_a.setData(ring.t[sa], ring.adc[sa])
-            self.c_ref_a.setData(ring.t[sa], ring.ref[sa])
-            if sb is not None:
-                self.c_adc_b.setData(ring.t[sb], ring.adc[sb])
-                self.c_ref_b.setData(ring.t[sb], ring.ref[sb])
-            else:
-                self.c_adc_b.setData([], [])
-                self.c_ref_b.setData([], [])
+            # Só o desenho: mínimo e máximo de cada bloco (picos estreitos continuam visíveis; os dados não mudam)
+            bins = LIGHT_SCOPE_BINS if self.light_mode else SCOPE_BINS
+            for s, c_adc, c_ref in ((sa, self.c_adc_a, self.c_ref_a), (sb, self.c_adc_b, self.c_ref_b)):
+                if s is None:
+                    c_adc.setData([], [])
+                    c_ref.setData([], [])
+                    continue
+                nb = max(1, bins * (s.stop - s.start) // ring.n)
+                c_adc.setData(*minmax_decimate(ring.t[s], ring.adc[s], nb))
+                c_ref.setData(*minmax_decimate(ring.t[s], ring.ref[s], nb))
             self.cursor.setPos(ring.cursor_x())
 
         if not self.paused:
@@ -448,78 +452,71 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             return 'Acima de 1 kHz use PWM 100 % (a portadora de 5 kHz tem poucos ciclos por meio período)', 1
         return '', 0
 
-    def _ext_status_short(self):
-        r = self.ext_ref
-        if r.state == 'TRACK' and r.f_mean is not None:
-            return (f"Ref. óptica: {r.f_mean:.2f} Hz " + ('(travada)' if r.locked else '<b>(travando)</b>'))
-        return '<b>Ref. óptica: procurando</b>'
+    def _opt_level(self):
+        '''Etiqueta do nível do OPT101: (texto, estado, balão, passou do limiar do gráfico).'''
+        dc = self.dsp.dc_offset / ADC_OVS_FACTOR
+        peak = max((v for _, v in self.peak_hist), default=0.0)
+        sat = self._sat_counts()
+        pct = peak / sat * 100.0                       # % do teto (OPT101 com 3,3 V, ADC com 5 V)
+        over = pct >= OPT_PCT_RED
+        volts = f'{peak / ADC_FULL_SCALE * ADC_VREF:.2f}'.replace('.', ',')
+        tip = (f'Pico do OPT101: {volts} V. Teto do sinal: {OPT_SUPPLY[self.opt_supply]:g} V.\n'
+               f'Verde: nível médio acima de 5 % e pico abaixo de {OPT_PCT_RED:g} % do teto.')
+        val = f'{pct:.0f} % do teto'
+        if dc > 0.95 * ADC_FULL_SCALE or peak >= 0.995 * ADC_FULL_SCALE:
+            return f'ADC saturado: {val}', 'err', tip, over
+        if over and self.opt_supply < 4:
+            return (f'OPT101 saturado: {val}', 'err', tip, over) if pct >= 100.0 else (f'Perto da saturação: {val}', False, tip, over)
+        if over:
+            return f'Perto do limite do ADC: {val}', 'err' if pct >= 100.0 else False, tip, over
+        if dc < 0.05 * sat:
+            return f'Sinal baixo: {val}', False, tip, over
+        return f'Sinal: {val}', True, tip, over
 
     def update_status(self, now):
+        '''Etiquetas das abas OPT101 e Fotoacústica. Os avisos passageiros (flash) ficam na barra de baixo da janela.'''
         self.txt_sat.setVisible(False)
-        if not self.link.connected and not self.simulating:
-            text = "Status: STM32 NÃO conectado - tentando reconectar automaticamente..."
-            color = WARN_COLOR
-        elif self.flash_text and now < self.flash_until:
-            text, color = self.flash_text, OK_COLOR
-        # ATUALIZADO: Só exibe varredura no OPT101 se o alvo for o próprio 'OPT'
-        elif getattr(self, 'sweep_active', False) and getattr(self, 'sweep_target', 'OPT') == 'OPT':
-            text, color = self.sweep_status_text, OK_COLOR
+        while self.peak_hist and now - self.peak_hist[0][0] > 1.0:
+            self.peak_hist.popleft()
+        on = self.link.connected or self.simulating
+        level, state, tip, over = self._opt_level()
+        self._update_dual_chips(level if on else '', state, tip)
+        bar = self.opt_chips
+        bar.set('conn', '' if on else 'STM32 não conectado', 'err', 'A interface tenta reconectar sozinha a cada 3 s.')
+        sweep = self.sweep_active and self.sweep_target == 'OPT'
+        if not on:
+            bar.progress('')
+        elif sweep:
+            bar.progress(self.sweep_status_text)
         elif self.average_mode:
-            text = (f'Modo Valor Médio: {len(self.avg.cycles)}/{self.avg.pulses} pulsos | '
-                    f'Ciclo atual: {self.avg.current_len() / RATE.FS:.3f} s')
-            color = OK_COLOR
+            bar.progress(f'Valor Médio: {len(self.avg.cycles)}/{self.avg.pulses} pulsos | '
+                         f'Ciclo atual: {self.avg.current_len() / RATE.FS:.3f} s')
         else:
-            while self.peak_hist and now - self.peak_hist[0][0] > 1.0:
-                self.peak_hist.popleft()
-            dc = self.dsp.dc_offset / ADC_OVS_FACTOR
-            peak = max((v for _, v in self.peak_hist), default=0.0)
-            sat = self._sat_counts()
-            pct = peak / sat * 100.0                       # % do teto (OPT101 com 3,3 V, ADC com 5 V)
-            over = pct >= OPT_PCT_RED
-            if dc > 0.95 * ADC_FULL_SCALE or peak >= 0.995 * ADC_FULL_SCALE:
-                status = "<b>[SATURAÇÃO DO ADC]</b>"
-                color = ALERT_COLOR
-            elif over:
-                status = ("<b>[SATURAÇÃO DO OPT101]</b>" if pct >= 100.0 and self.opt_supply < 4 else
-                          "<b>[Perto da saturação do OPT101]</b>" if self.opt_supply < 4 else
-                          "<b>[Perto do limite do ADC]</b>")
-                color = ALERT_COLOR if pct >= 100.0 else WARN_COLOR
-            elif dc < 0.05 * sat:
-                status = "[Sinal baixo: nível médio &lt; 5 % do teto]"
-                color = WARN_COLOR
-            else:
-                status = "[Sinal OK]"
-                color = OK_COLOR
-            vcolor = '#006400' if pct < OPT_PCT_ORANGE else ('#e07000' if not over else '#d00000')
+            bar.progress('')
             self.txt_sat.setVisible(over)
             if over:
                 (x0, x1), (y0, y1) = self.plot_raw.getPlotItem().vb.viewRange()
                 self.txt_sat.setPos((x0 + x1) / 2, (y0 + y1) / 2)
-            v_peak = f'{peak / ADC_FULL_SCALE * ADC_VREF:.2f}'.replace('.', ',')
-            text = (f"Status: {status} | Pico: <span style='color:{vcolor};font-weight:bold;'>"
-                    f"{pct:.1f} %</span> ({v_peak} V) | " + (self._ext_status_short() if self.ext_mode else
-                                                f"Freq Real (PLL): {self.dsp.measured_freq:.2f} Hz"
-                                                if self.dsp.pll_locked or self.ref_freq <= 0 else
-                                                "<b>PLL destravado</b>")
-                    + f" | {RATE.FS / 1000:g} kS/s (OSR {self.osr})")
-            lost = self.link.opt_lost_samples if self.link.connected else 0
-            if lost:
-                text += (f" | <span style='color:#d00000;'>Perdas USB: {lost} amostras "
-                         f"({self.link.opt_gap_events}x)</span>")
-
-        warn, level = self.mod_warning()
-        if warn and (self.link.connected or self.simulating):
-            wcolor = '#d00000' if level == 2 else '#b05000'
-            text += f" | <span style='color:{wcolor};font-weight:bold;'>{warn}</span>"
-            if color == OK_COLOR or level == 2:
-                color = ALERT_COLOR if level == 2 else WARN_COLOR
-        if text != self.last_status_text:
-            self.last_status_text = text
-            self.lbl_status.setText(text)
-        if color != self.last_status_color:
-            self.last_status_color = color
-            self.lbl_status.setStyleSheet(
-                f'background:{color}; border:1px solid gray; border-radius:6px; padding:4px;')
+        bar.set('level', level if on else '', state, tip)
+        if not on or self.average_mode:
+            bar.set('freq', '')
+        elif self.ext_mode:
+            r = self.ext_ref
+            lock = r.state == 'TRACK' and r.f_mean is not None
+            bar.set('freq', (f'Ref. óptica: {r.f_mean:.2f} Hz' + ('' if r.locked else ' (travando)')) if lock else
+                    'Ref. óptica: procurando', bool(lock and r.locked), 'Frequência da modulação achada no sinal do OPT101.')
+        elif self.dsp.pll_locked or self.ref_freq <= 0:
+            bar.set('freq', f'PLL: {self.dsp.measured_freq:.2f} Hz', True, 'Frequência real da modulação, medida nas bordas do laser.')
+        else:
+            bar.set('freq', 'PLL destravado', False, 'O lock-in ainda não achou a frequência do laser. Se demorar, a interface reenvia a\n'
+                                                     'frequência ao STM32 sozinha.')
+        warn, lv = self.mod_warning() if on else ('', 0)
+        bar.set('mod', ('' if not lv else 'Use PWM 100 %' if 'PWM' in warn else
+                        f'Frequência alta para OSR {self.osr}x'), 'err' if lv == 2 else False, warn)
+        bar.set('rate', f'{RATE.FS / 1000:g} kS/s (OSR {self.osr})' if on else '', None, 'Amostras por segundo do OPT101 depois da sobreamostragem.')
+        lost = self.link.opt_lost_samples if self.link.connected else 0
+        bar.set('lost', f'Perdas USB: {lost}' if lost else '', 'err',
+                f'{lost} amostras do OPT101 perdidas em {self.link.opt_gap_events} falhas desde a conexão.' if lost else '')
 
     def warn_not_found(self):
         if self.link.connected:
@@ -547,17 +544,18 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
                  'sp_cal_a_L', 'sp_cal_b_L', 'sp_dual_adapt_tol', 'sp_dual_reps', 'sp_dt_f', 'sp_dt_pwm', 'sp_dt_tau', 'sp_dt_dt',
                  'sp_dt_dur', 'sp_opt_tau', 'sp_opt_tol', 'sp_opt_reps', 'sp_ot_f', 'sp_ot_pwm', 'sp_ot_tau', 'sp_ot_dt',
                  'sp_ot_dur',
-                 'sp_aud_tau', 'sp_aud_tol', 'sp_aud_reps', 'sp_at_f', 'sp_at_pwm', 'sp_at_tau', 'sp_at_dt', 'sp_at_dur')
+                 'sp_aud_tau', 'sp_aud_tol', 'sp_aud_reps', 'sp_at_f', 'sp_at_pwm', 'sp_at_tau', 'sp_at_dt', 'sp_at_dur',
+                 *self.lens_settings[0])
         checks = ('chk_audio_lockin', 'chk_audio_noise', 'chk_audio_fft', 'chk_audio_fft_fit',
                   'chk_audio_fft_full', 'btn_audio_sweeps',
                   'chk_opt_fft', 'chk_opt_fft_fit', 'chk_opt_fft_full', 'btn_opt_sweeps', 'btn_dual_sweeps_panel', 'btn_dual_pwm_panel', 'btn_dual_p_panel', 'btn_dual_t_panel', 'chk_dual_std_phase',
                   'chk_dual_norm', 'chk_dual_sensors', 'chk_dual_adapt', 'chk_opt_adapt', 'chk_aud_adapt',
                   'chk_dual_cal_err', 'chk_dual_out_red', 'chk_dual_nb', 'chk_dual_warm_noise',
-                  'chk_dual_avoid60', 'chk_dual_adapt40', 'chk_dual_blocks')
+                  'chk_dual_avoid60', 'chk_dual_adapt40', 'chk_dual_blocks', *self.lens_settings[1])
         # cmb_cal_ref antes de cmb_cell: a referência escolhe a célula, e a célula salva prevalece
         combos = ('cmb_osr', 'cmb_dual_fspace', 'cmb_dual_mode_f', 'cmb_dual_mode_m', 'cmb_dual_mode_p', 'cmb_dual_m_fspace', 'cmb_dual_model', 'cmb_dual_model_target',
                   'cmb_dual_p_deg', 'cmb_dual_p_target', 'cmb_dual_order', 'cmb_opt_fspace', 'cmb_opt_order', 'cmb_aud_fspace', 'cmb_aud_order',
-                  'cmb_cal_ref', 'cmb_cal_a', 'cmb_cal_b')   # cmb_cell fora (2.5.0: só a Câmara)
+                  *self.lens_settings[2], 'cmb_cal_ref', 'cmb_cal_a', 'cmb_cal_b')   # cmb_cell fora (2.5.0: só a Câmara)
         return spins, checks, combos
 
     def _fit_to_screen(self):
@@ -613,6 +611,13 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             tau0 = num('dual_sweep_tau')
             if tau0 is None or tau0 <= 0:
                 tau0 = ADAPT_TAU0_DEF if self.chk_dual_adapt.isChecked() else SWEEP_TAU_DEF
+            # Padrões em ordem de data: o mais novo por último. Até a 2.23.2 o de 18/11 vinha depois do de 26/11 e desligava
+            # o τ adaptativo na primeira abertura.
+            if st.value('sweep_defaults_20261118') is None:   # padrão da campanha de ruído (uma vez)
+                self.chk_dual_adapt.setChecked(False)
+                self.sp_dual_reps.setValue(SWEEP_REPS_DEF)
+                tau0 = SWEEP_TAU_DEF
+                st.setValue('sweep_defaults_20261118', 1)
             if st.value('sweep_defaults_20261119') is None:   # padrão aprovado em 19/11: embaralhada, τ 1 s, 3× (uma vez)
                 self.cmb_dual_order.setCurrentIndex(2)
                 self.sp_dual_reps.setValue(SWEEP_REPS_DEF)
@@ -635,11 +640,6 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             if st.value('nb_default_off_20261119') is None:   # descarte por vizinhas: desligado por padrão (uma vez)
                 self.chk_dual_nb.setChecked(False)
                 st.setValue('nb_default_off_20261119', 1)
-            if st.value('sweep_defaults_20261118') is None:   # padrão da campanha de ruído (uma vez)
-                self.chk_dual_adapt.setChecked(False)
-                self.sp_dual_reps.setValue(SWEEP_REPS_DEF)
-                tau0 = SWEEP_TAU_DEF
-                st.setValue('sweep_defaults_20261118', 1)
             self._set_spin(self.sp_dual_tau_f, tau0)
             self._on_sweep_tau_edit('F', tau0)
             v = st.value('show_nb')
@@ -765,6 +765,7 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
         return bool(getattr(self, 'sweep_active', False) or getattr(self, 'dual_active', False)
                     or getattr(self, 'dual_rep', None)                    # entre duas repetições
                     or getattr(self, 'opt_rep', None)
+                    or self.lens_state in ('settle', 'run')
                     or getattr(self, 'warm_state', None) is not None      # warm-up antes da varredura
                     or (st is not None and st.runner.active))             # Medidas em Série (também entre etapas)
 

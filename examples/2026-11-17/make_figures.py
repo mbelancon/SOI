@@ -1,8 +1,8 @@
-"""Figures of docs/07_Calibration.md and docs/08_Examples.md from the CSV files in this folder.
+"""Figures of docs/07_Calibration.md and docs/08_Measurement_Examples.md from the CSV files in this folder.
 
 Run from anywhere:  python examples/2026-11-17/make_figures.py
 Writes PNGs to docs/images/. Needs numpy and matplotlib.
-The CSVs are the raw files written by the SOI Controller (Dual Mode frequency sweeps and the
+The CSVs are the raw files written by the SOI Controller (photoacoustic frequency sweeps and the
 microphone calibration); column names and header keys are in Portuguese, as in the interface.
 """
 import csv
@@ -191,8 +191,6 @@ def fig_snr():
                 continue
             p = np.polyfit(x[k], y[k], 2); X.append(snr[i]); Y.append(abs(y[i] - np.polyval(p, x[i])) * 100)
     X, Y = np.array(X), np.array(Y)
-    for lo, hi, c in ((-5, 15, '#f6d5d5'), (15, 25, '#fbefcc'), (25, 80, '#d8efd8')):
-        a2.axvspan(lo, hi, color=c, lw=0)
     a2.semilogy(X, Y, 'o', ms=3, color='#555', alpha=0.6, mew=0, label='points below 500 Hz')
     cx, cy = [], []
     for lo in np.arange(0, 55, 5):
@@ -207,8 +205,6 @@ def fig_snr():
     a2.set_xlim(0, 55); a2.set_ylim(0.1, 300)
     a2.set_xlabel('Point SNR  20·log(R/σ)  (dB)'); a2.set_ylabel('Deviation from neighbouring points (%)')
     a2.set_title('(b) Real point error vs SNR', loc='left'); a2.legend(fontsize=10, loc='lower left')
-    for t, xx in (('red', 7.5), ('yellow', 20), ('green', 40)):
-        a2.text(xx, 200, t, ha='center', fontsize=11)
     for ax in (a1, a2):
         finish(ax)
     save(fig, 'snr_20261117.png')

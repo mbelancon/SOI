@@ -53,8 +53,8 @@ class DualPanelsMixin:
             self.flash('Termine ou cancele a varredura em andamento antes de abrir outra.')
             return
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, 'Abrir varredura do Modo Duplo', MEDIDAS_DIR,
-            'Varreduras do Modo Duplo (*DUPLO*.csv);;Todos os CSV (*.csv)')
+            self, 'Abrir varredura de fotoacústica', MEDIDAS_DIR,
+            'Varreduras de fotoacústica (*DUPLO*.csv);;Todos os CSV (*.csv)')
         if path:
             self.load_dual_sweep(path)
 
@@ -68,7 +68,7 @@ class DualPanelsMixin:
             return
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
             self, 'Comparar com varredura salva', MEDIDAS_DIR,
-            'Varreduras do Modo Duplo (*DUPLO*.csv);;Todos os CSV (*.csv)')
+            'Varreduras de fotoacústica (*DUPLO*.csv);;Todos os CSV (*.csv)')
         if not path:
             return
         try:
@@ -129,6 +129,7 @@ class DualPanelsMixin:
         except (OSError, ValueError, IndexError) as e:
             QtWidgets.QMessageBox.warning(self, 'Abrir varredura', f'Não foi possível abrir {os.path.basename(path)}:\n{e}')
             return
+        self._dual_clear_measure()
         self.dual_kind = self.dual_src = kind
         self.dual_results = rows
         self.dual_pinfo = params.pop('pinfo', [])
@@ -141,7 +142,7 @@ class DualPanelsMixin:
         self._show_dual_results()
         self.btn_dual_resave.setEnabled(True)
         what = 'em frequência' if kind == 'F' else 'casada em PWM'
-        self.lbl_dual_status.setText(f'Varredura aberta ({what}, {len(rows)} pontos): {os.path.basename(path)}')
+        self._dual_say(f'Aberta: {os.path.basename(path)}', None, f'Varredura aberta ({what}, {len(rows)} pontos)\n{path}')
 
     def on_dual_model_panel(self, checked):
         '''Painel "Ajuste com modelos" do Modo Duplo; fechado, nenhum modelo é ajustado.'''
@@ -200,6 +201,8 @@ class DualPanelsMixin:
         for reg in getattr(self, 'reg_dual', ()):
             reg.setVisible(False)
         self.dual_model_txt = None
+        self.lbl_dual_model.setToolTip('')
+        self._update_model_nocal()
         self.txt_dual_fit.setVisible(False)
         model = self.cmb_dual_model.currentData()
         # 2.16.0: sem modelo escolhido, a varredura em frequência em andamento mostra o ajuste S ∝ f⁻ⁿ ao vivo
@@ -208,6 +211,7 @@ class DualPanelsMixin:
             model = 'pow'
         if not self.btn_dual_model_panel.isChecked() or model is None:
             self.lbl_dual_model.setText('')
+            self.lbl_dual_model.setToolTip('')
             return
         target = 'mag' if model in ('pow', 'pow2') else self.cmb_dual_model_target.currentData()
         # 0 = sem limite; fora do modelo de ressonância a faixa (oculta) não vale
@@ -226,8 +230,8 @@ class DualPanelsMixin:
         else:
             r = fit_freq_model(f, s, s_rel, dphi, dphi_e, model, target) if f.size >= need else None
         if r is None:
-            self.lbl_dual_model.setText(f'Ajuste com modelo: são necessários pelo menos {need} pontos válidos.'
-                                        if f.size < need else 'Ajuste com modelo: não convergiu.')
+            self.lbl_dual_model.setText(f'São necessários pelo menos {need} pontos válidos.'
+                                        if f.size < need else 'O ajuste não convergiu.')
             return
         ff = np.geomspace(float(f.min()), float(f.max()), 300)
         z = r['func'](ff)
@@ -241,6 +245,7 @@ class DualPanelsMixin:
         what = {'phase': 'fase', 'mag': 'magnitude', 'both': 'fase e magnitude'}[target]
         parts = [f'<b>{FREQ_MODELS[model]}{" (ao vivo)" if live else ""}</b> (ajuste da {what}, {r["n"]} pontos, '
                  f'{f.min():g}–{f.max():g} Hz):']
+        n_head = len(parts)
         if model == 'pow':
             parts.append(f'n = {r["shape"]:.3f} ± {r["shape_err"]:.2g}')
             self._dual_fit_label(f'S ∝ f<sup>{(-r["shape"]):+.2f}</sup> (n = {r["shape"]:.2f} ± {r["shape_err"]:.2g}'
@@ -265,18 +270,32 @@ class DualPanelsMixin:
                              'sem incluir o erro de L, que conta em dobro)')
             else:
                 parts.append('informe L para obter α')
+        values = [p.split(' (L = ')[0].split(' (sem ')[0] for p in parts[n_head:]]
+        res = []
         if target in ('mag', 'both'):
             parts.append(f'resíduo rms da magnitude {100 * r["rms_mag"]:.0f} %')
+            res.append(f'{100 * r["rms_mag"]:.0f} %')
         if target in ('phase', 'both'):
             parts.append(f'resíduo rms da fase {r["rms_phase"]:.1f}°')
+            res.append(f'{r["rms_phase"]:.1f}°')
         txt = ' &nbsp; '.join(parts)
         if self.dual_cal is None:
             why = ('"Usar" desmarcado' if self.chk_dual_norm.isChecked()
                    else 'sinal sem normalização pelo OPT101')
             txt += (f'<br><span style="color:#d00000;">⚠ Sem calibração aplicada ({why}): magnitude e fase '
                     'incluem a resposta do microfone/célula e o atraso do sistema.</span>')
-        self.lbl_dual_model.setText(f'<span style="color:#2e7d32;">{txt}</span>')
+        self._show_model(FREQ_MODELS[model] + (' (ao vivo)' if live else ''), values,
+                         f'{r["n"]} pontos, resíduo {" e ".join(res)}', full=txt)
         self.dual_model_txt = self._plain(txt.replace(' &nbsp; ', '; ').replace('<br>', ' '))
+
+    def _show_model(self, title, values, small='', notes=(), full=''):
+        '''Quadro Ajuste: um valor por linha; o texto completo (faixa, resíduos, explicações) fica no balão.'''
+        lines = [f'<b>{title}</b>', *values]
+        if small:
+            lines.append(f'<span style="color:#606060;">{small}</span>')
+        lines += [f'<span style="color:#b35c00;">⚠ {t}</span>' for t in notes]
+        self.lbl_dual_model.setText('<span style="color:#2e7d32;">' + '<br>'.join(lines) + '</span>')
+        self.lbl_dual_model.setToolTip(self._plain(full.replace(' &nbsp; ', '\n').replace('<br>', '\n')))
 
     def _dual_seg_labels(self, r, ff, f):
         '''Expoente de cada trecho da lei de potência com quebra, em cima do trecho (no meio, em escala log).'''
@@ -306,7 +325,7 @@ class DualPanelsMixin:
         r = find_ref_band(f[sel], s[sel], dphi[sel], n_exp) if sel.sum() >= 5 else None
         self.dual_band = r if r is not None and r['ok'] else None
         if r is None:
-            self.lbl_dual_model.setText('Faixa com S ∝ f⁻ⁿ: são necessários pelo menos 5 pontos válidos na faixa.')
+            self.lbl_dual_model.setText('São necessários pelo menos 5 pontos válidos.')
             return
         ff = np.geomspace(r['f_lo'], r['f_hi'], 100)
         self.c_dual_a_model.setData(ff, np.exp(r['lnA']) * ff ** -n_exp)
@@ -325,7 +344,10 @@ class DualPanelsMixin:
         if self.dual_cal is None:
             txt += ('<br><span style="color:#d00000;">⚠ Sem calibração aplicada: a forma inclui a resposta do '
                     'microfone/célula.</span>')
-        self.lbl_dual_model.setText(f'<span style="color:#2e7d32;">{txt}</span>')
+        span = f'{r["f_lo"]:.4g} a {r["f_hi"]:.4g} Hz'
+        self._show_model(f'S ∝ f<sup>−{n_exp:g}</sup>' if r['ok'] else f'Nenhuma faixa segue f<sup>−{n_exp:g}</sup>',
+                         [span if r['ok'] else f'Mais próxima: {span}', f'n = {r["n"]:.2f} ± {r["n_err"]:.2f}'],
+                         f'{r["npts"]} pontos, resíduo {r["rms_db"]:.1f} dB e {r["rms_deg"]:.0f}°', full=txt)
         self.dual_model_txt = self._plain(txt.replace('<br>', ' '))
 
     def _fit_dual_resonance(self, f, s, s_rel, dphi, dphi_e, target, lo, hi):
@@ -333,9 +355,8 @@ class DualPanelsMixin:
         window = None if lo <= 0 and hi <= 0 else (lo if lo > 0 else float(f.min()), hi if hi > 0 else float(f.max()))
         r = fit_resonance(f, s, s_rel, dphi, dphi_e, target, window) if f.size >= 6 else None
         if r is None:
-            self.lbl_dual_model.setText('Ressonância: nenhum pico claro encontrado (ou menos de 6 pontos na faixa). '
-                                        'Use "Marcar pico" e clique dos dois lados dele.' if window is None else
-                                        'Ressonância: o ajuste não convergiu (são necessários pelo menos 6 pontos na faixa).')
+            self.lbl_dual_model.setText('Nenhum pico claro: use "Marcar pico".' if window is None else 'O ajuste não convergiu nesta faixa.')
+            self.lbl_dual_model.setToolTip('São necessários pelo menos 6 pontos na faixa. Em "Marcar pico", clique dos dois lados do pico.')
             return
         ff = np.linspace(*r['window'], 600)
         z = r['func'](ff)
@@ -361,13 +382,18 @@ class DualPanelsMixin:
         if target in ('phase', 'both'):
             parts.append(f'resíduo rms da fase {r["rms_phase"]:.1f}°; atraso τ = {r["tau"] * 1e6:.0f} µs')
         txt = ' &nbsp; '.join(parts)
+        notes = []
         if r['n'] < 10:
+            notes.append('Poucos pontos no pico')
             txt += ('<br><span style="color:#b35c00;">Poucos pontos no pico: para f0 e Q confiáveis, faça uma varredura '
                     'linear em volta dele (passo ≤ largura/5).</span>')
         if self.dual_cal is not None:
+            notes.append('Desmarque "Usar" para medir a célula')
             txt += ('<br><span style="color:#d00000;">⚠ Com a calibração aplicada ("Usar"), a ressonância da célula é '
                     'removida dos dados: desmarque "Usar" para medir a ressonância da célula.</span>')
-        self.lbl_dual_model.setText(f'<span style="color:#2e7d32;">{txt}</span>')
+        self._show_model(FREQ_MODELS['res'], [f'<b>f0 = {r["f0"]:.4g} ± {r["f0_err"]:.2g} Hz</b>', f'<b>Q = {r["q"]:.3g} ± {r["q_err"]:.2g}</b>',
+                                              f'largura = {r["fwhm"]:.3g} ± {r["fwhm_err"]:.2g} Hz'],
+                         f'{r["n"]} pontos, ganho {r["gain_db"]:.1f} dB', notes, txt)
         self.dual_model_txt = self._plain(txt.replace(' &nbsp; ', '; ').replace('<br>', ' '))
 
     def on_dual_cal_panel(self, checked):

@@ -72,6 +72,7 @@ class SignalSimulator:
     TAU = 0.05            # s, constante de tempo do crescimento
     BASELINE = 0.02       # fração do fundo de escala (escuro)
     NOISE = 0.004         # desvio padrão (fração do fundo de escala)
+    LENS_LEVEL = 0.35     # feixe de prova da lente térmica simulada, sem lente (fração do fundo de escala)
 
     def __init__(self, fs=RAW_FS):
         from scipy.signal import lfilter
@@ -79,6 +80,7 @@ class SignalSimulator:
         self.fs = RAW_FS
         self.rng = np.random.default_rng()
         self.a = float(np.exp(-1.0 / (fs * self.TAU)))
+        self.lens = None          # aba Lente Térmica: (fração do período, I/I0) do feixe de prova; None = sinal comum
         self.reset()
 
     def reset(self, epoch=None):
@@ -114,9 +116,14 @@ class SignalSimulator:
         top = self.SIM_FULL_POWER_FRAC * max(0.0, min(power_pct, 100.0)) / 100.0
         target = ref * top
         a = self.a
-        y, zf = self._lfilter([1.0 - a], [1.0, -a], target, zi=[a * self.y])
-        self.y = float(y[-1])
         t = idx / self.fs
+        lens = self.lens
+        if lens is not None and freq > 0:
+            # Só o feixe de prova chega ao OPT101: luz contínua que muda com a lente térmica
+            y = self.LENS_LEVEL * np.interp((idx * actual_mod_freq(freq) / self.fs) % 1.0, *lens)
+        else:
+            y, zf = self._lfilter([1.0 - a], [1.0, -a], target, zi=[a * self.y])
+        self.y = float(y[-1])
         sig = (self.BASELINE + y + 0.003 * np.sin(2 * np.pi * 60.0 * t) + 0.001 * np.sin(2 * np.pi * 300.0 * t)
                + self.NOISE * self.rng.standard_normal(m))
         adc = np.clip(np.rint(sig * 4095.0), 0, 4095).astype('<u2')

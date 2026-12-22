@@ -24,6 +24,7 @@ As chaves e os nomes ficam em português em qualquer idioma da interface (como o
 
 import csv
 import os
+import re
 import numpy as np
 import shlex
 import time
@@ -1116,9 +1117,13 @@ class SeriesTab(QtWidgets.QWidget):
         root = QtWidgets.QVBoxLayout(self)
         root.setContentsMargins(6, 6, 6, 6)
         self.lbl_status = QtWidgets.QLabel('Monte a série abaixo (ou abra um arquivo) e clique em Iniciar série.')
+        self.chips = soi_layout.ChipBar(('state', 'what', 'stage', 'rest', 'total', 'end'))
         self.lbl_status.setWordWrap(True)
         self._status_style('idle')
         root.addWidget(self.lbl_status)
+        # 2.24.0: série em andamento em etiquetas; o texto corrido fica para a orientação inicial e para o aviso da etapa
+        # "Aviso", que o operador precisa ler inteiro de longe
+        root.addWidget(self.chips)
 
         bar = soi_layout.FlowBar(hspace=14, last_right=False)   # quebra a linha em telas estreitas
         row = bar.group()
@@ -1302,7 +1307,7 @@ class SeriesTab(QtWidgets.QWidget):
 
     # sensor -> (rótulo do que varia, tipo da etapa; None = ainda não disponível)
     MENU = (
-        ('Modo Duplo (OPT101 + INMP441)', (('Frequência: varredura em f', 'varredura'),
+        ('Fotoacústica (OPT101 + INMP441)', (('Frequência: varredura em f', 'varredura'),
                                            ('Tempo: Sinal x t (acompanhamento do sinal)', 'sinal-t'),
                                            ('PWM: varredura em potência', 'duplo-pwm'))),
         ('OPT101', (('Tempo: transientes (médias de pulsos)', 'transiente'),
@@ -1313,17 +1318,15 @@ class SeriesTab(QtWidgets.QWidget):
         ('Pausa / aviso', (('Pausa com o laser parado', 'pausa'), ('Aviso: espera o operador', 'aviso'))),
     )
     DESCR = {
-        'varredura': 'Varredura em frequência do Modo Duplo: S = R_INMP441 / R_OPT101 e Δφ em cada frequência.',
-        'sinal-t': 'Acompanha S e Δφ no tempo com frequência e PWM fixos. Listas de frequências e de PWM: '
-                   'uma medida por combinação.',
-        'transiente': 'Modo Valor Médio do OPT101: uma média de N pulsos a cada intervalo, durante o tempo total. '
-                      'Listas de frequências e de PWM: uma medida por combinação.',
+        'varredura': 'Varredura em frequência de fotoacústica: S = R_INMP441 / R_OPT101 e Δφ em cada frequência.',
+        'sinal-t': 'S e Δφ no tempo, com frequência e PWM fixos. Listas: uma medida por combinação.',
+        'transiente': 'Valor Médio do OPT101: uma média de N pulsos a cada intervalo. Listas: uma medida por combinação.',
         'pausa': 'Laser parado (PWM 0) pelo tempo escolhido, sem gravar.',
         'opt101-f': 'Varredura em frequência da aba OPT101 (lock-in do OPT101), passo linear, PWM fixo.',
         'opt101-pwm': 'Varredura em PWM da aba OPT101 (lock-in do OPT101), frequência fixa.',
         'inmp441-f': 'Varredura em frequência da aba INMP441 (lock-in do microfone), passo linear, PWM fixo.',
         'inmp441-pwm': 'Varredura em PWM da aba INMP441 (lock-in do microfone), frequência fixa.',
-        'duplo-pwm': 'Varredura em PWM do Modo Duplo (S e Δφ em cada PWM), frequência fixa. τ > 0 = integração longa.',
+        'duplo-pwm': 'Varredura em PWM de fotoacústica (S e Δφ em cada PWM), frequência fixa. τ > 0 = integração longa.',
         'aviso': 'A série para, mostra o texto e espera o clique em Continuar.',
     }
 
@@ -1698,7 +1701,7 @@ class SeriesTab(QtWidgets.QWidget):
             g.addWidget(f['desligar'], 3, 2, 1, 4)
             note = QtWidgets.QLabel('Passo linear, como no quadro de varredura da aba. Os filtros (τ) são os que '
                                     'estiverem nos lock-ins da aba.' if tipo != 'duplo-pwm' else
-                                    'Passo linear, como no quadro "Sinal x PWM" do Modo Duplo.')
+                                    'Passo linear, como no quadro "Sinal x PWM" de fotoacústica.')
             note.setWordWrap(True)
             note.setStyleSheet('color:#666;font-weight:normal;')
             g.addWidget(note, 4, 0, 1, 6)
@@ -1786,7 +1789,7 @@ class SeriesTab(QtWidgets.QWidget):
         reps = max(1, int(st.get('repetir', 1))) if t != 'aviso' else 1
         if t == 'varredura':
             freq = f"{st['fmin']:g} – {st['fmax']:g}"
-            tau = f"τ fixo {st['tau']:g} s" if st['tau_fixo'] else f"τ max {st['tau']:g} s · {st['precisao']:g} %"
+            tau = _tr('τ fixo') + f" {st['tau']:g} s" if st['tau_fixo'] else f"τ max {st['tau']:g} s · {st['precisao']:g} %"
             if int(st.get('repeticoes', 1)) > 1:
                 tau += f" · {int(st['repeticoes'])}× med"
             pts = f"{st['n']} pts"
@@ -1833,7 +1836,7 @@ class SeriesTab(QtWidgets.QWidget):
             dur = _tr('espera')
         name = st.get('texto', '') if t == 'aviso' else st.get('nome', '')
         rep = str(reps) if t != 'aviso' else ''
-        return [_tr(TIPO_NOME[t]), name, freq, pwm, tau, pts, rep, dur]
+        return [_tr('Fotoacústica × PWM' if t == 'duplo-pwm' else TIPO_NOME[t]), name, freq, pwm, tau, pts, rep, dur]
 
     def _refresh_table(self):
         self._loading = True
@@ -2316,6 +2319,12 @@ class SeriesTab(QtWidgets.QWidget):
                'wait': 'background:#fff3cd;border:1px solid #e0a800;',
                'done': 'background:#e7f1ff;border:1px solid #6ea8fe;'}[kind]
         self.lbl_status.setStyleSheet(css + 'border-radius:4px;padding:4px;')
+        self.lbl_status.setToolTip('')
+        self._show_chips(False)
+
+    def _show_chips(self, on):
+        self.chips.setVisible(on)
+        self.lbl_status.setVisible(not on)
 
     def _on_runner(self):
         r = self.runner
@@ -2326,11 +2335,14 @@ class SeriesTab(QtWidgets.QWidget):
         cur, total, end = r.remaining()
         n = len(r.jobs)
         if r.state == 'wait_start':
-            self._status_style('wait')
-            self.lbl_status.setText(
-                f'⏰ {_tr("Aguardando o início às")} {r.wait_until.strftime("%d/%m %H:%M")} '
-                f'({_tr("faltam")} {fmt_dur(cur)}; {_tr("laser parado")}) · {n} {_tr("medidas")}, '
-                f'{_tr("fim previsto às")} {end.strftime("%H:%M")}')
+            self._show_chips(True)
+            c = self.chips
+            c.set('state', f'{_tr("Início às")} {r.wait_until.strftime("%d/%m %H:%M")}', False, 'Laser parado até o início.')
+            c.set('what', f'{n} {_tr("medidas")}')
+            c.set('stage', '')
+            c.set('rest', f'{_tr("Faltam")} {fmt_dur(cur)}', 'run')
+            c.set('total', '')
+            c.set('end', f'{_tr("Fim previsto às")} {end.strftime("%H:%M")}')
             self.bar.setValue(0)
             return
         j = r.job()
@@ -2350,29 +2362,29 @@ class SeriesTab(QtWidgets.QWidget):
             what = f"Pausa (laser parado) {p['duracao']:g} min"
         else:
             what = 'Aviso'
-        head = f'{_tr("Medida")} {r.idx + 1} {_tr("de")} {n} · {what}' + (f' · "{j["nome"]}"' if j['nome'] else '')
         if r.state == 'aviso':
             self._status_style('wait')
             self.lbl_status.setText(f'⚠ {p.get("texto", "")}  —  {_tr("clique em Continuar")} '
-                                    f'({_tr("Medida")} {r.idx + 1} {_tr("de")} {n})')
-        elif r.state == 'paused':
-            self._status_style('wait')
-            self.lbl_status.setText(f'⏸ {_tr("Série pausada")} ({_tr("próxima")}: {r.idx + 2} {_tr("de")} {n}). '
-                                    f'{_tr("Clique em Continuar")}.')
+                                    f'({_tr("Medida")} {r.idx + 1}/{n})')
         else:
-            self._status_style('run')
-            stage = {'warm': ' · warm-up', 'settle': ' · ' + _tr('assentando'), 'pause': ''}.get(r.state, '')
-            self.lbl_status.setText(
-                f'▶ {head}{stage}' + (f' · {_tr("restante")} {fmt_dur(cur)}' if cur is not None else '')
-                + f'   |   {_tr("Série")}: {fmt_dur(time.time() - r.t0_series)} {_tr("decorridos")}, '
-                + f'~{fmt_dur(total)} {_tr("restantes")}' + (f', {_tr("fim previsto às")} {end.strftime("%H:%M")}'
-                                                            if end else ''))
+            self._show_chips(True)
+            c, paused = self.chips, r.state == 'paused'
+            stage = {'warm': 'Warm-up', 'settle': 'Assentando'}.get(r.state, '')
+            c.set('state', f'{_tr("Série pausada")}: {_tr("próxima")} {r.idx + 2} {_tr("de")} {n}' if paused else
+                  f'{_tr("Medida")} {r.idx + 1}/{n}', False if paused else 'run', 'Clique em Continuar.' if paused else '')
+            c.set('what', '' if paused else what + (f' · "{j["nome"]}"' if j['nome'] else ''), 'run')
+            c.set('stage', '' if paused else stage, None)
+            c.set('rest', f'{_tr("Restante")}: {fmt_dur(cur)}' if cur is not None and not paused else '', None, 'Desta medida.')
+            c.set('total', f'{_tr("Série")}: ~{fmt_dur(total)}', None,
+                  f'{fmt_dur(time.time() - r.t0_series)} {_tr("decorridos")}, ~{fmt_dur(total)} {_tr("restantes")}')
+            c.set('end', f'{_tr("Fim previsto às")} {end.strftime("%H:%M")}' if end else '')
         done = time.time() - r.t0_series
         self.bar.setValue(int(1000 * done / max(done + total, 1.0)))
 
     def _on_finished(self, txt):
         self._status_style('done')
-        self.lbl_status.setText('✓ ' + txt)
+        self.lbl_status.setText('✓ ' + re.split(r' (?:Pasta|Folder): ', txt)[0])
+        self.lbl_status.setToolTip(txt)
         self._apply_run_ui()
         self._refresh_states()
         self._on_select()

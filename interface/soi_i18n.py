@@ -51,16 +51,30 @@ _frag_re = None
 # Applied after the piece-by-piece translation (English only)
 _POST = (
     (re.compile(r'(\d),(\d)'), r'\1.\2'),                  # decimal comma
-    (re.compile(r'(\d(?: ?[kKmµ]?Hz)?) a (\d)'), r'\1 to \2'),
+    (re.compile(r'(\d(?: ?(?:[kKmµ]?Hz|min|h|s))?)[ \u00a0]a[ \u00a0](\d)'), r'\1 to \2'),
     (re.compile(r'\bde (?=[\d.]+(?: ?[kKmµ]?Hz)? to \d)'), 'from '),
     (re.compile(r'(\d) de (\d)'), r'\1 of \2'),
     (re.compile(r'(\d %) em '), r'\1 at '),
     (re.compile(r'(\d) em (\d)'), r'\1 in \2'),
+    (re.compile(r'\bcom ([\d.]+ mm is thermally thick)'), r'with \1'),
 )
 
 
 # Short words translated only when they are the whole text (never inside a sentence)
 EN_EXACT = {
+    'Esquema': 'Schematic',
+    'Amostra': 'Sample',
+    'Ajustar': 'Fit',
+    'Etanol': 'Ethanol',
+    'Água': 'Water',
+    'Ar': 'Air',
+    'Ao vivo': 'Live',
+    'Medindo...': 'Measuring...',
+    '■ Parar': '■ Stop',
+    'Sem sinal': 'No signal',
+    'Fundo medido.': 'Background measured.',
+    'Ajustando...': 'Fitting...',
+    'Laser de prova contínuo': 'Continuous probe laser',
     'a': 'to',
     'fim': 'end',
     'de': 'from',
@@ -217,8 +231,8 @@ EN = {
         ' points, ',
     'arquivo sem dados':
         'file has no data',
-    'não é uma varredura do Modo Duplo (colunas de OPT101 e INMP441 não encontradas)':
-        'not a Dual Mode sweep (OPT101 and INMP441 columns not found)',
+    'não é uma varredura de fotoacústica (colunas de OPT101 e INMP441 não encontradas)':
+        'not a photoacoustic sweep (OPT101 and INMP441 columns not found)',
     'arquivo sem pontos':
         'file has no points',
     'não registrada':
@@ -545,8 +559,8 @@ EN = {
         'Calibration:',
     'Usar':
         'Use',
-    'Corrige a varredura em frequência do Modo Duplo pela calibração escolhida:\nS é dividido pela sensibilidade relativa e Δφ é descontado da fase do sistema.\nDesmarque para gerar uma calibração nova (ela usa os dados brutos).':
-        'Corrects the Dual Mode frequency sweep with the chosen calibration:\nS is divided by the relative sensitivity and Δφ has the system phase removed.\nUncheck to generate a new calibration (it uses the raw data).',
+    'Corrige a varredura em frequência de fotoacústica pela calibração escolhida:\nS é dividido pela sensibilidade relativa e Δφ é descontado da fase do sistema.\nDesmarque para gerar uma calibração nova (ela usa os dados brutos).':
+        'Corrects the photoacoustic frequency sweep with the chosen calibration:\nS is divided by the relative sensitivity and Δφ has the system phase removed.\nUncheck to generate a new calibration (it uses the raw data).',
     'Célula:':
         'Cell:',
     'Configuração da célula nesta medida:\n':
@@ -779,8 +793,8 @@ EN = {
         ' (live)',
     'Abrir varredura…':
         'Open sweep…',
-    'Carrega uma varredura do Modo Duplo já salva (CSV da pasta Medidas) para analisar:\ncalibração, ajuste com modelos, exclusão de pontos, Fitar padrão e Salvar de novo.':
-        'Loads a saved Dual Mode sweep (CSV from the Medidas folder) for analysis:\ncalibration, model fitting, point exclusion, standard Fit and Save again.',
+    'Carrega uma varredura de fotoacústica já salva (CSV da pasta Medidas) para analisar:\ncalibração, ajuste com modelos, exclusão de pontos, Fitar padrão e Salvar de novo.':
+        'Loads a saved photoacoustic sweep (CSV from the Medidas folder) for analysis:\ncalibration, model fitting, point exclusion, standard Fit and Save again.',
     'Casada em PWM ▸':
         'Matched PWM ▸',
     'Casada em PWM ':
@@ -909,8 +923,8 @@ EN = {
         'Mark peak (2 clicks)',
     'Para o modelo de ressonância: clique no gráfico da esquerda um pouco abaixo e um pouco\nacima do pico; os dois cliques preenchem a Faixa. Com a Faixa vazia (início/fim),\no pico é achado sozinho.':
         'For the resonance model: click in the left plot a little below and a little\nabove the peak; the two clicks fill in the Range. With the Range empty (start/end),\nthe peak is found automatically.',
-    'Modo Duplo':
-        'Dual Mode',
+    'Fotoacústica':
+        'Photoacoustics',
     'τ dos dois lock-ins durante a varredura (integração longa): espera 9τ e faz a média por 1τ em\ncada ponto. É o mesmo τ do INMP441: mudar aqui muda lá e vice-versa (e na outra varredura).':
         'τ of both lock-ins during the sweep (long integration): waits 9τ and averages for 1τ at\neach point. It is the same τ as the INMP441: changing it here changes it there and vice versa (and in the other sweep).',
     ' &nbsp; <b>Célula:</b> ':
@@ -1007,10 +1021,10 @@ EN = {
         'Cancel',
     ' %, filtros de 60 Hz desligados e calibração desmarcada: confira o pico do OPT101 (% da saturação).':
         ' %, 60 Hz filters off and calibration unchecked: check the OPT101 peak (% of saturation).',
-    'Varredura do Modo Duplo cancelada pelo usuário.':
-        'Dual Mode sweep cancelled by the user.',
-    'As varreduras do Modo Duplo precisam do OPT101 no Modo Lock-In.':
-        'Dual Mode sweeps need the OPT101 in Lock-In mode.',
+    'Varredura de fotoacústica cancelada pelo usuário.':
+        'Photoacoustic sweep cancelled by the user.',
+    'As varreduras de fotoacústica precisam do OPT101 no Modo Lock-In.':
+        'Photoacoustic sweeps need the OPT101 in Lock-In mode.',
     'Já existe uma varredura em andamento.':
         'A sweep is already running.',
     '⏹ Cancelar':
@@ -1021,8 +1035,8 @@ EN = {
         ' | settling the lock-ins (',
     ' | medindo (':
         ' | measuring (',
-    'Modo Duplo: sem dados em ':
-        'Dual Mode: no data at ',
+    'Fotoacústica: sem dados em ':
+        'Photoacoustics: no data at ',
     ' (OPT101 e INMP441 conectados?)':
         ' (OPT101 and INMP441 connected?)',
     '; medindo o ponto de novo.':
@@ -1131,8 +1145,8 @@ EN = {
         '; NOT verified',
     '(nenhuma calibração na pasta Medidas)':
         '(no calibration in the Medidas folder)',
-    'Nenhuma calibração encontrada (CAL_*microfone_*.csv na pasta Medidas).\nGere uma na aba Modo Duplo: varredura em frequência → Fitar padrão → Gerar curva de calibração.':
-        'No calibration found (CAL_*microfone_*.csv in the Medidas folder).\nGenerate one in the Dual Mode tab: frequency sweep → Standard fit → Generate calibration curve.',
+    'Nenhuma calibração encontrada (CAL_*microfone_*.csv na pasta Medidas).\nGere uma na aba Fotoacústica: varredura em frequência → Fitar padrão → Gerar curva de calibração.':
+        'No calibration found (CAL_*microfone_*.csv in the Medidas folder).\nGenerate one in the Photoacoustics tab: frequency sweep → Standard fit → Generate calibration curve.',
     '\nA lista é relida da pasta Medidas ao abrir.':
         '\nThe list is reread from the Medidas folder when opened.',
     'Faixa plana (±':
@@ -1187,12 +1201,12 @@ EN = {
         '. The two references disagree: one of them is not ideal in this range or the setup changed (height, sealing, beam position). Repeat the measurement or use a third reference to decide which one holds.</span>',
     'Avançado ▾':
         'Advanced ▾',
-    'Medir τ do sensor: rode antes uma varredura em frequência do Modo Duplo com o resistor atual.':
-        'Measure sensor τ: first run a Dual Mode frequency sweep with the current resistor.',
+    'Medir τ do sensor: rode antes uma varredura em frequência de fotoacústica com o resistor atual.':
+        'Measure sensor τ: first run a photoacoustic frequency sweep with the current resistor.',
     'Varredura de referência (mesma luz, outro resistor)':
         'Reference sweep (same light, another resistor)',
-    'Modo Duplo em frequência (*DUPLO_freq_*.csv)':
-        'Dual Mode frequency sweep (*DUPLO_freq_*.csv)',
+    'Fotoacústica em frequência (*DUPLO_freq_*.csv)':
+        'Photoacoustic frequency sweep (*DUPLO_freq_*.csv)',
     'Medir τ do sensor: arquivo inválido (':
         'Measure sensor τ: invalid file (',
     'Medir τ do sensor: menos de 4 frequências em comum, ou o ajuste não convergiu.':
@@ -1207,16 +1221,16 @@ EN = {
         'Frequency sweep ',
     ' pontos), PWM ':
         ' points), PWM ',
-    'Varredura do Modo Duplo salva de novo: ':
-        'Dual Mode sweep saved again: ',
+    'Varredura de fotoacústica salva de novo: ':
+        'Photoacoustic sweep saved again: ',
     'Salva de novo: ':
         'Saved again: ',
-    'Varredura do Modo Duplo concluída: ':
-        'Dual Mode sweep finished: ',
+    'Varredura de fotoacústica concluída: ':
+        'Photoacoustic sweep finished: ',
     'Concluída: ':
         'Finished: ',
-    'Erro ao salvar a varredura do Modo Duplo: ':
-        'Error saving the Dual Mode sweep: ',
+    'Erro ao salvar a varredura de fotoacústica: ':
+        'Error saving the photoacoustic sweep: ',
     '▶ Varredura':
         '▶ Sweep',
     'Tempo estimado: --:--':
@@ -1229,10 +1243,10 @@ EN = {
         'Sweep ',
     'Termine ou cancele a varredura em andamento antes de abrir outra.':
         'Finish or cancel the running sweep before opening another.',
-    'Abrir varredura do Modo Duplo':
-        'Open Dual Mode sweep',
-    'Varreduras do Modo Duplo (*DUPLO*.csv);;Todos os CSV (*.csv)':
-        'Dual Mode sweeps (*DUPLO*.csv);;All CSV files (*.csv)',
+    'Abrir varredura de fotoacústica':
+        'Open photoacoustic sweep',
+    'Varreduras de fotoacústica (*DUPLO*.csv);;Todos os CSV (*.csv)':
+        'Photoacoustic sweeps (*DUPLO*.csv);;All CSV files (*.csv)',
     'Abrir varredura':
         'Open sweep',
     'Não foi possível abrir ':
@@ -1361,8 +1375,8 @@ EN = {
         ': point ',
     ', restante ':
         ', remaining ',
-    'Modo Duplo em ':
-        'Dual Mode in ',
+    'Fotoacústica em ':
+        'Photoacoustics in ',
     'Pré: -':
         'Pre: -',
     'Teste de resolução da sobreamostragem':
@@ -1453,8 +1467,8 @@ EN = {
         'Average ADC Waveform',
     'A varredura está disponível apenas no Modo Lock-In.':
         'The sweep is only available in Lock-In mode.',
-    'A varredura casada (Modo Duplo) está em andamento.':
-        'The matched sweep (Dual Mode) is running.',
+    'A varredura casada (Fotoacústica) está em andamento.':
+        'The matched sweep (Photoacoustics) is running.',
     'Varredura cancelada pelo usuário.':
         'Sweep cancelled by the user.',
     'Fim da varredura: PWM 0, feixe desligado.':
@@ -1656,7 +1670,7 @@ EN = {
     # Modulação óptica (2.3.0)
     'Modulação eletrônica (STM32)': 'Electronic modulation (STM32)',
     'Modulação óptica (chopper)': 'Optical modulation (chopper)',
-    'Eletrônica: o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nÓptica: a luz é modulada por fora (chopper, ventilador) e a fonte é alimentada por fora; o SOI acha a\nfrequência no sinal do OPT101 e usa a fase dele como referência dos dois lock-ins (OPT101 e INMP441).\nO OPT101 precisa ver a luz já modulada. No modo óptico o STM32 fica com PWM 0 e modula só um "farol"\nde 1 Hz no bit de referência, que alinha o OPT101 ao microfone (não ligue nada em PA8).\nVale para as três abas; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).': 'Electronic: the STM32 modulates the laser (PWM on PA8) at the chosen frequency and gives the lock-in reference.\nOptical: the light is modulated outside (chopper, fan) and the source is powered separately; SOI finds the\nfrequency in the OPT101 signal and uses its phase as the reference of both lock-ins (OPT101 and INMP441).\nThe OPT101 must see the light after modulation. In optical mode the STM32 stays at PWM 0 and only modulates a\n1 Hz "beacon" on the reference bit, which aligns the OPT101 with the microphone (connect nothing to PA8).\nApplies to all three tabs; in Dual Mode the frequency sweep becomes manual (you change the chopper).',
+    'Eletrônica: o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nÓptica: a luz é modulada por fora (chopper, ventilador) e a fonte é alimentada por fora; o SOI acha a\nfrequência no sinal do OPT101 e usa a fase dele como referência dos dois lock-ins (OPT101 e INMP441).\nO OPT101 precisa ver a luz já modulada. No modo óptico o STM32 fica com PWM 0 e modula só um "farol"\nde 1 Hz no bit de referência, que alinha o OPT101 ao microfone (não ligue nada em PA8).\nVale para as três abas; na aba Fotoacústica a varredura em frequência vira manual (você muda o chopper).': 'Electronic: the STM32 modulates the laser (PWM on PA8) at the chosen frequency and gives the lock-in reference.\nOptical: the light is modulated outside (chopper, fan) and the source is powered separately; SOI finds the\nfrequency in the OPT101 signal and uses its phase as the reference of both lock-ins (OPT101 and INMP441).\nThe OPT101 must see the light after modulation. In optical mode the STM32 stays at PWM 0 and only modulates a\n1 Hz "beacon" on the reference bit, which aligns the OPT101 with the microphone (connect nothing to PA8).\nApplies to all three tabs; in the Photoacoustics tab the frequency sweep becomes manual (you change the chopper).',
     'Busca da modulação óptica:': 'Optical modulation search:',
     'Faixa em que a frequência do chopper é procurada na FFT do OPT101 (o maior pico).\nCom um ventilador de pás desiguais aparece também a frequência de rotação (f/nº de pás):\nestreite a faixa em volta da frequência das pás se a busca travar na errada.': 'Range where the chopper frequency is searched in the OPT101 FFT (largest peak).\nA fan with uneven blades also shows the rotation frequency (f/number of blades):\nnarrow the range around the blade frequency if the search locks on the wrong one.',
     'Procurar de novo': 'Search again',
@@ -1666,7 +1680,7 @@ EN = {
     'Simulação do modo óptico: frequência nominal do chopper simulado (o "botão" do ventilador).': 'Optical mode simulation: nominal frequency of the simulated chopper (the fan "knob").',
     'Modo óptico: frequência detectada no OPT101.': 'Optical mode: frequency detected in the OPT101.',
     'Frequência da modulação do laser (STM32).': 'Laser modulation frequency (STM32).',
-    'Use o Modo Duplo (varredura manual) na modulação óptica.': 'Use Dual Mode (manual sweep) with optical modulation.',
+    'Use a aba Fotoacústica (varredura manual) na modulação óptica.': 'Use the Photoacoustics tab (manual sweep) with optical modulation.',
     'Óptica: STM32 não conectado': 'Optical: STM32 not connected',
     '● travado': '● locked',
     'travado': 'locked',
@@ -1715,7 +1729,7 @@ EN = {
     'Modulação óptica: use a varredura manual (o STM32 não muda a frequência do chopper).': 'Optical modulation: use the manual sweep (the STM32 does not change the chopper frequency).',
     'Modulação óptica: meça os pontos da ressonância na varredura manual.': 'Optical modulation: measure the resonance points in the manual sweep.',
     'Varra o chopper pela faixa da calibração e clique em Concluir (amostra ': 'Sweep the chopper over the calibration range and click Finish (sample ',
-    'Modo Duplo, varredura manual: ': 'Dual Mode, manual sweep: ',
+    'Fotoacústica, varredura manual: ': 'Photoacoustics, manual sweep: ',
     ' pontos': ' points',
     'Modulação óptica: a referência é o próprio OPT101 (a fase dele fica perto de −90° por construção; S e Δφ valem como na eletrônica).': 'Optical modulation: the reference is the OPT101 itself (its phase stays near −90° by construction; S and Δφ are valid as with electronic modulation).',
     'Sinal bruto do ADC (PA0, <span style="color:#000;">preto</span>) e referência do PLL óptico (<span style="color:#009600;">verde tracejado</span>, cos θ ≥ 0)': 'Raw ADC signal (PA0, <span style="color:#000;">black</span>) and optical PLL reference (<span style="color:#009600;">dashed green</span>, cos θ ≥ 0)',
@@ -1730,7 +1744,7 @@ EN = {
     'Último (': 'Last (',
     'alvo ': 'target ',
     'Agora (': 'Now (',
-    'Modo Duplo: escolha uma varredura (Varredura ▸ ou Calibração ▸).': 'Dual Mode: choose a sweep (Sweep ▸ or Calibration ▸).',
+    'Fotoacústica: escolha uma varredura (Varredura ▸ ou Calibração ▸).': 'Photoacoustics: choose a sweep (Sweep ▸ or Calibration ▸).',
     'Flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a medida de cada ponto: desvio-padrão\n(ou, se maior, a diferença entre a 1ª e a 2ª metade). Com τ adaptativo, é o que define o τ.\nVerde: dentro da Precisão; amarelo: até 2×; vermelho: acima.': 'Fluctuation of S = R_INMP441/R_OPT101 and of Δφ during the measurement of each point: standard deviation\n(or, if larger, the difference between the 1st and 2nd half). With adaptive τ, this is what sets τ.\nGreen: within the Precision; yellow: up to 2×; red: above.',
     'Último ponto (': 'Last point (',
     'Flutuação agora (': 'Fluctuation now (',
@@ -1755,8 +1769,8 @@ EN = {
     'Sinal x f (Hz) ▸': 'Signal vs f (Hz) ▸',
     'Sinal x PWM (%) ▸': 'Signal vs PWM (%) ▸',
     'Sinal x t (s) ▸': 'Signal vs t (s) ▸',
-    'Modo Duplo: escolha uma medida (Sinal x f, Calibração, Sinal x PWM ou Sinal x t).':
-        'Dual Mode: choose a measurement (Signal vs f, Calibration, Signal vs PWM or Signal vs t).',
+    'Fotoacústica: escolha uma medida (Sinal x f, Calibração, Sinal x PWM ou Sinal x t).':
+        'Photoacoustics: choose a measurement (Signal vs f, Calibration, Signal vs PWM or Signal vs t).',
     'Varredura em frequência (calibrar e medir) e Refinar ressonância.':
         'Frequency sweep (calibrate and measure) and Refine resonance.',
     'Varredura casada em PWM: S e o OPT101 em função da potência do laser (linearidade).':
@@ -1845,11 +1859,11 @@ EN = {
     '<b>[Perto da saturação do OPT101]</b>': '<b>[Near OPT101 saturation]</b>',
     '<b>[Perto do limite do ADC]</b>': '<b>[Near the ADC limit]</b>',
     '⚙ Configurações': '⚙ Settings',
-    'Trigger dos lock-ins (eletrônico pelo STM32 ou óptico pelo OPT101), alimentação do\nOPT101 (3,3 V ou 5 V) e Finalizar experimento.': 'Lock-in trigger (electronic from the STM32 or optical from the OPT101), OPT101\nsupply (3.3 V or 5 V) and Finish experiment.',
+    'Trigger dos lock-ins (eletrônico pelo STM32 ou óptico pelo OPT101), alimentação do\nOPT101 (3,3 V ou 5 V), modo leve e outras opções.': 'Lock-in trigger (electronic from the STM32 or optical from the OPT101), OPT101\nsupply (3.3 V or 5 V), light mode and other options.',
     'Configurações': 'Settings',
     'Desempenho': 'Performance',
     'Modo leve (para computadores lentos)': 'Light mode (for slow computers)',
-    'Desenha a tela 10 vezes por segundo (em vez de 25), com menos pontos no osciloscópio, e não processa o INMP441 enquanto você não está na aba dele nem em medida ou Modo Duplo (ao voltar, o lock-in dele recomeça e leva ~3τ para estabilizar). Os dados medidos e salvos são os mesmos. Use se a interface engasgar ou houver perdas de USB.': 'Redraws the screen 10 times per second (instead of 25), with fewer points on the oscilloscope, and does not process the INMP441 unless you are on its tab or in a measurement or Dual Mode (when you come back, its lock-in restarts and takes ~3τ to settle). Measured and saved data are the same. Use it if the interface stutters or USB losses appear.',
+    'Desenha a tela 10 vezes por segundo (em vez de 25), com menos pontos no osciloscópio, e não processa o INMP441 enquanto você não está na aba dele nem em medida ou na Fotoacústica (ao voltar, o lock-in dele recomeça e leva ~3τ para estabilizar). Os dados medidos e salvos são os mesmos. Use se a interface engasgar ou houver perdas de USB.': 'Redraws the screen 10 times per second (instead of 25), with fewer points on the oscilloscope, and does not process the INMP441 unless you are on its tab or in a measurement or Photoacoustics (when you come back, its lock-in restarts and takes ~3τ to settle). Measured and saved data are the same. Use it if the interface stutters or USB losses appear.',
     'Trigger (referência dos lock-ins)': 'Trigger (lock-in reference)',
     'Eletrônico (STM32)': 'Electronic (STM32)',
     'Óptico (OPT101, chopper)': 'Optical (OPT101, chopper)',
@@ -1858,7 +1872,7 @@ EN = {
     '⚠ Com 5 V o PA0 <b>precisa de proteção</b>: resistor de 1 kΩ em série entre a saída do OPT101 e o PA0 e diodo Schottky BAT54 do PA0 para os 3,3 V. Sem isso o STM32 pode queimar.': '⚠ With 5 V, PA0 <b>needs protection</b>: a 1 kΩ resistor in series between the OPT101 output and PA0, and a BAT54 Schottky diode from PA0 to 3.3 V. Without it the STM32 can burn out.',
     'Experimento': 'Experiment',
     'O STM32 modula o laser pelo PWM em PA8 na frequência do campo <b>Freq</b>, e o instante de cada borda vai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI.': 'The STM32 modulates the laser with the PWM on PA8 at the frequency in the <b>Freq</b> field, and the time of each edge travels with the samples. This is the normal mode, with the laser on the SOI driver.',
-    'A luz é modulada fora do SOI (chopper, ventilador) e a fonte tem alimentação própria. O SOI acha a frequência no sinal do OPT101, que precisa ver a luz <b>já modulada</b>, e usa a fase dele como referência do OPT101 e do microfone. O STM32 fica com PWM 0 e só gera um "farol" de 1 Hz no bit de referência, que alinha o microfone ao OPT101: <b>não ligue nada em PA8</b>. A faixa de busca da frequência fica na aba OPT101; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).': 'The light is modulated outside SOI (chopper, fan) and the source has its own supply. SOI finds the frequency in the OPT101 signal, which must see the light <b>after modulation</b>, and uses its phase as the reference for the OPT101 and the microphone. The STM32 stays at PWM 0 and only makes a 1 Hz "beacon" on the reference bit, which aligns the microphone with the OPT101: <b>connect nothing to PA8</b>. The frequency search range is in the OPT101 tab; in Dual Mode the frequency sweep becomes manual (you change the chopper).',
+    'A luz é modulada fora do SOI (chopper, ventilador) e a fonte tem alimentação própria. O SOI acha a frequência no sinal do OPT101, que precisa ver a luz <b>já modulada</b>, e usa a fase dele como referência do OPT101 e do microfone. O STM32 fica com PWM 0 e só gera um "farol" de 1 Hz no bit de referência, que alinha o microfone ao OPT101: <b>não ligue nada em PA8</b>. A faixa de busca da frequência fica na aba OPT101; na aba Fotoacústica a varredura em frequência vira manual (você muda o chopper).': 'The light is modulated outside SOI (chopper, fan) and the source has its own supply. SOI finds the frequency in the OPT101 signal, which must see the light <b>after modulation</b>, and uses its phase as the reference for the OPT101 and the microphone. The STM32 stays at PWM 0 and only makes a 1 Hz "beacon" on the reference bit, which aligns the microphone with the OPT101: <b>connect nothing to PA8</b>. The frequency search range is in the OPT101 tab; in the Photoacoustics tab the frequency sweep becomes manual (you change the chopper).',
     'ZIP com os arquivos salvos nesta sessão e a calibração em uso.': 'ZIP with the files saved in this session and the calibration in use.',
     '<i>Termine ou cancele a varredura em andamento para trocar o trigger.</i>': '<i>Finish or cancel the running sweep to change the trigger.</i>',
     'Alimentação de 5 V': '5 V supply',
@@ -2010,7 +2024,7 @@ EN = {
     'Sensor:': 'Sensor:',
     'Variar:': 'Vary:',
     'Parâmetros': 'Parameters',
-    'Modo Duplo (OPT101 + INMP441)': 'Dual Mode (OPT101 + INMP441)',
+    'Fotoacústica (OPT101 + INMP441)': 'Photoacoustics (OPT101 + INMP441)',
     'Frequência: varredura em f': 'Frequency: f sweep',
     'Tempo: Sinal x t (acompanhamento do sinal)': 'Time: Signal vs t (signal monitoring)',
     'PWM: varredura em potência (em breve)': 'PWM: power sweep (coming soon)',
@@ -2020,7 +2034,7 @@ EN = {
     'Pausa / aviso': 'Pause / notice',
     'Pausa com o laser parado': 'Pause with the laser stopped',
     'Aviso: espera o operador': 'Notice: waits for the operator',
-    'Varredura em frequência do Modo Duplo: S = R_INMP441 / R_OPT101 e Δφ em cada frequência.': 'Dual Mode frequency sweep: S = R_INMP441 / R_OPT101 and Δφ at each frequency.',
+    'Varredura em frequência de fotoacústica: S = R_INMP441 / R_OPT101 e Δφ em cada frequência.': 'Photoacoustic frequency sweep: S = R_INMP441 / R_OPT101 and Δφ at each frequency.',
     'Acompanha S e Δφ no tempo com frequência e PWM fixos. Listas de frequências e de PWM: uma medida por combinação.': 'Follows S and Δφ in time at fixed frequency and PWM. Frequency and PWM lists: one measurement per combination.',
     'Modo Valor Médio do OPT101: uma média de N pulsos a cada intervalo, durante o tempo total. Listas de frequências e de PWM: uma medida por combinação.': 'OPT101 Mean Value mode: one average of N pulses every interval, for the total time. Frequency and PWM lists: one measurement per combination.',
     'Laser parado (PWM 0) pelo tempo escolhido, sem gravar.': 'Laser stopped (PWM 0) for the chosen time, not recorded.',
@@ -2030,17 +2044,17 @@ EN = {
     'INMP441 × f': 'INMP441 × f',
     'OPT101 × PWM': 'OPT101 × PWM',
     'OPT101 × f': 'OPT101 × f',
-    'Modo Duplo × PWM': 'Dual Mode × PWM',
+    'Fotoacústica × PWM': 'Photoacoustics × PWM',
     'Frequência: varredura em f (lock-in)': 'Frequency: f sweep (lock-in)',
     'PWM: varredura em potência (lock-in)': 'PWM: power sweep (lock-in)',
     'PWM: varredura em potência': 'PWM: power sweep',
     '0 = média no tempo com os filtros atuais dos lock-ins.': '0 = time average with the current lock-in filters.',
     'Antes da varredura, laser ligado por este tempo, sem gravar': 'Before the sweep, laser on for this time, not recorded',
-    'Passo linear, como no quadro "Sinal x PWM" do Modo Duplo.': 'Linear step, as in the Dual Mode "Signal x PWM" panel.',
+    'Passo linear, como no quadro "Sinal x PWM" de fotoacústica.': 'Linear step, as in the Photoacoustics "Signal x PWM" panel.',
     'Passo linear, como no quadro de varredura da aba. Os filtros (τ) são os que estiverem nos lock-ins da aba.': "Linear step, as in the tab's sweep panel. The filters (τ) are those set in the tab's lock-ins.",
     'Varredura em PWM da aba INMP441 (lock-in do microfone), frequência fixa.': 'PWM sweep of the INMP441 tab (microphone lock-in), fixed frequency.',
     'Varredura em PWM da aba OPT101 (lock-in do OPT101), frequência fixa.': 'PWM sweep of the OPT101 tab (OPT101 lock-in), fixed frequency.',
-    'Varredura em PWM do Modo Duplo (S e Δφ em cada PWM), frequência fixa. τ > 0 = integração longa.': 'Dual Mode PWM sweep (S and Δφ at each PWM), fixed frequency. τ > 0 = long integration.',
+    'Varredura em PWM de fotoacústica (S e Δφ em cada PWM), frequência fixa. τ > 0 = integração longa.': 'Photoacoustic PWM sweep (S and Δφ at each PWM), fixed frequency. τ > 0 = long integration.',
     'Varredura em frequência da aba INMP441 (lock-in do microfone), passo linear, PWM fixo.': 'Frequency sweep of the INMP441 tab (microphone lock-in), linear step, fixed PWM.',
     'Varredura em frequência da aba OPT101 (lock-in do OPT101), passo linear, PWM fixo.': 'Frequency sweep of the OPT101 tab (OPT101 lock-in), linear step, fixed PWM.',
     '--passo precisa ser maior que 0': '--passo must be greater than 0',
@@ -2097,7 +2111,7 @@ EN = {
     'Série inteira (k·f0, k ≤ 10)': 'Whole series (k·f0, k ≤ 10)',
     'Num tom que faz parte de uma série harmônica, envia todos os múltiplos k·f0 (k = 1 a 10, até 5 kHz), não só o tom escolhido.': 'For a tone that belongs to a harmonic series, sends all the multiples k·f0 (k = 1 to 10, up to 5 kHz), not just the chosen tone.',
     'Enviar para Evitar (Hz)': 'Send to Avoid (Hz)',
-    'Acrescenta as frequências das linhas selecionadas (todas, se nenhuma estiver selecionada; a rede fica de fora) ao campo "Evitar (Hz)" da varredura em\nfrequência do Modo Duplo. Pontos a até ±2 % delas (mínimo 3 Hz) saem da janela.': 'Adds the frequencies of the selected rows (all of them if none is selected; the mains is left out) to the "Avoid (Hz)" field of the Dual Mode\nfrequency sweep. Points within ±2 % of them (at least 3 Hz) leave the window.',
+    'Acrescenta as frequências das linhas selecionadas (todas, se nenhuma estiver selecionada; a rede fica de fora) ao campo "Evitar (Hz)" da varredura em\nfrequência de fotoacústica. Pontos a até ±2 % delas (mínimo 3 Hz) saem da janela.': 'Adds the frequencies of the selected rows (all of them if none is selected; the mains is left out) to the "Avoid (Hz)" field of the Photoacoustics\nfrequency sweep. Points within ±2 % of them (at least 3 Hz) leave the window.',
     'Fechar': 'Close',
     'Gravação cancelada.': 'Recording cancelled.',
     'Sem áudio do INMP441: conecte o SOI ou ligue "Simular amostragem".': 'No INMP441 audio: connect the SOI or turn on "Simulate sampling".',
@@ -2144,13 +2158,13 @@ EN = {
     'Nada para enviar (a rede já é evitada pela caixa "Evitar múltiplos de 60 Hz").': 'Nothing to send (the mains is already avoided by the "Avoid multiples of 60 Hz" box).',
     'Evitar (Hz) agora:': 'Avoid (Hz) now:',
     'Essas frequências já estavam no campo Evitar (Hz).': 'These frequencies were already in the Avoid (Hz) field.',
-    'Abre uma janela que grava alguns segundos do INMP441 com o laser parado e procura frequências com sinal\nacima do fundo e séries harmônicas (ex.: ventoinha do laser em ~170 Hz). Rápido ou comparativo (sem e com\na fonte de ruído). Os tons escolhidos vão para o campo "Evitar (Hz)" das varreduras do Modo Duplo.': 'Opens a window that records a few seconds of the INMP441 with the laser stopped and looks for frequencies with\nsignal above the background and harmonic series (e.g. the laser fan at ~170 Hz). Quick or comparative (without\nand with the noise source). The chosen tones go to the "Avoid (Hz)" field of the Dual Mode sweeps.',
+    'Abre uma janela que grava alguns segundos do INMP441 com o laser parado e procura frequências com sinal\nacima do fundo e séries harmônicas (ex.: ventoinha do laser em ~170 Hz). Rápido ou comparativo (sem e com\na fonte de ruído). Os tons escolhidos vão para o campo "Evitar (Hz)" das varreduras de fotoacústica.': 'Opens a window that records a few seconds of the INMP441 with the laser stopped and looks for frequencies with\nsignal above the background and harmonic series (e.g. the laser fan at ~170 Hz). Quick or comparative (without\nand with the noise source). The chosen tones go to the "Avoid (Hz)" field of the photoacoustic sweeps.',
     'Detectar ruídos no warm-up': 'Detect noise during warm-up',
     'Marcada (padrão), a varredura exclui os ruídos detectados (faixa de ±2 %, mínimo ±3 Hz, em volta de cada\num), sem mudar o campo Faixas excluídas (Hz):\n- os da última detecção feita na janela "Detectar ruídos de fundo" (valem até a próxima detecção\n  ou até fechar a interface; não precisa clicar em "Enviar");\n- com "Aguardar warm-up", os do áudio do INMP441 durante a espera (os últimos 3 min, no máximo),\n  ignorando a frequência do laser e os harmônicos dela (±0,15 Hz); valem nessa varredura e nas repetições.\nTons de uma série harmônica entram com a série inteira (k·f0, k ≤ 10). A rede (60 Hz e múltiplos) entra\npelo que a detecção achou no INMP441 e no OPT101; sem detecção, todos os múltiplos de 60 Hz são excluídos.\nVão para o cabeçalho do CSV ("# Ruidos detectados = ..."). Desmarcada: nenhuma detecção é usada.': 'Ticked (default), the sweep excludes the detected noise (a band of ±2 %, at least ±3 Hz, around each\none), without changing the Excluded bands (Hz) field:\n- the noise from the last detection in the "Detect background noise" window (valid until the next detection\n  or until the interface is closed; no need to click "Send");\n- with "Wait for warm-up", the noise in the INMP441 audio during the wait (the last 3 min at most),\n  ignoring the laser frequency and its harmonics (±0.15 Hz); valid in that sweep and its repetitions.\nTones of a harmonic series enter with the whole series (k·f0, k ≤ 10). The mains (60 Hz and multiples) enters\nwith what the detection found in the INMP441 and in the OPT101; without detection, every multiple of 60 Hz is excluded.\nThey go to the CSV header ("# Ruidos detectados = ..."). Unticked: no detection is used.',
     'Frequências de fontes de ruído conhecidas (ex.: ventoinha do laser em ~170 Hz), separadas por ";", que\nficam sempre excluídas (o campo é salvo). Em volta de cada uma, ±2 % da frequência (mínimo ±3 Hz), nenhum\nponto é medido: um ponto que cairia nessa faixa vai para 1 Hz além da borda, do lado em que estava (a faixa\ncresce com a frequência: o harmônico k de uma fonte que varia δ varia k·δ), e fica listado no cabeçalho\ndo CSV. Os ruídos detectados (caixa ao lado) somam-se a estas sem mudar o campo. Vazio = nenhuma.\nRede: os múltiplos de 60 Hz achados pela detecção (INMP441 ou OPT101) são excluídos; sem nenhuma\ndetecção em uso, todos os múltiplos de 60 Hz são excluídos (k·60 ± 3 Hz), por segurança.': 'Frequencies of known noise sources (e.g. the laser fan at ~170 Hz), separated by ";", that are always\nexcluded (the field is saved). Around each one, ±2 % of the frequency (at least ±3 Hz), no point is\nmeasured: a point that would fall in that band moves 1 Hz beyond the edge, on the side it was on (the band\ngrows with frequency: harmonic k of a source that drifts by δ drifts by k·δ), and is listed in the CSV\nheader. The detected noise (box beside it) adds to these without changing the field. Empty = none.\nMains: the multiples of 60 Hz found by the detection (INMP441 or OPT101) are excluded; with no\ndetection in use, every multiple of 60 Hz is excluded (k·60 ± 3 Hz), for safety.',
-    'Abre uma janela que grava alguns segundos do INMP441 e do OPT101 com o laser parado e procura frequências\ncom sinal acima do fundo e séries harmônicas (ex.: ventoinha do laser em ~170 Hz; no OPT101, a rede).\nRápido ou comparativo (sem e com a fonte de ruído). Os tons encontrados são excluídos das próximas\nvarreduras do Modo Duplo (caixa "Excluir ruídos detectados").': 'Opens a window that records a few seconds of the INMP441 and the OPT101 with the laser stopped and looks for\nfrequencies with signal above the background and harmonic series (e.g. the laser fan at ~170 Hz; in the OPT101, the mains).\nQuick or comparative (without and with the noise source). The tones found are excluded from the next\nDual Mode sweeps ("Exclude detected noise" box).',
-    'Grava alguns segundos do INMP441 e do OPT101 com o laser parado (PWM 0) e procura frequências com sinal acima do fundo, e as que se repetem nos harmônicos (ex.: ventoinha do laser em ~170 Hz); no OPT101, só os tons da rede (60 Hz e múltiplos). Rápido: uma gravação. Comparativo (como a calibração com duas amostras): grave sem a fonte de ruído e depois com ela; ficam os tons que sobem com a fonte. Os tons encontrados são excluídos das próximas varreduras do Modo Duplo (caixa "Excluir ruídos detectados").': 'Records a few seconds of the INMP441 and the OPT101 with the laser stopped (PWM 0) and looks for frequencies with signal above the background, and those that repeat in the harmonics (e.g. the laser fan at ~170 Hz); in the OPT101, only the mains tones (60 Hz and multiples). Quick: one recording. Comparative (like the calibration with two samples): record without the noise source and then with it; the tones that rise with the source remain. The tones found are excluded from the next Dual Mode sweeps ("Exclude detected noise" box).',
-    'Os tons desta detecção já são excluídos das próximas varreduras do Modo Duplo, sem clicar aqui (caixa "Excluir ruídos detectados",\nmarcada por padrão; valem até a próxima detecção ou até fechar a interface).\nEste botão grava as frequências das linhas selecionadas (todas, se nenhuma estiver selecionada)\nno campo "Faixas excluídas (Hz)", que fica salvo e vale sempre. Nenhum ponto é medido a até ±2 % delas (mínimo 3 Hz).': 'The tones of this detection are already excluded from the next Dual Mode sweeps, without clicking here ("Exclude detected noise" box,\nticked by default; valid until the next detection or until the interface is closed).\nThis button writes the frequencies of the selected rows (all of them if none is selected)\nto the "Excluded bands (Hz)" field, which is saved and always applies. No point is measured within ±2 % of them (at least 3 Hz).',
+    'Abre uma janela que grava alguns segundos do INMP441 e do OPT101 com o laser parado e procura frequências\ncom sinal acima do fundo e séries harmônicas (ex.: ventoinha do laser em ~170 Hz; no OPT101, a rede).\nRápido ou comparativo (sem e com a fonte de ruído). Os tons encontrados são excluídos das próximas\nvarreduras de fotoacústica (caixa "Excluir ruídos detectados").': 'Opens a window that records a few seconds of the INMP441 and the OPT101 with the laser stopped and looks for\nfrequencies with signal above the background and harmonic series (e.g. the laser fan at ~170 Hz; in the OPT101, the mains).\nQuick or comparative (without and with the noise source). The tones found are excluded from the next\nphotoacoustic sweeps ("Exclude detected noise" box).',
+    'Grava alguns segundos do INMP441 e do OPT101 com o laser parado (PWM 0) e procura frequências com sinal acima do fundo, e as que se repetem nos harmônicos (ex.: ventoinha do laser em ~170 Hz); no OPT101, só os tons da rede (60 Hz e múltiplos). Rápido: uma gravação. Comparativo (como a calibração com duas amostras): grave sem a fonte de ruído e depois com ela; ficam os tons que sobem com a fonte. Os tons encontrados são excluídos das próximas varreduras de fotoacústica (caixa "Excluir ruídos detectados").': 'Records a few seconds of the INMP441 and the OPT101 with the laser stopped (PWM 0) and looks for frequencies with signal above the background, and those that repeat in the harmonics (e.g. the laser fan at ~170 Hz); in the OPT101, only the mains tones (60 Hz and multiples). Quick: one recording. Comparative (like the calibration with two samples): record without the noise source and then with it; the tones that rise with the source remain. The tones found are excluded from the next photoacoustic sweeps ("Exclude detected noise" box).',
+    'Os tons desta detecção já são excluídos das próximas varreduras de fotoacústica, sem clicar aqui (caixa "Excluir ruídos detectados",\nmarcada por padrão; valem até a próxima detecção ou até fechar a interface).\nEste botão grava as frequências das linhas selecionadas (todas, se nenhuma estiver selecionada)\nno campo "Faixas excluídas (Hz)", que fica salvo e vale sempre. Nenhum ponto é medido a até ±2 % delas (mínimo 3 Hz).': 'The tones of this detection are already excluded from the next photoacoustic sweeps, without clicking here ("Exclude detected noise" box,\nticked by default; valid until the next detection or until the interface is closed).\nThis button writes the frequencies of the selected rows (all of them if none is selected)\nto the "Excluded bands (Hz)" field, which is saved and always applies. No point is measured within ±2 % of them (at least 3 Hz).',
     'Excluir ruídos detectados': 'Exclude detected noise',
     'faixas': 'bands',
     'Última detecção': 'Last detection',
@@ -2244,8 +2258,8 @@ EN.update({
         'Signal vs t needs the OPT101 in Lock-In Mode.',
     'Sinal x t usa a modulação eletrônica (o STM32 fixa a frequência).':
         'Signal vs t uses electronic modulation (the STM32 fixes the frequency).',
-    'A varredura do Modo Duplo está em andamento.':
-        'The Dual Mode sweep is in progress.',
+    'A varredura de fotoacústica está em andamento.':
+        'The photoacoustic sweep is in progress.',
     'Até clicar em Parar': 'Until you click Stop',
     'Exponencial (A + B·e^(−t/T))': 'Exponential (A + B·e^(−t/T))',
     ': refazendo com τ maior': ': redoing with a larger τ',
@@ -2320,8 +2334,8 @@ EN.update({
         'Number of blades of the fan used as chopper (the current one has 7): f = blades × rpm / 60.',
     '<i>Termine ou cancele a varredura para trocar a modulação.</i>':
         '<i>Finish or cancel the sweep to change the modulation.</i>',
-    'Use o Modo Duplo (varredura manual) nos modos Chopper e Externo.':
-        'Use Dual Mode (manual sweep) in Chopper and External modes.',
+    'Use a aba Fotoacústica (varredura manual) nos modos Chopper e Externo.':
+        'Use the Photoacoustics tab (manual sweep) in Chopper and External modes.',
     'No modo Chopper a ventoinha é controlada pelo campo Freq (rpm = f × 60 / pás).':
         'In Chopper mode the fan is controlled by the Freq field (rpm = f × 60 / blades).',
     'Modo Chopper: frequência da modulação da luz. O STM32 ajusta a ventoinha para ela (rpm = f × 60 / pás); o OPT101 mostra a frequência real.':
@@ -2346,10 +2360,10 @@ EN.update({
         ' <span style="color:#707070;">(target ',
     'O STM32 modula o laser pelo PWM em PA8 na frequência do campo Freq, e o instante de cada borda\nvai junto com as amostras. É o modo normal, com o laser ligado ao driver do SOI. A ventoinha\n(abaixo) fica por sua conta: desligue-a se não for usar.':
         'The STM32 modulates the laser through the PWM on PA8 at the Freq field frequency, and the instant of each edge\ntravels with the samples. This is the normal mode, with the laser connected to the SOI driver. The fan\n(below) is up to you: turn it off if you will not use it.',
-    'O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\no campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\nbit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\nno sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\nfrequência é manual (Modo Duplo): você muda o campo Freq.':
-        'The laser stays at 100 % (PA8) and the 4-wire fan (PA2, 25 kHz PWM; tachometer on PA1) modulates the light:\nthe Freq field now controls the fan (rpm = f × 60 / blades). The STM32 only generates a 1 Hz "beacon" on the\nreference bit to align the microphone with the OPT101, without gating the laser. The real frequency is measured\nin the OPT101 signal (which must see the modulated light) and compared with the requested one. The frequency\nsweep is manual (Dual Mode): you change the Freq field.',
-    'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; no Modo Duplo a varredura em frequência vira manual nos modos Chopper e Externo.':
-        'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in Dual Mode the frequency sweep becomes manual in Chopper and External modes.',
+    'O laser fica a 100 % (PA8) e a ventoinha de 4 fios (PA2, PWM de 25 kHz; tacômetro em PA1) modula a luz:\no campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\nbit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\nno sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\nfrequência de fotoacústica é automática: calibre a ventoinha antes.':
+        'The laser stays at 100 % (PA8) and the 4-wire fan (PA2, 25 kHz PWM; tachometer on PA1) modulates the light:\nthe Freq field now controls the fan (rpm = f × 60 / blades). The STM32 only generates a 1 Hz "beacon" on the\nreference bit to align the microphone with the OPT101, without gating the laser. The real frequency is measured\nin the OPT101 signal (which must see the modulated light) and compared with the requested one. The Photoacoustics\nfrequency sweep is automatic: calibrate the fan first.',
+    'Laser (PWM direta): o STM32 modula o laser (PWM em PA8) na frequência escolhida e dá a referência dos lock-ins.\nChopper (PWM mecânico): o laser fica a 100 % e o STM32 gira a ventoinha (PA2, 25 kHz) para que as pás\nmodulem a luz na frequência escolhida (f = pás × rpm / 60); o OPT101 confere a frequência real.\nExterno (aferido pelo OPT101): algo fora do SOI modula a luz; o SOI acha a frequência no sinal do OPT101\ne usa a fase dele como referência dos dois lock-ins; o STM32 fica com PWM 0 e só gera um "farol" de 1 Hz.\nVale para as três abas; na aba Fotoacústica a varredura em frequência é automática no Chopper e vira manual no Externo.':
+        'Laser (direct PWM): the STM32 modulates the laser (PWM on PA8) at the chosen frequency and provides the lock-in reference.\nChopper (mechanical PWM): the laser stays at 100 % and the STM32 spins the fan (PA2, 25 kHz) so that the blades\nmodulate the light at the chosen frequency (f = blades × rpm / 60); the OPT101 checks the real frequency.\nExternal (measured by the OPT101): something outside the SOI modulates the light; the SOI finds the frequency in the OPT101 signal\nand uses its phase as the reference of both lock-ins; the STM32 stays at PWM 0 and only generates a 1 Hz "beacon".\nApplies to the three tabs; in the Photoacoustics tab the frequency sweep is automatic in Chopper mode and becomes manual in External mode.',
 })
 
 EN.update({
@@ -2415,8 +2429,8 @@ EN.update({
         ' s: the point is measured anyway (check the fan).',
     ' Hz fora da faixa da ventoinha (':
         ' Hz outside the fan range (',
-    'Use o Modo Duplo (varredura automática no Chopper, manual no Externo).':
-        'Use Dual Mode (automatic sweep in Chopper, manual in External).',
+    'Use a aba Fotoacústica (varredura automática no Chopper, manual no Externo).':
+        'Use the Photoacoustics tab (automatic sweep in Chopper, manual in External).',
     'Deixa a ventoinha no máximo e depois desce o duty para achar a rotação mínima estável; a faixa vai do\nduty mínimo estável (tacômetro) ao máximo, e limita a frequência e as varreduras.\nA faixa também pode ser digitada em Configurações.':
         'Holds the fan at maximum and then lowers the duty to find the minimum stable speed; the range goes\nfrom the minimum stable duty (tachometer) to the maximum, and limits the frequency and the sweeps.\nThe range can also be typed in Settings.',
     'Faixa de rotação "boa" da ventoinha no modo Chopper (a calibração preenche; também pode ser digitada).\nFora dela a frequência é limitada e as varreduras ficam dentro. "livre" nos dois = sem limite.':
@@ -2493,3 +2507,522 @@ EN.update({'O laser está em %g %%: o sinal fica menor. Continuar com este PWM o
 EN.update({'Modo Chopper: ponto de %g Hz esperou %.0f s; rpm alvo %.0f: média %.0f, mín %.0f, máx %.0f, desvio padrão %.2f %%, %.0f %% das leituras a ±0,5 %%; duty %.1f %%; OPT101 %s.':
            'Chopper mode: %g Hz point waited %.0f s; target rpm %.0f: mean %.0f, min %.0f, max %.0f, std %.2f %%, %.0f %% of readings within ±0.5 %%; duty %.1f %%; OPT101 %s.',
            'travado': 'locked', 'sem travar': 'not locked'})
+# 2.23.3: textos do painel de calibração e da varredura do INMP441 que apareciam meio em português
+EN.update({
+    'Calibração do microfone com duas amostras (A e B) de materiais diferentes:\nmedir ou abrir as duas varreduras e Gerar calibração (já sai verificada ou não).':
+        'Microphone calibration with two samples (A and B) of different materials:\nmeasure or open the two sweeps and click Generate calibration (it comes out already marked as verified or not).',
+    'τ da integração longa em cada PWM (espera 9τ, média 1τ).\n0 = média no tempo com os filtros atuais dos lock-ins.':
+        'τ of the long integration at each PWM (waits 9τ, averages for 1τ).\n0 = time average with the current lock-in filters.',
+    'Antes da varredura, laser ligado por este tempo, sem gravar (no maior PWM da varredura).':
+        'Before the sweep, laser on for this time, not recorded (at the highest PWM of the sweep).',
+    'τ fixo':
+        'fixed τ',
+    'Nenhuma calibração encontrada (CAL_*microfone_*.csv na pasta Medidas).\nGere uma na aba Fotoacústica, painel Calibração: meça duas amostras (A e B) e clique em Gerar calibração.':
+        'No calibration found (CAL_*microfone_*.csv in the Medidas folder).\nMake one in the Photoacoustics tab, Calibration panel: measure two samples (A and B) and click Generate calibration.',
+    'PWM 0 % com um clique (laser parado)':
+        'PWM 0 % with one click (laser stopped)',
+    'PWM 10 % com um clique':
+        'PWM 10 % with one click',
+    'PWM 100 % com um clique':
+        'PWM 100 % with one click',
+    'Ligado (padrão): o campo vira "τ max" (padrão 1 s): a varredura começa nele e o τ muda ao longo dela sem\npassar desse valor, exceto em baixa frequência: o τ nunca fica abaixo de ~3 períodos (3 s em 1 Hz).\nEm cada ponto o SOI mede a flutuação de R do INMP441 (desvio-padrão e diferença entre a 1ª e a 2ª metade da\nmédia). Bem abaixo da Precisão, o τ do ponto seguinte diminui (a flutuação cai com 1/√τ), até ~3 períodos\n(mínimo 100 ms); acima de 2× a Precisão, o ponto é refeito com τ maior (até o τ max). Cada ponto espera 7τ e\nfaz a média por max(0.5 s, 2τ).\nDesligado: o campo volta a ser "τ", fixo na varredura toda; espera 9τ e média por 1τ.':
+        'On (default): the field becomes "τ max" (default 1 s): the sweep starts at it and τ changes along the sweep without\nexceeding that value, except at low frequency: τ never goes below ~3 periods (3 s at 1 Hz).\nAt each point the SOI measures the fluctuation of the INMP441 R (standard deviation and the difference between the 1st and 2nd half of the\naverage). Well below the Precision, the τ of the next point decreases (fluctuation falls as 1/√τ), down to ~3 periods\n(minimum 100 ms); above 2× the Precision, the point is redone with a larger τ (up to τ max). Each point waits 7τ and\naverages for max(0.5 s, 2τ).\nOff: the field goes back to "τ", fixed for the whole sweep; waits 9τ and averages for 1τ.',
+    'Flutuação aceitável de R do INMP441 em cada ponto (padrão 2 %). Menor = τ maior e\nvarredura mais lenta.':
+        'Acceptable fluctuation of the INMP441 R at each point (default 2 %). Smaller = larger τ and\na slower sweep.',
+    'τ do lock-in do INMP441 durante a medida (restaurado no fim). Use τ menor que o intervalo\nentre pontos para os pontos serem independentes.':
+        'τ of the INMP441 lock-in during the measurement (restored at the end). Use a τ smaller than the interval\nbetween points so that the points are independent.',
+    'O STM32 envia todas as amostras do ADC (12 bits, 200 kS/s). A interface tira a média de\nOSR amostras seguidas: o ruído branco cai com √OSR (+½ bit a cada dobra) e a taxa\ncai para 200/OSR kS/s. 16x reproduz a versão 1.0.0 (12,5 kS/s).\nBloqueado durante varreduras.':
+        'The STM32 sends every ADC sample (12 bits, 200 kS/s). The interface averages OSR\nconsecutive samples: white noise falls as √OSR (+½ bit per doubling) and the rate\nfalls to 200/OSR kS/s. 16x reproduces version 1.0.0 (12.5 kS/s).\nLocked during sweeps.',
+    'Material da amostra A (filtrado pela célula escolhida no topo).':
+        'Material of sample A (filtered by the cell chosen at the top).',
+    'Bloco ou placa de alumínio de vários mm, com a face do laser lixada fosca (#400) e limpa. Reflete muito: sinal menor que o do inox.':
+        'Aluminium block or plate several mm thick, with the laser side sanded matt (#400) and clean. Very reflective: smaller signal than stainless steel.',
+    'Placa de inox austenítico (304, 316, 316L: a liga não importa) de 1 mm ou mais, face lixada fosca. Bom sinal, estável e fácil de achar.':
+        'Austenitic stainless steel plate (304, 316, 316L: the alloy does not matter), 1 mm or thicker, side sanded matt. Good signal, stable and easy to find.',
+    'Placa de titânio de 1,5 mm ou mais, face lixada fosca. Sinal alto e óxido estável. α parecido com o do inox: faça o par com Al ou Ni.':
+        'Titanium plate, 1.5 mm or thicker, side sanded matt. High signal and stable oxide. α similar to that of stainless steel: pair it with Al or Ni.',
+    'Placa de níquel de 2,5 mm ou mais, face lixada fosca. α intermediário (entre Al e inox).':
+        'Nickel plate, 2.5 mm or thicker, side sanded matt. Intermediate α (between Al and stainless steel).',
+    'Bloco de latão de 3 mm ou mais, face lixada fosca. Barato e fácil de achar.':
+        'Brass block, 3 mm or thicker, side sanded matt. Cheap and easy to find.',
+    'Placa ou eletrodo de grafite de 5 mm ou mais. Absorve muito: bastante sinal.':
+        'Graphite plate or electrode, 5 mm or thicker. Absorbs strongly: plenty of signal.',
+    'Espessura da amostra. Câmara (mm): deve ser ≥ 2μ na frequência mínima, μ = √(α/πf).\nOPC (µm): a folha deve ser termicamente fina, f_c = α/(πL²) ≥ 10× a frequência máxima.':
+        'Sample thickness. Chamber (mm): must be ≥ 2μ at the lowest frequency, μ = √(α/πf).\nOPC (µm): the foil must be thermally thin, f_c = α/(πL²) ≥ 10× the highest frequency.',
+    'Roda a varredura em frequência (parâmetros da calibração) com a amostra A montada e a guarda como amostra A.\nTroque de amostra sem mexer em mais nada (laser, foco, janela, vedação).':
+        'Runs the frequency sweep (calibration settings) with sample A mounted and stores it as sample A.\nChange the sample without touching anything else (laser, focus, window, seal).',
+    'Guarda como amostra A a varredura em frequência que está na tela (medida ou aberta).':
+        'Stores the frequency sweep on the screen (measured or opened) as sample A.',
+    'Abrir…':
+        'Open…',
+    'Usa como amostra A uma varredura em frequência já salva (arquivo *DUPLO_freq_*.csv).':
+        'Uses an already saved frequency sweep as sample A (file *DUPLO_freq_*.csv).',
+    'Material da amostra B. Verde: indicado para o par com a amostra A (α ou f_c pelo menos 3× diferente).\nVermelho: não indicado (o motivo aparece sobre cada item); pode ser usado, mas a calibração sai com aviso.':
+        'Material of sample B. Green: recommended to pair with sample A (α or f_c at least 3× different).\nRed: not recommended (the reason is shown over each item); it can be used, but the calibration comes out with a warning.',
+    'Disponível com as varreduras das amostras A e B.\n\nAs duas seguem S = K·H(f)·f⁻ⁿ (n = 1 na câmara, 1,5 no OPC), com K da amostra e H(f) do sistema\nmicrofone + célula. A razão S_A/S_B deve ser constante (amplitude e fase): a maior faixa em que isso vale\né a verificação (|inclinação| ≤ 0.15, ≤ 1.5 dB rms, fase ± 10° rms, ≥ 1 década).\nA calibração é M(f) = √(S_A·S_B)·fⁿ normalizada pela faixa plana, e a fase do sistema é a média das duas.\nSalva CSV e PNG na pasta Medidas (prefixo CAL_), já marcada como verificada ou não.':
+        'Available once samples A and B have their sweeps.\n\nBoth follow S = K·H(f)·f⁻ⁿ (n = 1 in the chamber, 1.5 in the OPC), with K from the sample and H(f) from the\nmicrophone + cell system. The ratio S_A/S_B must be constant (amplitude and phase): the widest range where this\nholds is the verification (|slope| ≤ 0.15, ≤ 1.5 dB rms, phase ± 10° rms, ≥ 1 decade).\nThe calibration is M(f) = √(S_A·S_B)·fⁿ normalized by the flat range, and the system phase is the average of the two.\nSaves CSV and PNG in the Medidas folder (prefix CAL_), already marked as verified or not.',
+    'Roda a varredura em frequência (parâmetros da calibração) com a amostra B montada e a guarda como amostra B.\nTroque de amostra sem mexer em mais nada (laser, foco, janela, vedação).':
+        'Runs the frequency sweep (calibration settings) with sample B mounted and stores it as sample B.\nChange the sample without touching anything else (laser, focus, window, seal).',
+    'Guarda como amostra B a varredura em frequência que está na tela (medida ou aberta).':
+        'Stores the frequency sweep on the screen (measured or opened) as sample B.',
+    'Usa como amostra B uma varredura em frequência já salva (arquivo *DUPLO_freq_*.csv).':
+        'Uses an already saved frequency sweep as sample B (file *DUPLO_freq_*.csv).',
+    'Indicado:':
+        'Recommended:',
+    'Não indicado:':
+        'Not recommended:',
+    'mesmo material da amostra A: a razão não testa nada':
+        'same material as sample A: the ratio tests nothing',
+    'material de outra célula':
+        'material for another cell',
+    '× diferente do de':
+        '× different from that of',
+    'parecido com o de':
+        'similar to that of',
+    '×; mínimo':
+        '×; minimum',
+    '(só':
+        '(only',
+    'mm é termicamente grossa só acima de':
+        'mm is thermally thick only above',
+    'a varredura começa em':
+        'the sweep starts at',
+    'a folha deixa de ser termicamente fina no alto da faixa':
+        'the foil is no longer thermally thin at the top of the range',
+})
+EN.update({      # 2.24.0: etiquetas
+    'A interface tenta reconectar sozinha a cada 3 s.':
+        'The interface tries to reconnect by itself every 3 s.',
+    'ADC saturado: ':
+        'ADC saturated: ',
+    'OPT101 saturado: ':
+        'OPT101 saturated: ',
+    'Perdas USB: ':
+        'USB losses: ',
+    'PLL destravado':
+        'PLL unlocked',
+    'Laser parado até o início.':
+        'Laser stopped until the start.',
+    'INMP441 simulado':
+        'Simulated INMP441',
+    ' amostras/s':
+        ' samples/s',
+    'O INMP441 chega pelo STM32 (':
+        'The INMP441 arrives through the STM32 (',
+    'INMP441 conectado':
+        'INMP441 connected',
+    'Esperando o INMP441':
+        'Waiting for the INMP441',
+    'Varredura manual':
+        'Manual sweep',
+    'Aberta: ':
+        'Opened: ',
+    ' pontos, ganho ':
+        ' points, gain ',
+    'Nenhuma faixa segue f':
+        'No range follows f',
+    'largura = ':
+        'width = ',
+    'Mais próxima: ':
+        'Closest: ',
+    'Calibração desligada':
+        'Calibration off',
+    'Calibração aplicada':
+        'Calibration applied',
+    'Sinal x f, Calibração, Sinal x PWM ou Sinal x t.':
+        'Signal vs f, Calibration, Signal vs PWM or Signal vs t.',
+    '; média refeita (':
+        '; average redone (',
+    'Desta medida.':
+        'For this measurement.',
+    'Fotoacústica em frequência (*DUPLO_freq_*.csv);;Todos os CSV (*.csv)':
+        'Photoacoustic frequency sweep (*DUPLO_freq_*.csv);;All CSV files (*.csv)',
+    'Ref. óptica: procurando':
+        'Optical ref.: searching',
+    ' (travando)':
+        ' (locking)',
+    'a razão A/B só é constante em ':
+        'the A/B ratio is constant over only ',
+    'mínimo 1)':
+        'minimum 1)',
+    'mínimo 1):':
+        'minimum 1):',
+    ': inclinação ':
+        ': slope ',
+    'Clique em Continuar para seguir.':
+        'Click Continue to go on.',
+    'Fim previsto às':
+        'Expected end at',
+    'medindo (':
+        'measuring (',
+    'Nenhum pico claro: use "Marcar pico".':
+        'No clear peak: use "Mark peak".',
+    'São necessários pelo menos ':
+        'At least ',
+    'O laser começa a modular na frequência e no PWM escolhidos ao clicar em Iniciar. Os\nprimeiros 7τ (assentamento do lock-in) são descartados; o tempo é contado desde o\ninício (o aquecimento aparece).':
+        'The laser starts modulating at the chosen frequency and PWM when you click Start. The first\n7τ (lock-in settling) are discarded; time is counted from the start (the heating shows).\nRequires Lock-In mode.',
+    '°. Verde: dentro; âmbar: até 2×; vermelho: acima.':
+        '°. Green: within; amber: up to 2×; red: above.',
+    '⚠ Amostra fina demais para esta faixa':
+        '⚠ Sample too thin for this range',
+    '</b> e em uso</span>':
+        '</b> and in use</span>',
+    '⚠ Use outra referência para verificar':
+        '⚠ Use another reference to verify',
+    '✓ Par indicado':
+        '✓ Recommended pair',
+    '✗ Par não indicado':
+        '✗ Pair not recommended',
+    '⚠ Calibração não verificada</b> (passe o mouse)':
+        '⚠ Calibration not verified</b> (hover for details)',
+    '⚠ Não passou</b> (passe o mouse)':
+        '⚠ Failed</b> (hover for details)',
+    '⚠ Menos de 5 pontos em comum':
+        '⚠ Fewer than 5 common points',
+    'Menos de 5 pontos válidos em comum entre A e B: as duas varreduras cobrem a mesma faixa de frequências?':
+        'Fewer than 5 valid common points between A and B: do the two sweeps cover the same frequency range?',
+    '1 aviso da medida':
+        '1 measurement warning',
+    ' avisos da medida':
+        ' measurement warnings',
+    'A aba Fotoacústica precisa do OPT101 no Modo Lock-In.':
+        'The Photoacoustics tab needs the OPT101 in Lock-In mode.',
+    'Ajuste o chopper; o ponto é gravado quando a frequência estabilizar.':
+        'Adjust the chopper; the point is recorded when the frequency settles.',
+    'Alerta abaixo de ':
+        'Warns below ',
+    'A luz é modulada fora do SOI (chopper, ventilador) e a fonte tem alimentação própria. O SOI acha a\nfrequência no sinal do OPT101, que precisa ver a luz já modulada, e usa a fase dele como referência\ndo OPT101 e do microfone. O STM32 fica com PWM 0 e só gera um "farol" de 1 Hz no bit de referência,\nque alinha o microfone ao OPT101: não ligue nada em PA8. A faixa de busca da frequência fica na aba\nOPT101; na aba Fotoacústica a varredura em frequência vira manual (você muda o chopper).':
+        'The light is modulated outside SOI (chopper, fan) and the source has its own supply. SOI finds the\nfrequency in the OPT101 signal, which must see the light after modulation, and uses its phase as the reference\nof the OPT101 and the microphone. The STM32 stays at PWM 0 and only generates a 1 Hz "beacon" on the reference bit,\nwhich aligns the microphone with the OPT101: connect nothing to PA8. The frequency search range is in the\nOPT101 tab; in the Photoacoustics tab the frequency sweep becomes manual (you change the chopper).',
+    ' amostras do OPT101 perdidas em ':
+        ' OPT101 samples lost in ',
+    ' falhas desde a conexão.':
+        ' gaps since the connection.',
+    'Amostras por segundo do OPT101 depois da sobreamostragem.':
+        'OPT101 samples per second after oversampling.',
+    'As varreduras desta aba precisam do OPT101 no Modo Lock-In (aba OPT101).':
+        'The sweeps in this tab need the OPT101 in Lock-In mode (OPT101 tab).',
+    ' dB (limiar em Ruído/SNR).':
+        ' dB (threshold in Noise/SNR).',
+    'Desenha a tela 10 vezes por segundo (em vez de 25), com menos pontos no osciloscópio, e não\nprocessa o INMP441 enquanto você não está na aba dele nem em medida ou na Fotoacústica (ao voltar,\no lock-in dele recomeça e leva ~3τ para estabilizar). Os dados medidos e salvos são os mesmos.\nUse se a interface engasgar ou houver perdas de USB.':
+        'Draws the screen 10 times per second (instead of 25), with fewer oscilloscope points, and does not\nprocess the INMP441 while you are neither in its tab nor measuring nor in Photoacoustics (when you return,\nits lock-in restarts and takes ~3τ to settle). The measured and saved data are the same.\nUse it if the interface stutters or there are USB losses.',
+    'Desmarque "Usar" para medir a célula':
+        'Untick "Use" to measure the cell',
+    'Escolha uma medida ao lado':
+        'Choose a measurement at the left',
+    'Flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a medida do ponto: desvio-padrão (ou, se maior, a\ndiferença entre a 1ª e a 2ª metade). Com τ adaptativo, é o que define o τ.\nAlvo: ':
+        'Fluctuation of S = R_INMP441/R_OPT101 and of Δφ while the point is measured: standard deviation (or, if larger,\nthe difference between the 1st and 2nd halves). With adaptive τ, this is what sets τ.\nTarget: ',
+    'Frequência alta para OSR ':
+        'Frequency too high for OSR ',
+    'Frequência da modulação achada no sinal do OPT101.':
+        'Modulation frequency found in the OPT101 signal.',
+    'Frequência real da modulação, medida nas bordas do laser.':
+        'Actual modulation frequency, measured at the laser edges.',
+    'INMP441 sem dados':
+        'No INMP441 data',
+    'Mostra, na varredura em frequência de fotoacústica, a caixa que descarta trechos com som da sala.\nA cada 1 s o SOI compara o sinal do microfone nas frequências vizinhas (f ± 7 %) com o sinal em f;\no segundo em que um som da sala sobe as vizinhas sai da média, e o ponto é refeito se mais de 30 %\nfor descartado. Com τ = 1 s não trouxe ganho (testes de 18–19/11); pode valer com τ maior.\nDesligada, a caixa some da interface e o descarte fica desligado.':
+        'Shows, in the photoacoustic frequency sweep, the box that discards stretches with room sound.\nEvery 1 s SOI compares the microphone signal at the neighboring frequencies (f ± 7 %) with the signal at f;\na second in which a room sound raises the neighbors leaves the average, and the point is redone if more than 30 %\nis discarded. With τ = 1 s it brought no gain (tests of Nov 18–19); it may help with a larger τ.\nWhen off, the box disappears from the interface and nothing is discarded.',
+    'Não foi possível gravar a calibração: ':
+        'The calibration could not be saved: ',
+    'O ajuste não convergiu.':
+        'The fit did not converge.',
+    'O ajuste não convergiu nesta faixa.':
+        'The fit did not converge in this range.',
+    'O lock-in ainda não achou a frequência do laser. Se demorar, a interface reenvia a\nfrequência ao STM32 sozinha.':
+        'The lock-in has not found the laser frequency yet. If it takes long, the interface resends\nthe frequency to the STM32 by itself.',
+    'OPT101 em Valor Médio':
+        'OPT101 in Average mode',
+    'Os modelos só fazem sentido com o sinal calibrado: sem a calibração, magnitude e fase incluem a\nresposta do microfone e da célula. O ajuste é feito assim mesmo, sobre o sinal bruto.':
+        'The models only make sense with a calibrated signal: without calibration, magnitude and phase include the\nresponse of the microphone and the cell. The fit still runs, on the raw signal.',
+    'Perto da saturação: ':
+        'Near saturation: ',
+    'Perto do limite do ADC: ':
+        'Near the ADC limit: ',
+    'Pico do OPT101: ':
+        'OPT101 peak: ',
+    ' V. Teto do sinal: ':
+        ' V. Signal ceiling: ',
+    ' V.\nVerde: nível médio acima de 5 % e pico abaixo de ':
+        ' V.\nGreen: mean level above 5 % and peak below ',
+    ' pontos, resíduo ':
+        ' points, residual ',
+    'Poucos pontos no pico':
+        'Too few points on the peak',
+    'São necessários pelo menos 6 pontos na faixa. Em "Marcar pico", clique dos dois lados do pico.':
+        'At least 6 points in the range are needed. With "Mark peak", click on both sides of the peak.',
+    'Sem calibração':
+        'No calibration',
+    'Sem normalizar pelo OPT101':
+        'Not normalized by the OPT101',
+    'S e Δφ incluem a resposta do microfone e da célula. Para corrigir, escolha uma calibração e marque "Usar"\nem Experimento. Para gerar uma calibração nova, deixe desmarcado.':
+        'S and Δφ include the response of the microphone and the cell. To correct it, choose a calibration and tick "Use"\nunder Experiment. To generate a new calibration, leave it unticked.',
+    'S e Δφ no tempo, com frequência e PWM fixos. Listas: uma medida por combinação.':
+        'S and Δφ over time, at fixed frequency and PWM. Lists: one measurement per combination.',
+    'Sinal baixo: ':
+        'Low signal: ',
+    'Sinal baixo: SNR ':
+        'Low signal: SNR ',
+    'Só para a varredura em frequência.':
+        'Only for the frequency sweep.',
+    'STM32 não conectado':
+        'STM32 not connected',
+    'Taxa de dados do microfone (24 bits).':
+        'Microphone data rate (24 bits).',
+    'Valor Médio do OPT101: uma média de N pulsos a cada intervalo. Listas: uma medida por combinação.':
+        'OPT101 Average: one average of N pulses per interval. Lists: one measurement per combination.',
+    'Verifique a inicialização I2S e os fios PB13/PB12/PB15.':
+        'Check the I2S start-up and the PB13/PB12/PB15 wires.',
+})
+EN_EXACT.update({
+    'Lente': 'Lens',
+    'Foco': 'Focus',
+    'Início às': 'Starts at',
+    'Faltam': 'Time left:',
+})
+
+EN.update({      # 2.24.0: lente térmica de feixe único
+    'Montagem:':
+        'Setup:',
+    'Dois feixes':
+        'Two beams',
+    'Feixe único':
+        'Single beam',
+    'Dois feixes: o laser do SOI excita e um segundo laser, contínuo, sonda. Mais sensível e mais preciso.\nFeixe único: o laser do SOI excita e sonda ao mesmo tempo. Mais simples de alinhar; o sinal só existe com o\nlaser ligado, e a queda da potência dele durante o pulso entra em D (por isso a referência sem a amostra).':
+        'Two beams: the SOI laser excites and a second, continuous laser probes. More sensitive and more accurate.\nSingle beam: the SOI laser excites and probes at the same time. Easier to align; there is signal only while the\nlaser is on, and its power drop during the pulse goes into D (hence the reference without the sample).',
+    'Raio do feixe (µm):':
+        'Beam radius (µm):',
+    'Sinal / sinal no início do pulso':
+        'Signal / signal at the start of the pulse',
+    'Parâmetro geométrico V = z1/zc: distância da cintura do feixe de prova até a amostra dividida pela distância\nconfocal da prova (zc = π·w0p²/λ). Com o OPT101 longe da amostra. O sinal é máximo perto de V = √3.\nPositivo com a amostra depois da cintura; negativo, antes dela.':
+        'Geometric parameter V = z1/zc: distance from the probe beam waist to the sample divided by the probe confocal\ndistance (zc = π·w0p²/λ). With the OPT101 far from the sample. The signal is largest near V = √3.\nPositive with the sample after the waist; negative before it.',
+    'Medir referência':
+        'Measure reference',
+    'Tire a amostra e clique: mede o pulso do próprio laser, na mesma frequência e no mesmo PWM.\nAs medidas seguintes são divididas por ele. Refaça se mudar a frequência ou o PWM.':
+        'Remove the sample and click: measures the pulse of the laser itself, at the same frequency and PWM.\nThe next measurements are divided by it. Repeat it if you change the frequency or the PWM.',
+    'Laser do SOI: excita e sonda':
+        'SOI laser: excites and probes',
+    'Fora do foco: V = z1/zc, dos dois lados para conferir':
+        'Off focus: V = z1/zc, on both sides as a check',
+    'Furo no centro do feixe':
+        'Pinhole at the beam center',
+    'Atenuador, depois da amostra':
+        'Attenuator, after the sample',
+    '(no foco não há sinal)':
+        '(no signal at the focus)',
+    'Medida da lente térmica interrompida: a montagem mudou.':
+        'Thermal lens measurement stopped: the setup changed.',
+    'Referência salva: ':
+        'Reference saved: ',
+    'Fundo automático':
+        'Automatic background',
+    'No feixe único, o sinal com o laser desligado é o próprio fundo.':
+        'With a single beam, the signal with the laser off is the background itself.',
+    'Sem referência':
+        'No reference',
+    'Referência: laser ':
+        'Reference: laser ',
+    'Referência de outra frequência ou PWM':
+        'Reference from another frequency or PWM',
+    'Pulso do laser sem a amostra. A medida é dividida por ele, o que desconta a variação da potência\ndurante o pulso (o número da etiqueta). Use "Medir referência" na mesma frequência e no mesmo PWM.':
+        'Laser pulse without the sample. The measurement is divided by it, which removes the power change\nduring the pulse (the number on the label). Use "Measure reference" at the same frequency and PWM.',
+    'Ao vivo: alinhe o furo no centro do feixe.':
+        'Live: align the pinhole at the beam center.',
+    'Referência, sem a amostra: ':
+        'Reference, without the sample: ',
+    'Meça a referência sem a amostra, ponha a amostra e clique em Medir.':
+        'Measure the reference without the sample, put the sample in and click Measure.',
+    '<b>Dois lados do foco:</b> D = ':
+        '<b>Both sides of the focus:</b> D = ',
+    '; média ':
+        '; mean ',
+    'diferença ':
+        'difference ',
+    ' (V &gt; 0) e ':
+        ' (V &gt; 0) and ',
+    'O arquivo da referência não está na mesma pasta: o ajuste vai sem ela.':
+        'The reference file is not in the same folder: the fit will run without it.',
+    'A referência não tem sinal: meça de novo, sem a amostra.':
+        'The reference has no signal: measure it again, without the sample.',
+    'Sem sinal com o laser ligado.':
+        'No signal with the laser on.',
+    'Sem referência: se a potência do laser cair durante o pulso, D sai errado.':
+        'No reference: if the laser power drops during the pulse, D comes out wrong.',
+})
+
+EN.update({      # 2.24.0: aba Lente Térmica
+    'Parâmetro geométrico V = z1/zc: distância da cintura do feixe de prova até a amostra dividida pela distância\nconfocal da prova (zc = π·w0p²/λ). Com o OPT101 longe da amostra. O sinal é máximo perto de V = √3.':
+        'Geometric parameter V = z1/zc: distance from the probe beam waist to the sample divided by the confocal\ndistance of the probe (zc = π·w0p²/λ). With the OPT101 far from the sample. The signal is largest near V = √3.',
+    '± é só o erro do ajuste; os erros dos raios e de V não entram.':
+        '± is the fit error only; the errors of the radii and of V are not included.',
+    'Laser de excitação (modulado pelo SOI)':
+        'Excitation laser (modulated by the SOI)',
+    'Espelho dicroico':
+        'Dichroic mirror',
+    'Excitação estreita, prova larga':
+        'Narrow excitation, wide probe',
+    'Filtro que barra a excitação':
+        'Filter that blocks the excitation',
+    'Furo no centro da prova':
+        'Pinhole at the probe center',
+    'Lente Térmica':
+        'Thermal Lens',
+    'Lente térmica no tempo, só com o OPT101 (sem o microfone).':
+        'Time-resolved thermal lens with the OPT101 only (no microphone).',
+    '1. Montagem':
+        '1. Setup',
+    '2. Medida':
+        '2. Measurement',
+    '3. Ajuste':
+        '3. Fit',
+    'Raio da excitação (µm):':
+        'Excitation radius (µm):',
+    'Raio da prova (µm):':
+        'Probe radius (µm):',
+    'Raio 1/e² do feixe de excitação na amostra. D é proporcional ao quadrado dele:\n5 % de erro no raio são 10 % em D.':
+        '1/e² radius of the excitation beam at the sample. D is proportional to its square:\na 5 % error in the radius is 10 % in D.',
+    'Raio 1/e² do feixe de prova na amostra. Deve ser bem maior que o da excitação.':
+        '1/e² radius of the probe beam at the sample. It must be much larger than the excitation radius.',
+    'V (geometria):':
+        'V (geometry):',
+    'Amostra parecida com:':
+        'Sample similar to:',
+    'Só para sugerir a frequência. Não entra no ajuste.':
+        'Only used to suggest the frequency. It does not enter the fit.',
+    'Frequência em que a curva sobe e estabiliza dentro do pulso, para a amostra escolhida.\nNo feixe único também aumenta a média para ~10 s de pulsos.':
+        'Frequency at which the curve rises and settles within the pulse, for the chosen sample.\nWith a single beam it also raises the average to ~10 s of pulses.',
+    'Mostra o desenho da montagem.':
+        'Shows the drawing of the setup.',
+    'Fundo (ADC):':
+        'Background (ADC):',
+    'Nível do OPT101 sem o feixe de prova, descontado do sinal. Sem ele, θ sai menor.':
+        'OPT101 level without the probe beam, subtracted from the signal. Without it, θ comes out too small.',
+    'Pulsos na média:':
+        'Pulses averaged:',
+    'Medir fundo':
+        'Measure background',
+    'Bloqueie o feixe de prova e clique: mede o nível por 1 s.':
+        'Block the probe beam and click: measures the level for 1 s.',
+    'Mostra cada pulso na hora, para alinhar o furo no centro da prova.':
+        'Shows each pulse as it comes, to align the pinhole at the probe center.',
+    '▶ Medir':
+        '▶ Measure',
+    'Espera o regime, faz a média dos pulsos e salva o CSV na pasta Medidas.':
+        'Waits for the steady state, averages the pulses and saves the CSV in the Medidas folder.',
+    'Shen: fórmula clássica, para |θ| até ~0,1; não precisa das propriedades da amostra.\nTL+TL-Fluid: inclui a lente no fluido em volta (Malacarne et al., 2011) e vale para θ maior.\nOs dois são os do TMTL2, com a correção dos pulsos anteriores.':
+        'Shen: classic formula, for |θ| up to ~0.1; needs no sample properties.\nTL+TL-Fluid: includes the lens in the surrounding fluid (Malacarne et al., 2011) and holds for larger θ.\nBoth come from TMTL2, with the correction for the previous pulses.',
+    'Fluido em volta:':
+        'Surrounding fluid:',
+    'Ajustar também o θ do fluido':
+        'Also fit the fluid θ',
+    'Desmarcado (recomendado): o θ do fluido segue o da amostra pelo dn/dT conhecido do fluido.\nMarcado: os dois são ajustados. Eles se confundem, e D sai com incerteza maior.':
+        'Unchecked (recommended): the fluid θ follows the sample θ through the known dn/dT of the fluid.\nChecked: both are fitted. They are correlated, and D gets a larger uncertainty.',
+    'Ajustar ao terminar a medida':
+        'Fit when the measurement ends',
+    'Abrir CSV...':
+        'Open CSV...',
+    'Abrir CSV':
+        'Open CSV',
+    'Abre um CSV de lente térmica ou do Valor Médio para ajustar de novo.':
+        'Opens a thermal lens or Average CSV to fit it again.',
+    'Grava os dados e o ajuste atual num arquivo novo.':
+        'Writes the data and the current fit to a new file.',
+    'Sinal / sinal antes do pulso':
+        'Signal / signal before the pulse',
+    'Resíduo (%)':
+        'Residual (%)',
+    'Tempo desde que o laser liga':
+        'Time since the laser turns on',
+    '(prova pouco maior que a excitação)':
+        '(probe not much larger than the excitation)',
+    'Conecte o STM32 antes de medir.':
+        'Connect the STM32 before measuring.',
+    'A lente térmica usa a modulação eletrônica: mude o trigger em Configurações.':
+        'The thermal lens uses the electronic modulation: change the trigger in Settings.',
+    'Escolha uma frequência em Excitação.':
+        'Choose a frequency in Excitation.',
+    'O PWM está em 0 %: ligue a excitação.':
+        'The PWM is at 0 %: turn the excitation on.',
+    'Use 100 %: abaixo disso a portadora de 5 kHz aparece no sinal. Para variar a potência, use um atenuador.':
+        'Use 100 %: below that the 5 kHz carrier shows up in the signal. To change the power, use an attenuator.',
+    'Pico do OPT101. Bom: de 15 a 80 % do teto. Acima, o sinal satura; abaixo, o ruído pesa.':
+        'OPT101 peak. Good: 15 to 80 % of the ceiling. Above, the signal saturates; below, noise matters.',
+    'Bloqueie o feixe de prova e use "Medir fundo".':
+        'Block the probe beam and use "Measure background".',
+    'Medindo o fundo (feixe de prova bloqueado)...':
+        'Measuring the background (probe beam blocked)...',
+    'Espessura (mm):':
+        'Thickness (mm):',
+    'α térmica (10⁻⁶/K):':
+        'Thermal α (10⁻⁶/K):',
+    '; t_c esperado:':
+        '; expected t_c:',
+    'Cancelar ajuste':
+        'Cancel fit',
+    'O laser fica ligado por':
+        'The laser stays on for',
+    'tempos de meia subida (bom: de 1,5 a 60). Muito curto: a curva não dobra e D sai mal\ndeterminado. Muito longo: poucos pontos na subida. Se f divide 60 Hz (1; 1,5; 2 Hz...), a rede se repete igual em\ntodos os pulsos e a média não a tira: use a frequência sugerida.':
+        'half-rise times (good: 1.5 to 60). Too short: the curve does not bend and D is poorly\ndetermined. Too long: few points on the rise. If f divides 60 Hz (1, 1.5, 2 Hz...), the mains repeats identically in\nevery pulse and averaging does not remove it: use the suggested frequency.',
+    'Fundo não medido':
+        'Background not measured',
+    'Ao vivo: alinhe o furo no centro do feixe de prova (sinal máximo).':
+        'Live: align the pinhole at the center of the probe beam (maximum signal).',
+    'Medida da lente térmica interrompida: a frequência, o PWM ou a sobreamostragem mudou.':
+        'Thermal lens measurement stopped: the frequency, the PWM or the oversampling changed.',
+    'A USB perdeu':
+        'USB lost',
+    'amostras durante a medida: repita se a curva tiver degraus.':
+        'samples during the measurement: repeat it if the curve has steps.',
+    'Fundo não gravado: o sinal está alto demais. Bloqueie o feixe de prova e meça de novo.':
+        'Background not stored: the signal is too high. Block the probe beam and measure again.',
+    ': 60 Hz não sai na média':
+        ': 60 Hz is not averaged out',
+    '% do teto':
+        '% of the ceiling',
+    'Esperando o aquecimento periódico estabilizar...':
+        'Waiting for the periodic heating to settle...',
+    'Ajuste cancelado.':
+        'Fit canceled.',
+    'θ amostra':
+        'θ sample',
+    'θ fluido':
+        'θ fluid',
+    'Medindo:':
+        'Measuring:',
+    'pulsos, restante':
+        'pulses, remaining',
+    'Confira a montagem, meça o fundo, alinhe ao vivo e clique em Medir.':
+        'Check the setup, measure the background, align live and click Measure.',
+    'Arquivo aberto:':
+        'Open file:',
+    'Polímero (PMMA)':
+        'Polymer (PMMA)',
+    'Vidro óptico':
+        'Optical glass',
+    'Poucos pontos por ciclo: use uma sobreamostragem menor.':
+        'Too few points per cycle: use a smaller oversampling.',
+    'Sem sinal do feixe de prova antes do pulso.':
+        'No probe beam signal before the pulse.',
+    'D parou no limite da faixa de busca: confira a montagem, os raios dos feixes e a frequência.':
+        'D stopped at the limit of the search range: check the setup, the beam radii and the frequency.',
+    'O sinal da lente mal sai do ruído: aumente a potência de excitação ou o número de pulsos.':
+        'The lens signal barely exceeds the noise: increase the excitation power or the number of pulses.',
+    '|θ| acima de 0,1: a fórmula de Shen começa a errar; prefira o TL+TL-Fluid.':
+        '|θ| above 0.1: the Shen formula starts to deviate; prefer TL+TL-Fluid.',
+    'D mal determinado: mude a frequência para a curva dobrar dentro do pulso.':
+        'D poorly determined: change the frequency so that the curve bends within the pulse.',
+    'Degrau de':
+        'Step of',
+    '% na borda do laser: a luz de excitação pode estar chegando ao OPT101 (confira o filtro). D sai errado.':
+        '% at the laser edge: excitation light may be reaching the OPT101 (check the filter). D comes out wrong.',
+    'não parece um CSV de lente térmica ou de Valor Médio.':
+        'does not look like a thermal lens or Average CSV.',
+    'Lente térmica:':
+        'Thermal lens:',
+    'Fundo:':
+        'Background:',
+    'Sinal:':
+        'Signal:',
+    'Arquivo:':
+        'File:',
+    'Salvo:':
+        'Saved:',
+})

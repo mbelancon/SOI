@@ -309,7 +309,13 @@ class CommonMixin:
         self.flash_text = text
         self.flash_until = time.perf_counter() + seconds
         # Também na barra de status da janela, para aparecer em qualquer aba
-        self.statusBar().showMessage(text, int(seconds * 1000))
+        # Texto maior que o espaço livre: cortado com "…" (no meio, se for um caminho) e inteiro no balão
+        sb, full = self.statusBar(), tr(text)
+        used = sum(lb.sizeHint().width() + 12 for lb in (self.lbl_sb_task, self.lbl_snr_top, self.lbl_sb_conn) if not lb.isHidden())
+        mode = QtCore.Qt.TextElideMode
+        sb.showMessage(sb.fontMetrics().elidedText(full, mode.ElideMiddle if os.sep in full else mode.ElideRight,
+                                                   max(200, sb.width() - used - 30)), int(seconds * 1000))
+        sb.setToolTip(full)
 
     def update_window_status(self):
         '''Barra de status da janela: conexão (à direita) e varredura em andamento em qualquer aba.'''
@@ -330,11 +336,13 @@ class CommonMixin:
             tipo = 'frequência' if self.sweep_kind == 'F' else 'PWM'
             task = (f'Varredura {alvo} em {tipo}: ponto {self.sweep_idx + 1}/{len(self.sweep_freqs)}, '
                     f'restante {self._fmt_time(self._sweep_remaining(time.perf_counter()))}')
+        elif self.lens_state in ('settle', 'run'):
+            task = f'Lente térmica: {self.lens_avg.count}/{self.lens_avg.pulses} pulsos'
         elif self.dual_active and self.dual_src == 'X':
-            task = f'Modo Duplo, varredura manual: {len(self.dual_results)} pontos'
+            task = f'Fotoacústica, varredura manual: {len(self.dual_results)} pontos'
         elif self.dual_active:
             tipo = 'PWM' if self.dual_kind == 'P' else 'frequência'
-            task = (f'Modo Duplo em {tipo}: ponto {self.dual_idx + 1}/{len(self.dual_values)}, '
+            task = (f'Fotoacústica em {tipo}: ponto {self.dual_idx + 1}/{len(self.dual_values)}, '
                     f'restante {self._fmt_time(getattr(self, "dual_rest", 0.0))}')
         state = (conn, tip, task)
         if state != self.last_sb_state:
@@ -554,12 +562,12 @@ class CommonMixin:
                         'o campo Freq passa a controlar a ventoinha (rpm = f × 60 / pás). O STM32 só gera um "farol" de 1 Hz no\n'
                         'bit de referência para alinhar o microfone ao OPT101, sem recortar o laser. A frequência real é medida\n'
                         'no sinal do OPT101 (que precisa ver a luz modulada) e comparada com a pedida. A varredura em\n'
-                        'frequência é manual (Modo Duplo): você muda o campo Freq.')
+                        'frequência de fotoacústica é automática: calibre a ventoinha antes.')
         r_op.setToolTip('A luz é modulada fora do SOI (chopper, ventilador) e a fonte tem alimentação própria. O SOI acha a\n'
                         'frequência no sinal do OPT101, que precisa ver a luz já modulada, e usa a fase dele como referência\n'
                         'do OPT101 e do microfone. O STM32 fica com PWM 0 e só gera um "farol" de 1 Hz no bit de referência,\n'
                         'que alinha o microfone ao OPT101: não ligue nada em PA8. A faixa de busca da frequência fica na aba\n'
-                        'OPT101; no Modo Duplo a varredura em frequência vira manual (você muda o chopper).')
+                        'OPT101; na aba Fotoacústica a varredura em frequência vira manual (você muda o chopper).')
         for r in (r_el, r_ch, r_op):
             bl.addWidget(r)
         bl.addLayout(self.make_blades_row())
@@ -722,7 +730,7 @@ class CommonMixin:
         bl = QtWidgets.QVBoxLayout(box)
         chk_nb = QtWidgets.QCheckBox('Mostrar "Descartar trechos com som da sala"')
         chk_nb.setChecked(self.show_nb)
-        chk_nb.setToolTip('Mostra, na varredura em frequência do Modo Duplo, a caixa que descarta trechos com som da sala.\n'
+        chk_nb.setToolTip('Mostra, na varredura em frequência de fotoacústica, a caixa que descarta trechos com som da sala.\n'
                           'A cada 1 s o SOI compara o sinal do microfone nas frequências vizinhas (f ± 7 %) com o sinal em f;\n'
                           'o segundo em que um som da sala sobe as vizinhas sai da média, e o ponto é refeito se mais de 30 %\n'
                           'for descartado. Com τ = 1 s não trouxe ganho (testes de 18–19/11); pode valer com τ maior.\n'
@@ -732,7 +740,7 @@ class CommonMixin:
         chk_light = QtWidgets.QCheckBox('Modo leve (computadores lentos)')
         chk_light.setChecked(self.light_mode)
         chk_light.setToolTip('Desenha a tela 10 vezes por segundo (em vez de 25), com menos pontos no osciloscópio, e não\n'
-                             'processa o INMP441 enquanto você não está na aba dele nem em medida ou Modo Duplo (ao voltar,\n'
+                             'processa o INMP441 enquanto você não está na aba dele nem em medida ou na Fotoacústica (ao voltar,\n'
                              'o lock-in dele recomeça e leva ~3τ para estabilizar). Os dados medidos e salvos são os mesmos.\n'
                              'Use se a interface engasgar ou houver perdas de USB.')
         bl.addWidget(chk_light)
@@ -1018,7 +1026,7 @@ class CommonMixin:
             '(<span style="color:#009600;">verde tracejado</span>, 0/1)')
         for b in list(self.btn_sweeps.values()) + list(getattr(self, 'btn_sweeps_aud', {}).values()):
             b.setEnabled(not ext and not busy)
-            b.setToolTip('Use o Modo Duplo (varredura automática no Chopper, manual no Externo).' if ext else '')
+            b.setToolTip('Use a aba Fotoacústica (varredura automática no Chopper, manual no Externo).' if ext else '')
         if hasattr(self, 'dual_manual_box'):
             self.dual_manual_box.setVisible(ext and not chop)     # Chopper tem varredura automática
             self.dual_box_f.setVisible(not ext or chop)

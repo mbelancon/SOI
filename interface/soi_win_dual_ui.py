@@ -252,7 +252,7 @@ class DualUiMixin:
                                               'medir ou abrir as duas varreduras e Gerar calibração (já sai verificada ou não).')
         self.btn_dual_sweeps_panel.toggled.connect(self.on_dual_sweeps_panel)
         self.btn_dual_open = QtWidgets.QPushButton('Abrir varredura…')
-        self.btn_dual_open.setToolTip('Carrega uma varredura do Modo Duplo já salva (CSV da pasta Medidas) para analisar:\n'
+        self.btn_dual_open.setToolTip('Carrega uma varredura de fotoacústica já salva (CSV da pasta Medidas) para analisar:\n'
                                       'calibração, ajuste com modelos, exclusão de pontos, Fitar padrão e Salvar de novo.')
         self.btn_dual_open.clicked.connect(self.open_dual_sweep)
         top_row.addWidget(self.btn_dual_open)
@@ -378,30 +378,10 @@ class DualUiMixin:
         tbox.setTitle('')
         tp.addWidget(tbox)
         dual_secs['dual_t'].add(self.dual_t_panel)
-        # Barra de status no topo da aba (como nas abas dos sensores): varredura, τ e flutuação de S e Δφ
-        self.lbl_dual_status = QtWidgets.QLabel('Modo Duplo: escolha uma medida (Sinal x f, Calibração, Sinal x PWM ou Sinal x t).')
-        self.lbl_dual_status.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        # Uma linha: andamento à esquerda, flutuação de S e Δφ à direita
-        self.lbl_dual_fl = QtWidgets.QLabel('')
-        self.lbl_dual_fl.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        self.lbl_dual_fl.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
-        self.dual_bar = QtWidgets.QFrame()
-        self.dual_bar.setObjectName('dualBar')
-        bar_h = QtWidgets.QHBoxLayout(self.dual_bar)
-        bar_h.setContentsMargins(6, 3, 6, 3)
-        self.lbl_dual_now = QtWidgets.QLabel('')         # flutuação do ponto em medida, no meio
-        self.lbl_dual_now.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        self.lbl_dual_now.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        # Textos longos não alargam a janela: quebram em mais linhas (antes cortavam: "...1177 ponto(s) | últ" em
-        # 1366 px); o andamento fica com metade da largura da barra
-        for lb, st in ((self.lbl_dual_status, 2), (self.lbl_dual_now, 1), (self.lbl_dual_fl, 1)):
-            lb.setWordWrap(True)
-            bar_h.addWidget(soi_layout.no_widen(lb), st)
-        self.lbl_dual_fl.setToolTip('Flutuação de S = R_INMP441/R_OPT101 e de Δφ durante a medida de cada ponto: desvio-padrão\n'
-                                        '(ou, se maior, a diferença entre a 1ª e a 2ª metade). Com τ adaptativo, é o que define o τ.\n'
-                                        'Verde: dentro da Precisão; amarelo: até 2×; vermelho: acima.')
-        self._dual_bar_color(OK_COLOR)
-        lay.insertWidget(0, self.dual_bar)
+        # Etiquetas no alto da aba (como nas abas dos sensores): andamento, flutuação de S e Δφ, nível e calibração
+        self.dual_chips = ChipBar(('msg', *ChipBar.PROGRESS, 'now', 'last', 'mode', 'level', 'cal', 'warn'))
+        lay.insertWidget(0, self.dual_chips)
+        self._dual_say('')
 
         self.dual_plots = QtWidgets.QWidget()
         # Grade: lado a lado, empilhado ou sobrepostos (mesma célula), escolhido no menu do botão direito
@@ -511,7 +491,7 @@ class DualUiMixin:
         self.lbl_dual_warn = QtWidgets.QLabel('')
         self.lbl_dual_warn.setStyleSheet(f'color:{LOWF_WARN_COLOR};font-weight:bold;')
         self.lbl_dual_warn.setVisible(False)
-        excl_bar.group().addWidget(self.lbl_dual_warn)
+        self.lbl_dual_warn.setParent(self)           # 2.24.0: a contagem aparece nas etiquetas do alto da aba
         # Textos informativos que ficavam no quadro "Resultados" (Diagnóstico, Sinal x t, ajuste do PWM, pontos
         # excluídos...): indicador "ℹ Resultados", com o texto no tooltip
         self.lbl_dual_info = QtWidgets.QLabel('')
@@ -851,14 +831,11 @@ class DualUiMixin:
         for w in self._dual_range_widgets:
             w.setVisible(False)
         # Aviso (os ajustes continuam permitidos, p.ex. durante o desenvolvimento)
-        self.lbl_dual_model_nocal = QtWidgets.QLabel(
-            '⚠ Calibração não aplicada ("Usar" desmarcado na linha de cima): os modelos só fazem sentido com o sinal '
-            'calibrado. O ajuste é feito assim mesmo, sobre o sinal bruto.')
+        self.lbl_dual_model_nocal = QtWidgets.QLabel('')
         self.lbl_dual_model_nocal.setStyleSheet(f'color:{LOWF_WARN_COLOR};font-weight:bold;')
-        self.lbl_dual_model_nocal.setWordWrap(True)
-        # quebra na largura do quadro (não o alarga)
-        self.lbl_dual_model_nocal.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored,
-                                                QtWidgets.QSizePolicy.Policy.MinimumExpanding)
+        self.lbl_dual_model_nocal.setToolTip('Os modelos só fazem sentido com o sinal calibrado: sem a calibração, magnitude e fase incluem a\n'
+                                             'resposta do microfone e da célula. O ajuste é feito assim mesmo, sobre o sinal bruto.')
+        soi_layout.no_widen(self.lbl_dual_model_nocal)
         mv.addWidget(self.lbl_dual_model_nocal)
         self.chk_mic_cal.toggled.connect(lambda _: self._update_model_nocal())
         self.chk_dual_norm.toggled.connect(lambda _: self._update_model_nocal())
@@ -938,7 +915,7 @@ class DualUiMixin:
         top.setMinimumHeight(220)
         lay.addWidget(top, 1)
         lay.addWidget(bottom, 0)
-        tabs.addTab(page, 'Modo Duplo')
+        tabs.addTab(page, 'Fotoacústica')
 
         for sb in (self.sp_dual_p0, self.sp_dual_p1, self.sp_dual_dp,
                    self.sp_dual_f0, self.sp_dual_f1, self.sp_dual_fn,

@@ -539,6 +539,7 @@ class AudioMixin:
                   f'({self.nb_redo}/{NB_MAX_REDO})', flush=True)
             self.dual_state = 'MEASURING'
             self.dual_timer = now
+            self._usb_lost0 = self._usb_lost()       # perdas da média descartada não contam no ponto
             self.dual_opt = []
             with self.audio_lock:
                 self.dual_aud = []
@@ -652,7 +653,7 @@ class AudioMixin:
             self._update_audio_noise(z_all, noise_visible)
 
         if do_fft:
-            window = np.hanning(fft_n)
+            window = self._hanning(fft_n)
             spectrum = np.abs(np.fft.rfft(pcm * window)) / window.sum()
             spectrum[1:-1] *= 2.0
             magnitude_dbfs = 20.0 * np.log10(np.maximum(spectrum, 1e-6))
@@ -701,36 +702,26 @@ class AudioMixin:
         self.last_audio_status_now = now
         rate = diff / dt if dt > 0 else 0
 
-        color = OK_COLOR
-        # NOVO: Exibe o status da varredura do INMP441, se ativa
-        if getattr(self, 'sweep_active', False) and getattr(self, 'sweep_target', 'OPT') == 'AUDIO':
-            text = self.sweep_status_text
-            color = OK_COLOR
-        elif self.simulating and not self.link.connected:
-            text = f"Status INMP441 (Simulado) | Taxa: {rate:.0f} amostras/s | 24 bits"
+        bar = self.audio_chips
+        sweep = self.sweep_active and self.sweep_target == 'AUDIO'
+        bar.progress(self.sweep_status_text if sweep else '')
+        wires = 'Verifique a inicialização I2S e os fios PB13/PB12/PB15.'
+        if self.simulating and not self.link.connected:
+            conn = ('INMP441 simulado', None, '')
         elif not self.link.connected:
-            text = f"Status INMP441: Aguardando conexão com o STM32 (I2S2, {AUDIO_FS // 1000} kHz, PCM 24 bits)"
-            color = WARN_COLOR
-        elif received == 0 and now - self.audio_wait_started > 2.0:
-            text = "Status INMP441: Nenhum pacote recebido; verifique a inicialização I2S e fios PB13/PB12/PB15"
-            color = WARN_COLOR
+            conn = ('STM32 não conectado', 'err', f'O INMP441 chega pelo STM32 (I2S2, {AUDIO_FS // 1000} kHz, 24 bits).')
         elif received == 0:
-            text = "Status INMP441: Aguardando pacotes I2S..."
-            color = WARN_COLOR
+            late = now - self.audio_wait_started > 2.0
+            conn = ('INMP441 sem dados', 'err', wires) if late else ('Esperando o INMP441', False, wires)
         else:
-            text = f"Status INMP441: Conectado | Taxa de dados: {rate:.0f} amostras/s | 24 bits"
-        if (color == OK_COLOR and received and self.audio_lockin_enabled and self.audio_snr_db is not None
-                and self.audio_snr_db < self.audio_snr_alert):
-            text += f" | ⚠ SINAL BAIXO: SNR = {self.audio_snr_db:.1f} dB (limiar {self.audio_snr_alert:g} dB)"
-            color = ALERT_COLOR
-
-        if getattr(self, 'last_audio_status_text', None) != text:
-            self.last_audio_status_text = text
-            self.audio_status.setText(text)
-        if getattr(self, 'last_audio_status_color', None) != color:
-            self.last_audio_status_color = color
-            self.audio_status.setStyleSheet(
-                f'background:{color}; border:1px solid gray; border-radius:6px; padding:4px;')
+            conn = ('INMP441 conectado', True, '')
+        bar.set('conn', *conn)
+        ok = bool(received) and (self.simulating or self.link.connected)
+        bar.set('rate', f'{rate:.0f} amostras/s' if ok else '', None, 'Taxa de dados do microfone (24 bits).')
+        snr = self.audio_snr_db if ok and self.audio_lockin_enabled else None
+        low = snr is not None and snr < self.audio_snr_alert
+        bar.set('snr', '' if snr is None else (f'Sinal baixo: SNR {snr:.0f} dB' if low else f'SNR: {snr:.0f} dB'),
+                'err' if low else True, f'Alerta abaixo de {self.audio_snr_alert:g} dB (limiar em Ruído/SNR).')
 
     def _check_modulation_sync(self, now, connected):
         '''O PLL do OPT101 trava nas bordas reais do laser (bit REF). Se ele passa vários períodos sem

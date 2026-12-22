@@ -8,6 +8,7 @@ from soi_analise import *  # noqa: F401,F403
 from soi_dsp import *  # noqa: F401,F403
 from soi_serial import *  # noqa: F401,F403
 from soi_sim import *  # noqa: F401,F403
+from soi_layout import ChipBar  # noqa: F401
 
 
 _SUP = str.maketrans('0123456789-', '⁰¹²³⁴⁵⁶⁷⁸⁹⁻')
