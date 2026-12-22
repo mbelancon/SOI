@@ -21,10 +21,11 @@ The interface and the firmware started from the same version (2.6.0); after that
   blocked beam and laser off) and `rodar_interface.sh` (Linux launcher, equivalent of `rodar_interface.bat`).
 
 ### Changed
-- **Documentation rewritten**, shorter and checked against interface 2.23.2 and firmware 2.7.1. Outdated values were
+- **Documentation rewritten**, shorter, with new screenshots, and checked against interface 2.23.3 and firmware 2.7.1. Outdated values were
   corrected (SNR colours, sweep defaults, modulation modes, OPT101 supply, laser watchdog, I2S clock) and the
   Measurement Series tab is now described. The two old test procedures were replaced by `docs/tests/README.md`. The SNR
   figure no longer shows the old colour limits, and the wiring figure gives the chopper frequency for any disc.
+- `docs/tests/check_window_size.py` no longer leaves a serial reader process running, which kept the test from finishing.
 - `estabilidade_chopper.py --simulado` now spins with the number of holes given by `--pas` (it was fixed at 7), so the
   script can be checked for the 50-hole ring before a real run.
 - Windows executable workflow: pushing a `v*` tag (also by creating it on the Releases page) builds the executable,

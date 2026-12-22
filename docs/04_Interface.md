@@ -116,7 +116,7 @@ Lock-in of the microphone, with its own τ. It needs no PLL: the phase comes fro
 
 This window finds tones from fans, the mains and other sources so that sweeps can exclude them. The button is also in Dual Mode.
 
-- **Detect (quick)** stops the laser, records the microphone and the OPT101 (default 20 s) and lists every peak more than 10 dB above the background from 20 Hz to 5 kHz. Harmonics are grouped in one series. From the OPT101 only mains tones are kept.
+- **Detect (quick)** stops the laser, records the microphone and the OPT101 (default 20 s) and lists every peak more than 10 dB above the background from 20 Hz to 5 kHz. Recordings shorter than 10 s use a higher threshold (since 2.23.3), so keep the 20 s when you can. Harmonics are grouped in one series. From the OPT101 only mains tones are kept.
 - **Comparative** records without and then with the source, and lists only what rises by at least 6 dB.
 - The tones found are excluded from the next sweeps while **Exclude detected noise** is ticked, until the interface closes. **Write to Excluded bands (Hz)** makes the exclusion permanent.
 
@@ -126,6 +126,8 @@ This tab measures both lock-ins at the same time. The main result is the normali
 
 - **S = R_INMP441 / R_OPT101**
 - **Δφ = φ_INMP441 − φ_OPT101**
+
+![Dual Mode tab with the calibrated nickel sweep of the examples and a power-law fit](images/interface_dual_mode.png)
 
 The panel has **Open sweep…**, **Compare with…**, **Detect background noise…** and one section per task:
 
@@ -164,7 +166,11 @@ Signal vs PWM and vs t need the laser modulated by the STM32.
 | **Exclude detected noise** | On | Skips the tones found by the noise detection |
 | **Excluded bands (Hz)** | Empty | Frequencies always avoided, separated by `;` |
 
-**Adaptive τ.** At each point the interface measures the fluctuation of S and Δφ. Quiet points use a shorter τ and noisy ones a longer τ; a point above twice the Precision is measured again, at most twice. Each point waits 7τ + 0.3 s and averages for 2τ (at least 0.5 s). τ is never below 3 modulation periods or 0.1 s. With adaptive τ off, each point waits 9τ and averages for 1τ.
+**Adaptive τ.** At each point the interface measures the fluctuation of S and Δφ. Quiet points use a shorter τ and noisy ones a longer τ; a point above twice the Precision is measured again, at most twice. Each point waits 7τ + 0.3 s and averages for 2τ (at least 0.5 s). τ is never below 3 modulation periods or 0.1 s.
+
+> **Check τ max before each sweep.** It is the same τ as in the INMP441 tab, so changing **Freq** resets it to the automatic value (for example, 0.3 s above about 6 Hz).
+
+With adaptive τ off, each point waits 9τ and averages for 1τ.
 
 **Repetitions** are better than a long τ. The median rejects short room sounds (doors, voices), and beyond τ ≈ 4 s the averaging stops helping because slow drift takes over. Each repetition saves its own CSV, and the `_mediana` file adds the uncertainty of S and Δφ.
 
@@ -198,6 +204,8 @@ The **Fit** section fits magnitude, phase or both. Amplitude and phase constants
 
 This tab runs a list of measurements one after the other, without supervision.
 
+![Measurement Series tab with the example series](images/interface_series.png)
+
 - **＋ Configure new measurement…** adds a step: frequency sweep, signal vs PWM, signal vs t, repeated averages of the transient, pause, or a notice that waits for a click (for example, to change the sample). Any of the three modes (OPT101, INMP441, Dual Mode) can be used.
 - Fields that accept a list (`37; 113; 487`) make one measurement per value. `{f}` and `{pwm}` in the step name are replaced by the value.
 - Untick a step to skip it. **Base name** starts all the file names (empty = the Sample name).
@@ -208,6 +216,8 @@ This tab runs a list of measurements one after the other, without supervision.
 ## Light modulation modes
 
 Choose the mode in **⚙ Settings → Light modulation**. It applies to all tabs.
+
+<img src="images/interface_settings.png" alt="Settings window, light modulation" width="440">
 
 | Mode | What modulates the light | Reference |
 |---|---|---|
