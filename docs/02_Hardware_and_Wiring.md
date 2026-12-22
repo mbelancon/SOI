@@ -1,24 +1,24 @@
 # 2. Hardware and wiring
 
-## Black Pill pinout
+![System connections: Black Pill, INMP441, OPT101, laser driver, chopper fan, supplies and USB](images/system_wiring_en.png)
 
-| Pin | STM32 function | Connected to | Direction |
-|---|---|---|---|
-| **PA0** | ADC1_IN0 (analog) | **OPT101** output (Vout) | input |
-| **PA8** | TIM1_CH1 (5 kHz PWM) | **Laser driver** input | output |
-| **PB0** | GPIO (laser state, 0/1) | Oscilloscope (sync), optional. **Not** a PWM: never connect a fan here | output |
-| **PA2** | TIM9_CH1 (25 kHz PWM, firmware 2.6.0) | Chopper fan PWM input (through ~330 Ω) | output |
-| **PA1** | TIM5_CH2 (input capture, firmware 2.6.0) | Chopper fan tachometer (10 kΩ pull-up to 3.3 V) | input |
-| **PB12** | I2S2_WS | INMP441 **WS** | output |
-| **PB13** | I2S2_CK | INMP441 **SCK** | output |
-| **PB15** | I2S2_SD | INMP441 **SD** | input |
-| PA11 / PA12 | USB D− / D+ | Board USB-C connector | — |
-| PA13 / PA14 | SWDIO / SWCLK | ST-Link | — |
-| 3V3 / GND | Power | INMP441, ground references | — |
+The dashed parts at the laser input are recommended but not installed in the prototype. Vector versions, in English and Portuguese, are in [`docs/images`](images/) (`system_wiring_*`).
 
-All logic signals are **3.3 V**.
+## Pins
 
-> **Note:** the "D12/D13/D15" Arduino silkscreen names are **not** the I2S pins, and D12 is used by USB. Use the names **PB12, PB13 and PB15**.
+| Pin | Function | Connected to |
+|---|---|---|
+| **PA0** | Analog input | OPT101 output |
+| **PA8** | Laser PWM, 5 kHz | Laser driver input, through **1 kΩ** |
+| **PB12** | I2S WS | INMP441 WS |
+| **PB13** | I2S clock | INMP441 SCK |
+| **PB15** | I2S data | INMP441 SD |
+| **PA2** | Fan PWM, 25 kHz | Chopper fan PWM, through 330 Ω |
+| **PA1** | Tachometer input | Chopper fan tachometer, with 10 kΩ to 3.3 V |
+| **PB0** | Laser state (1 = on) | Oscilloscope trigger, optional. Never connect a fan here |
+| PA13, PA14 | SWDIO, SWCLK | ST-Link |
+
+All signals are **3.3 V**, and all grounds must be connected together. Use the pin names above: the Arduino-style names "D12/D13/D15" are other pins.
 
 ## INMP441
 
@@ -29,78 +29,56 @@ All logic signals are **3.3 V**.
 | SCK | PB13 |
 | WS | PB12 |
 | SD | PB15 |
-| L/R | **GND** (left channel; the firmware only reads the left slot) |
+| L/R | **GND** |
 
-- Keep wires short (BCLK ≈ 2.05 MHz). If CRC errors appear in the INMP441 status bar, shorten the wires or improve the ground.
-- With L/R tied to 3V3, the microphone transmits in the right slot and the interface receives only zeros.
+- Keep the wires short: the clock runs at 3.072 MHz. If CRC errors appear in the INMP441 tab, shorten them or improve the ground.
+- With L/R on 3V3 the interface receives only zeros.
 
 ## OPT101
 
-Typical OPT101 (DIP-8) wiring with the internal 1 MΩ resistor:
-
-| OPT101 | Connection |
+| OPT101 (DIP-8) | Connection |
 |---|---|
-| Pin 1 (V+) | Supply ⚠ (see warning below) |
-| Pin 3 (−V) | GND |
-| Pin 8 (Common) | GND |
-| Pin 4 (1 MΩ) ↔ Pin 5 (Output) | Jumper between them (internal 1 MΩ feedback) |
-| Pin 5 (Output) | **PA0** |
+| Pin 1 (V+) | 3V3 |
+| Pins 3 and 8 | GND |
+| Pins 4 and 5 | Joined, to use the internal 1 MΩ resistor |
+| Pin 5 (output) | **PA0** |
 
-⚠ **Confirm and document the actual assembly here** (supply voltage, external resistor/capacitor, RC filter on the output).
+Powered from 3.3 V, the output stops at about 2.0 V, which is safe for the ADC.
 
-> **Watch the ADC range:** the STM32 ADC reads 0 to 3.3 V, and PA0 in analog mode does **not** tolerate 5 V. With the OPT101 powered from 5 V, the output can exceed 3.3 V under strong light. Use a resistive divider or limit the laser power. The interface shows **"SATURAÇÃO DO ADC"** (ADC saturation) when the signal reaches full scale.
-
-The firmware uses a long ADC sampling time (84 cycles ≈ 4 µs) to tolerate higher-impedance sources, such as an RC filter on the OPT101 output.
+> ⚠ **With 5 V the output can reach about 3.7 V and destroy the STM32,** because PA0 does not tolerate 5 V. If you use 5 V, put 1 kΩ in series between the OPT101 and PA0 and a BAT54 Schottky diode from PA0 to 3.3 V. Then select 5 V in the interface ([OPT101 supply](04_Interface.md#opt101-supply)).
 
 ## Laser
 
-- **PA8** generates a **5 kHz** PWM with 0 to 100 % duty (0.1 % steps). This is the power control ("PWM (%)" in the interface).
-- The lock-in modulation is a **50 % square wave** that switches this PWM on and off: in the "on" half-period PA8 outputs the chosen duty, and in the "off" half-period it outputs 0.
-- PA8 only delivers a 3.3 V logic signal and a few mA. Always use a **driver** (transistor/MOSFET or the TTL input of a laser driver). ⚠ Document the driver used.
-- **PB0** mirrors the modulation state (1 = laser on). Use this pin as the oscilloscope trigger.
+PA8 carries the 5 kHz PWM that sets the power, switched on and off at the modulation frequency. It is only a logic signal, so it always needs a driver.
 
-### Series resistor between PA8 and the TTL/PWM input of cheap diode-laser modules
+> ⚠ **Never connect PA8 directly to the TTL/PWM input of a laser module.** Two drivers were damaged this way. These inputs have an internal pull-up above 3.3 V and send noise back into the pin.
 
-**Never connect PA8 directly to the TTL/PWM input of a cheap laser module.** On 2026-11-24 two laser drivers were damaged
-this way (TTL input wired straight to PA8, no resistor, 12 V supply): one stopped responding to the PWM, the other
-still switched on/off but no longer reduced power at low duty.
+- **Required:** 1 kΩ in series between PA8 and the module input, and a common ground.
+- **Recommended:** a 5 kΩ pull-down and a 1 to 10 nF capacitor at the module input. The pull-down keeps the laser off while the STM32 starts.
+- Power the STM32 before the laser.
+- If the interface closes or stops responding, the firmware turns the laser off after 5 s (firmware 2.6.0 or newer).
 
-- These 3-wire modules have an internal **pull-up** on the TTL input (floating input measured at 3.88 V, above the 3.3 V
-  of the STM32), and the driver injects ~2 Vpp of noise back into the input. Without a resistor, that current flows
-  into PA8 and the module's input stage sees an undefined level while the STM32 is in reset, boot or DFU (PA8 floats).
-- Working arrangement (bench, 2026-11-26): **1 kΩ in series** with PA8 and a **5 kΩ pull-down** to ground at the module
-  input, with a common ground. It works but is still noisy; a **1–10 nF** capacitor at the module input is suggested.
-- Power the STM32 before the laser supply, and set the PWM to 0 % before closing the interface (firmware 2.0.0 does not
-  turn the laser off by itself; automatic shutdown is planned for firmware 2.1.0).
+## Chopper fan
+
+A 4-wire PC fan turns a [slotted disc](../hardware/chopper_disc/) in the beam. The light frequency is **f = rpm × N / 60**, where N is the number of apertures.
+
+| Fan wire | Connection |
+|---|---|
+| PWM (usually blue) | PA2, through 330 Ω |
+| Tachometer (usually green) | PA1, with 10 kΩ to **3.3 V** |
+| +12 V (usually yellow) | Its own 12 V supply |
+| GND (usually black) | Supply ground, joined to the Black Pill GND |
+
+- ⚠ Never pull the tachometer up to 12 V. Check that this wire stays below 5 V, since some fans have an internal pull-up.
+- Power the STM32 before the 12 V, or the fan runs at full speed until the board starts.
+- The OPT101 must see the light **after** the disc.
+- Wire colours vary between manufacturers: check the fan's datasheet.
 
 ## ST-Link programmer
 
-| ST-Link | Black Pill (SWD header) |
+| ST-Link | Black Pill |
 |---|---|
-| SWDIO | DIO (PA13) |
-| SWCLK | CLK (PA14) |
+| SWDIO | DIO |
+| SWCLK | CLK |
 | GND | GND |
-| 3.3V | 3V3 (optional, if the board is not on USB) |
-
-## Wiring diagram
-
-![System connections: Black Pill, INMP441, OPT101, laser driver, chopper fan, supplies and USB](images/system_wiring_en.png)
-
-Vector versions (SVG/PDF, English and Portuguese, 300 dpi PNG) are in `docs/images/system_wiring_*`; the script
-`docs/images/system_wiring.py` regenerates them. Pin positions in the figure are grouped by function, not in the physical
-header order. The 5 kΩ pull-down and the 1–10 nF capacitor at the laser input are drawn dashed/noted as *not installed yet* (2026-12-02); only the 1 kΩ series resistor is in the current setup. Pins checked against `firmware/src/main.c` (firmware 2.7.1).
-
-## Chopper fan (4-wire PC fan, firmware 2.6.0)
-
-- **PWM (blue wire):** PA2 → ~330 Ω → fan PWM input. The Intel 4-wire standard asks for 25 kHz (21 to 28 kHz) and accepts
-  a 3.3 V logic high (≥ 2 V, absolute maximum 5.25 V); the fan has its own pull-up. Do **not** use PB0: it only repeats the
-  laser state (a slow square wave), so the fan speed oscillates.
-- **Tachometer (green wire):** open collector, 2 pulses per revolution. PA1 with a **10 kΩ pull-up to 3.3 V**. ⚠ Never pull
-  it up to 12 V (some fans have the pull-up inside: check that the tachometer wire stays below 5 V; PA1 tolerates 5 V, not 12 V).
-- **Power (yellow/red):** 12 V from its own supply; **GND common** with the Black Pill (the PWM and tachometer references
-  depend on it). Power the STM32 before the 12 V: while PA2 floats at reset the fan runs at full speed.
-- **Chopper mode** (Settings → Light modulation): the laser stays at 100 % on PA8 and the Freq field sets the fan
-  (rpm = f × 60 / blades; default 7 blades). The OPT101 must see the modulated light; the interface compares the measured
-  frequency with the requested one. Firmware command `B0` keeps PA8 constant while PB0/bit 15 carry the 1 Hz beacon.
-- Commands: `V<%>` duty (open loop), `R<rpm>` target speed (closed loop, PI); the interface controls both in
-  Settings → Chopper fan. The chopper frequency is blades × rpm / 60: avoid multiples of 60 Hz and 170.2 Hz × k.
+| 3.3V | 3V3, only if the board is not on USB |

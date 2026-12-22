@@ -2591,6 +2591,52 @@ EN.update({
         'the foil is no longer thermally thin at the top of the range',
 })
 EN.update({      # 2.24.0: etiquetas
+    'A interface tenta reconectar sozinha a cada 3 s.':
+        'The interface tries to reconnect by itself every 3 s.',
+    'ADC saturado: ':
+        'ADC saturated: ',
+    'OPT101 saturado: ':
+        'OPT101 saturated: ',
+    'Perdas USB: ':
+        'USB losses: ',
+    'PLL destravado':
+        'PLL unlocked',
+    'Laser parado até o início.':
+        'Laser stopped until the start.',
+    'INMP441 simulado':
+        'Simulated INMP441',
+    ' amostras/s':
+        ' samples/s',
+    'O INMP441 chega pelo STM32 (':
+        'The INMP441 arrives through the STM32 (',
+    'INMP441 conectado':
+        'INMP441 connected',
+    'Esperando o INMP441':
+        'Waiting for the INMP441',
+    'Varredura manual':
+        'Manual sweep',
+    'Aberta: ':
+        'Opened: ',
+    ' pontos, ganho ':
+        ' points, gain ',
+    'Nenhuma faixa segue f':
+        'No range follows f',
+    'largura = ':
+        'width = ',
+    'Mais próxima: ':
+        'Closest: ',
+    'Calibração desligada':
+        'Calibration off',
+    'Calibração aplicada':
+        'Calibration applied',
+    'Sinal x f, Calibração, Sinal x PWM ou Sinal x t.':
+        'Signal vs f, Calibration, Signal vs PWM or Signal vs t.',
+    '; média refeita (':
+        '; average redone (',
+    'Desta medida.':
+        'For this measurement.',
+    'Fotoacústica em frequência (*DUPLO_freq_*.csv);;Todos os CSV (*.csv)':
+        'Photoacoustic frequency sweep (*DUPLO_freq_*.csv);;All CSV files (*.csv)',
     'Ref. óptica: procurando':
         'Optical ref.: searching',
     ' (travando)':
