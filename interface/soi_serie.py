@@ -1786,7 +1786,7 @@ class SeriesTab(QtWidgets.QWidget):
         reps = max(1, int(st.get('repetir', 1))) if t != 'aviso' else 1
         if t == 'varredura':
             freq = f"{st['fmin']:g} – {st['fmax']:g}"
-            tau = f"τ fixo {st['tau']:g} s" if st['tau_fixo'] else f"τ max {st['tau']:g} s · {st['precisao']:g} %"
+            tau = _tr('τ fixo') + f" {st['tau']:g} s" if st['tau_fixo'] else f"τ max {st['tau']:g} s · {st['precisao']:g} %"
             if int(st.get('repeticoes', 1)) > 1:
                 tau += f" · {int(st['repeticoes'])}× med"
             pts = f"{st['n']} pts"

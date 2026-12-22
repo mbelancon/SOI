@@ -39,8 +39,10 @@ changes: 363 recorded Dual Mode files give bit-identical curves and fit texts be
   file is opened (`_dual_clear_measure`).
 - Detect noise: recordings shorter than 10 s flagged white noise as tones (about 22 false tones with 5 s). The threshold
   is now at least 15 dB below 6 s and 11 dB below 10 s; the default 20 s recording is unchanged.
+- First start without saved preferences: the adaptive τ of Dual Mode opened off, because the 2026-11-18 defaults were
+  applied after the 2026-11-26 ones. It now opens on, as documented. Computers that already have preferences do not change.
 - USB losses that happened during a discarded average (redone for drift or noise) are no longer counted in the point.
-- English interface: missing texts of the calibration panel, INMP441 sweep, PWM buttons and OSR. Tooltips that said the
+- English interface: missing texts of the calibration panel, INMP441 sweep, PWM buttons, OSR, estimated time range and series table. Tooltips that said the
   Chopper sweep is manual (it is automatic), and the `--repeticoes` help (default 1, not 3).
 
 ### Changed

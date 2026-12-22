@@ -51,7 +51,7 @@ _frag_re = None
 # Applied after the piece-by-piece translation (English only)
 _POST = (
     (re.compile(r'(\d),(\d)'), r'\1.\2'),                  # decimal comma
-    (re.compile(r'(\d(?: ?(?:[kKmµ]?Hz|min|h|s))?) a (\d)'), r'\1 to \2'),
+    (re.compile(r'(\d(?: ?(?:[kKmµ]?Hz|min|h|s))?)[ \u00a0]a[ \u00a0](\d)'), r'\1 to \2'),
     (re.compile(r'\bde (?=[\d.]+(?: ?[kKmµ]?Hz)? to \d)'), 'from '),
     (re.compile(r'(\d) de (\d)'), r'\1 of \2'),
     (re.compile(r'(\d %) em '), r'\1 at '),

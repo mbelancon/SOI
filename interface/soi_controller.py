@@ -613,6 +613,13 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             tau0 = num('dual_sweep_tau')
             if tau0 is None or tau0 <= 0:
                 tau0 = ADAPT_TAU0_DEF if self.chk_dual_adapt.isChecked() else SWEEP_TAU_DEF
+            # Padrões em ordem de data: o mais novo por último. Até a 2.23.2 o de 18/11 vinha depois do de 26/11 e desligava
+            # o τ adaptativo na primeira abertura.
+            if st.value('sweep_defaults_20261118') is None:   # padrão da campanha de ruído (uma vez)
+                self.chk_dual_adapt.setChecked(False)
+                self.sp_dual_reps.setValue(SWEEP_REPS_DEF)
+                tau0 = SWEEP_TAU_DEF
+                st.setValue('sweep_defaults_20261118', 1)
             if st.value('sweep_defaults_20261119') is None:   # padrão aprovado em 19/11: embaralhada, τ 1 s, 3× (uma vez)
                 self.cmb_dual_order.setCurrentIndex(2)
                 self.sp_dual_reps.setValue(SWEEP_REPS_DEF)
@@ -635,11 +642,6 @@ class LockInWindow(ChopperMixin, UiMixin, DualUiMixin, CalMixin, DualMixin, Dual
             if st.value('nb_default_off_20261119') is None:   # descarte por vizinhas: desligado por padrão (uma vez)
                 self.chk_dual_nb.setChecked(False)
                 st.setValue('nb_default_off_20261119', 1)
-            if st.value('sweep_defaults_20261118') is None:   # padrão da campanha de ruído (uma vez)
-                self.chk_dual_adapt.setChecked(False)
-                self.sp_dual_reps.setValue(SWEEP_REPS_DEF)
-                tau0 = SWEEP_TAU_DEF
-                st.setValue('sweep_defaults_20261118', 1)
             self._set_spin(self.sp_dual_tau_f, tau0)
             self._on_sweep_tau_edit('F', tau0)
             v = st.value('show_nb')
